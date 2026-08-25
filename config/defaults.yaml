@@ -1,0 +1,5 @@
+templates:
+  investigation: "shared/templates/investigation.md"
+  plan: "shared/templates/plan.md"
+  execution: "shared/templates/execution.md"
+  review: "shared/templates/review.md"

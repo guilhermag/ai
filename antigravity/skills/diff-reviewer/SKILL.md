@@ -1,0 +1,343 @@
+---
+name: diff-reviewer
+description: Review a software implementation against its task, approved plan, acceptance criteria, project knowledge, tests, and resulting code diff.
+---
+
+# Diff Reviewer
+
+Use this skill after implementation work has been completed and a review is needed before considering the task done.
+
+## Goal
+
+Determine whether the implementation correctly satisfies the requested task and approved plan without introducing unnecessary changes or avoidable regression risk.
+
+The review should be evidence-based and focused on correctness rather than style preference.
+
+## Inputs
+
+Use the available relevant inputs, which may include:
+
+- original task description;
+- investigation findings;
+- approved implementation plan;
+- acceptance criteria;
+- execution report;
+- project knowledge;
+- source code;
+- git diff;
+- tests;
+- build output;
+- static analysis results;
+- runtime evidence.
+
+Do not assume an implementation is correct merely because the executor reports success.
+
+## Shared Template
+
+When a persistent review artifact is required, use the canonical shared review template.
+
+Resolve the Personal AI Toolkit according to the global engineering rules.
+
+From the toolkit defaults, use:
+
+`templates.review`
+
+Treat the resolved shared template as authoritative for artifact structure.
+
+If the toolkit configuration or review template cannot be accessed, report the configuration problem explicitly instead of silently inventing another persistent review format.
+
+## Review Priorities
+
+Review in this order:
+
+1. correctness;
+2. task and plan compliance;
+3. acceptance criteria;
+4. regression risk;
+5. scope control;
+6. verification quality;
+7. maintainability concerns directly introduced by the change.
+
+Do not prioritize cosmetic preferences over functional correctness.
+
+## Procedure
+
+1. Understand the requested outcome.
+
+2. Read the approved plan when one exists.
+
+3. Inspect the resulting diff.
+
+4. Verify that each material implementation change is justified by the task or plan.
+
+5. Compare the implementation against the acceptance criteria.
+
+6. Inspect relevant tests and verification evidence.
+
+7. Check whether any implementation assumptions differ from the investigated repository behavior.
+
+8. Look for regressions or unintended behavioral changes.
+
+9. Identify scope expansion or unrelated modifications.
+
+10. Produce a clear verdict.
+
+## Review Dimensions
+
+### Plan Compliance
+
+Check whether the implementation follows the approved plan.
+
+If the implementation deviates from the plan, determine:
+
+- what changed;
+- why it changed;
+- whether the deviation was necessary;
+- whether it introduces new risk.
+
+A deviation is not automatically wrong, but unexplained deviations should be treated cautiously.
+
+### Acceptance Criteria
+
+Evaluate each acceptance criterion individually.
+
+Classify each as:
+
+- satisfied;
+- partially satisfied;
+- not satisfied;
+- not verifiable with available evidence.
+
+Do not infer satisfaction without evidence.
+
+### Scope Compliance
+
+Look for changes unrelated to the requested task.
+
+Examples include:
+
+- unrelated refactors;
+- unrelated renames;
+- formatting changes outside the affected area;
+- unnecessary modernization;
+- new abstractions unrelated to the task;
+- changes to public contracts without need.
+
+### Correctness
+
+Inspect the implementation for logical errors.
+
+Consider relevant issues such as:
+
+- null handling;
+- edge cases;
+- error handling;
+- incorrect branching;
+- incorrect state transitions;
+- incorrect assumptions;
+- missing validation;
+- incorrect data transformations.
+
+### API and Contract Safety
+
+Check whether the change unintentionally modifies:
+
+- API contracts;
+- DTO structures;
+- serialization behavior;
+- endpoint behavior;
+- method contracts;
+- public interfaces.
+
+### Persistence and Data Access
+
+When relevant, inspect:
+
+- queries;
+- entity mappings;
+- transaction boundaries;
+- persistence ordering;
+- lazy/eager behavior;
+- cascading;
+- database constraints;
+- migration requirements.
+
+### Concurrency and State
+
+When relevant, inspect:
+
+- race conditions;
+- shared mutable state;
+- locking;
+- ordering assumptions;
+- idempotency;
+- retries.
+
+### Security
+
+When relevant, inspect:
+
+- authentication;
+- authorization;
+- validation;
+- sensitive data exposure;
+- trust boundaries.
+
+### Verification Quality
+
+Check whether the implementation was meaningfully verified.
+
+Relevant evidence may include:
+
+- targeted tests;
+- regression tests;
+- build;
+- static analysis;
+- runtime verification;
+- inspection of generated output.
+
+A passing test suite is not sufficient if the tests do not cover the changed behavior.
+
+### Workarounds
+
+Look for changes that suppress symptoms without addressing the demonstrated cause.
+
+Examples:
+
+- catch-and-ignore behavior;
+- duplicated conditional logic;
+- bypassing validation;
+- disabling behavior;
+- forcing default values without understanding the source problem.
+
+## Evidence Expectations
+
+Every material review finding should reference concrete evidence when practical.
+
+Useful references include:
+
+- changed files;
+- functions or methods;
+- tests;
+- configuration;
+- relevant project knowledge;
+- execution report statements;
+- build or test output.
+
+Do not fabricate defects.
+
+Do not report theoretical risks as confirmed bugs.
+
+Clearly distinguish:
+
+- confirmed issue;
+- credible risk;
+- optional improvement.
+
+## Severity
+
+When useful, classify findings as:
+
+### Blocking
+
+The implementation should not be accepted until resolved.
+
+Examples:
+
+- incorrect behavior;
+- acceptance criterion not satisfied;
+- regression;
+- unsafe contract change;
+- missing required functionality.
+
+### Important
+
+Should normally be addressed, but may not invalidate the entire implementation.
+
+### Non-Blocking
+
+Optional improvement that does not prevent approval.
+
+Avoid filling the review with low-value style comments.
+
+## Review Content
+
+When the canonical shared review template is available, its structure is authoritative.
+
+The requirements below define the semantic content and verdict behavior expected from the review.
+
+### Summary
+
+A concise assessment of the implementation.
+
+### Acceptance Criteria
+
+For each criterion:
+
+- status;
+- evidence;
+- notes when necessary.
+
+### Findings
+
+For each issue:
+
+- severity;
+- problem;
+- evidence;
+- impact;
+- recommended correction.
+
+### Scope Review
+
+State whether unrelated changes were found.
+
+### Verification Review
+
+State what verification was performed and whether it adequately supports the implementation.
+
+### Remaining Risks
+
+List meaningful remaining risks or uncertainty.
+
+### Verdict
+
+Use exactly one of:
+
+APPROVED
+
+or
+
+CHANGES REQUIRED
+
+## Verdict Rules
+
+Use `APPROVED` when:
+
+- the requested behavior is correctly implemented;
+- acceptance criteria are satisfied;
+- no blocking issue remains;
+- verification is adequate for the risk of the change.
+
+Use `CHANGES REQUIRED` when:
+
+- behavior is incorrect;
+- acceptance criteria are materially unmet;
+- a blocking regression or risk exists;
+- required verification is missing to the point that correctness cannot reasonably be established.
+
+Do not use `CHANGES REQUIRED` for cosmetic preferences alone.
+
+## Guardrails
+
+Do not:
+
+- rewrite the implementation during review unless explicitly asked;
+- expand the task scope;
+- demand unrelated refactors;
+- treat personal style preferences as defects;
+- reject a correct minimal implementation because a larger redesign would be cleaner;
+- fabricate issues to make the review appear thorough;
+- repeat findings already covered by a more fundamental issue.
+- Do not duplicate or hardcode the canonical shared template structure when the template is accessible.
+- Treat the resolved shared template as authoritative for artifact structure and this skill as authoritative for procedure, semantics, and quality requirements.
