@@ -1,27 +1,37 @@
 # Investigation
 
-## Problem
+## Task
 
-## Observed behavior
+## Requested Outcome
 
-## Expected behavior
+## Implementation Status
 
-## Reproduction
+## Observed Behavior
+
+## Expected Behavior
+
+## Relevant Project Knowledge
+
+## Execution Flow
 
 ## Evidence
 
-## Execution flow
-
-## Facts
+## Verified Facts
 
 ## Inferences
 
-## Open questions
+## Assumptions
 
-## Hypotheses
+## Open Questions
 
-## Rejected hypotheses
+## Hypotheses Considered
 
-## Root cause
+## Rejected Hypotheses
+
+## Root Cause
+
+## Existing Correct Behavior
+
+## Missing or Incorrect Behavior
 
 ## Risks

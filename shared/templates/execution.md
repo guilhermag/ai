@@ -1,19 +1,23 @@
 # Execution Report
 
-## Plan
+## Task
 
-## Changes made
+## Plan Used
 
-## Files changed
+## Changes Made
 
-## Tests executed
+## Files Changed
 
-## Results
+## Verification Performed
 
-## Acceptance criteria
+## Verification Results
 
-## Deviations
+## Acceptance Criteria
 
-## Problems encountered
+## Deviations From Plan
 
-## Remaining limitations
+## Problems Encountered
+
+## Remaining Limitations
+
+## Remaining Risks

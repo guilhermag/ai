@@ -1,27 +1,35 @@
 # Implementation Plan
 
+## Task
+
 ## Goal
 
-## Current behavior
+## Implementation Status
 
-## Expected behavior
+## Current Behavior
+
+## Expected Behavior
 
 ## Evidence
 
-## Root cause
+## Root Cause
 
 ## Scope
 
-## Out of scope
+## Out of Scope
 
-## Implementation steps
+## Existing Behavior to Preserve
 
-## Files likely affected
+## Files or Areas Likely Affected
 
-## Test plan
+## Implementation Steps
 
-## Acceptance criteria
+## Test Plan
+
+## Acceptance Criteria
 
 ## Risks
 
 ## Assumptions
+
+## Handoff Notes

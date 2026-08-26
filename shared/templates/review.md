@@ -1,17 +1,21 @@
 # Review
 
-## Plan compliance
+## Task
 
-## Acceptance criteria
+## Summary
 
-## Tests
+## Plan Compliance
 
-## Scope violations
+## Acceptance Criteria
 
-## Regression risks
+## Findings
 
-## Issues
+## Scope Review
+
+## Verification Review
+
+## Regression Risks
+
+## Remaining Risks
 
 ## Verdict
-
-APPROVED / CHANGES REQUIRED

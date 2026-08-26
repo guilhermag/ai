@@ -3,3 +3,14 @@ templates:
   plan: "shared/templates/plan.md"
   execution: "shared/templates/execution.md"
   review: "shared/templates/review.md"
+
+workspaces:
+  project_root: "workspaces/PROJECT_NAME/"
+  tasks_root: "workspaces/PROJECT_NAME/tasks/"
+  task_root: "workspaces/PROJECT_NAME/tasks/TASK_NAME/"
+
+artifacts:
+  investigation: "investigation.md"
+  plan: "plan.md"
+  execution: "execution.md"
+  review: "review.md"
