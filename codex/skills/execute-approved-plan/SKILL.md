@@ -1,29 +1,33 @@
 ---
 name: execute-approved-plan
-description: Execute an approved software implementation plan with minimal rediscovery, validate material assumptions against the repository, and report any blocking contradiction instead of silently redesigning the solution.
+description: Execute an approved software implementation plan or apply focused corrections from a completed implementation review, with minimal rediscovery, controlled scope, verification, and a mandatory persistent execution report whenever source code is changed.
 ---
 
 # Execute Approved Plan
 
-Use this skill when an implementation plan has already been prepared and approved for execution.
+Use this skill when an implementation plan has already completed the planning and plan-review cycle and the user explicitly requests implementation, or when a completed implementation received `CHANGES_REQUIRED` and the user explicitly requests the reviewed corrections.
 
 ## Goal
 
 Implement the approved plan faithfully, efficiently, and with minimal unnecessary exploration.
 
-The implementation should preserve the intent, scope, acceptance criteria, and constraints defined by the plan.
+When correcting an already implemented task after review, address the validated review findings without restarting the implementation from scratch.
 
-Do not treat an approved plan as infallible.
+Preserve the intent, scope, acceptance criteria, and constraints defined by the approved plan.
 
-Material assumptions must still be verified against the current repository state before relying on them.
+Do not treat an approved plan or review as infallible.
+
+Repository reality remains the source of truth when an artifact conflicts with the current implementation.
 
 ## Inputs
 
 Relevant inputs may include:
 
 - original task description;
-- investigation findings;
-- approved implementation plan;
+- `investigation.md`;
+- approved `plan.md`;
+- `review.md` when correcting a reviewed implementation;
+- existing `execution.md` when present;
 - acceptance criteria;
 - project knowledge;
 - repository source code;
@@ -34,17 +38,52 @@ Relevant inputs may include:
 
 Use the approved plan as the primary execution contract.
 
-Use repository reality as the source of truth when the plan conflicts with the current implementation.
+When operating after `CHANGES_REQUIRED`, use the latest review as the focused correction contract while preserving the approved plan as the task boundary.
+
+## Execution Mode
+
+Determine the execution mode from the available task artifacts and the user's current request.
+
+### INITIAL_IMPLEMENTATION
+
+Use when:
+
+- the approved plan is ready for implementation;
+- no implementation review requiring corrections is currently active;
+- the user explicitly requests implementation or execution.
+
+Execute the approved plan according to this skill.
+
+### REVIEW_CORRECTION
+
+Use when:
+
+- a `review.md` exists for the task;
+- its latest verdict is `CHANGES_REQUIRED`;
+- the user explicitly requests correction, continuation, or execution considering that review.
+
+In this mode:
+
+1. Read the approved `plan.md`.
+2. Read the latest `review.md` completely.
+3. Read the existing `execution.md` when available.
+4. Inspect the current repository state and diff.
+5. Validate the material review findings against repository reality before changing code.
+6. Correct the blocking and important findings required for task correctness and acceptance.
+7. Do not restart the full implementation or reapply already-correct plan steps.
+8. Do not expand scope to optional improvements that are not necessary to resolve the review.
+9. Re-run verification affected by the corrections.
+10. Update the canonical `execution.md` with the correction work and verification results.
+
+A review finding is not automatically correct merely because it appears in `review.md`.
+
+If a finding conflicts with repository evidence, document the contradiction instead of blindly implementing it.
 
 ## Plan Readiness
 
-This skill is intended for plans that have completed the planning and plan-review cycle.
+Before initial implementation, determine whether the plan is ready for execution.
 
-Before implementation, determine whether the plan is considered ready for execution.
-
-Prefer explicit evidence that the plan has been independently reviewed and accepted.
-
-Do not begin implementation when available context indicates:
+Do not begin initial implementation when available context indicates:
 
 - `READY_FOR_PLAN_REVIEW`;
 - `PLAN_REFINEMENT_REQUIRED`;
@@ -68,6 +107,8 @@ Plan readiness does not replace explicit user authorization.
 
 Even a fully approved plan must not be implemented unless the current user request explicitly asks for implementation or execution.
 
+For `REVIEW_CORRECTION`, the plan does not need to return through plan review unless resolving the implementation findings would require a material redesign or invalidate a material plan assumption.
+
 ## Pre-Execution Validation
 
 Before editing code:
@@ -87,13 +128,19 @@ Before editing code:
    - risks;
    - assumptions.
 
-3. Read the relevant existing project knowledge when available.
+3. In `REVIEW_CORRECTION`, also identify:
+   - each blocking or important finding;
+   - the evidence cited by the review;
+   - the expected correction;
+   - which acceptance criteria are affected.
 
-4. Inspect only the repository areas necessary to validate the plan and execute it.
+4. Read the relevant existing project knowledge when available.
 
-5. Verify material assumptions that affect implementation.
+5. Inspect only the repository areas necessary to validate and execute the required work.
 
-6. Determine whether the plan is still compatible with the current repository state.
+6. Verify material assumptions that affect implementation.
+
+7. Determine whether the approved plan and, when applicable, the review remain compatible with the current repository state.
 
 ## Plan Contradiction Handling
 
@@ -101,7 +148,7 @@ If a material plan assumption is false and the planned implementation cannot be 
 
 Report:
 
-### PLAN BLOCKED
+### PLAN_BLOCKED
 
 #### Assumption
 
@@ -124,6 +171,18 @@ Explain why the contradiction prevents or materially changes the planned impleme
 Describe what must be reconsidered before execution continues.
 
 Stop implementation when the contradiction is significant enough that continuing would require a materially different solution.
+
+If source code was already changed before the contradiction was discovered, persist `execution.md` before finishing.
+
+## Review Finding Contradiction Handling
+
+In `REVIEW_CORRECTION`, if a material review finding is contradicted by current repository evidence:
+
+- do not implement the proposed correction blindly;
+- document the finding and contradictory evidence in `execution.md`;
+- continue with other independent findings when safe;
+- stop with `IMPLEMENTATION_INCOMPLETE` when acceptance cannot be established without resolving the contradiction;
+- use `PLAN_BLOCKED` only when the contradiction also invalidates a material assumption of the approved plan and requires replanning.
 
 ## Non-Blocking Differences
 
@@ -148,32 +207,38 @@ Do not stop unnecessarily for trivial differences such as:
 
 ## Execution Procedure
 
-1. Read and validate the plan.
+1. Resolve and read the task artifacts.
 
-2. Identify the smallest set of files and components required.
+2. Determine `INITIAL_IMPLEMENTATION` or `REVIEW_CORRECTION`.
 
-3. Use the `minimal-change` skill when determining implementation scope.
+3. Validate the plan and relevant review findings.
 
-4. Implement the plan incrementally.
+4. Identify the smallest set of files and components required.
 
-5. After meaningful implementation steps, perform appropriate targeted verification when practical.
+5. Use the `minimal-change` skill when determining implementation scope.
 
-6. Do not expand the task scope unless required for correctness.
+6. Implement incrementally.
 
-7. If new material uncertainty appears:
+7. After meaningful implementation steps, perform appropriate targeted verification when practical.
+
+8. Do not expand task scope unless required for correctness.
+
+9. If new material uncertainty appears:
    - investigate only what is necessary;
    - determine whether it invalidates the plan;
-   - block execution if a replan is required.
+   - block execution only when a replan is actually required.
 
-8. Use the `test-and-verification` skill before considering implementation complete.
+10. Use the `test-and-verification` skill before considering implementation complete.
 
-9. Review the final diff.
+11. Review the final diff.
 
-10. Produce an execution report when a persistent artifact is appropriate.
+12. Persist `execution.md` whenever project source code, tests, configuration, dependencies, or project documentation were changed.
+
+13. Finish with the appropriate execution state.
 
 ## Scope Rules
 
-Implement only what is required to satisfy the approved task.
+Implement only what is required to satisfy the approved task or resolve material findings from its implementation review.
 
 Preserve behavior that:
 
@@ -189,7 +254,8 @@ Do not:
 - change architecture without demonstrated need;
 - alter public contracts unnecessarily;
 - clean up unrelated technical debt;
-- introduce abstractions only for stylistic preference.
+- introduce abstractions only for stylistic preference;
+- reimplement already-correct plan steps during correction mode.
 
 ## Existing Behavior
 
@@ -214,9 +280,11 @@ For each acceptance criterion:
 3. verify it using appropriate evidence;
 4. do not mark it complete based only on intent.
 
+During `REVIEW_CORRECTION`, re-evaluate every acceptance criterion materially affected by the review findings or corrective changes.
+
 ## Shared Execution Report
 
-When a persistent execution artifact is required, use the canonical shared execution template.
+Use the canonical shared execution template for the persistent execution artifact.
 
 Resolve the Personal AI Toolkit according to the global Codex instructions.
 
@@ -226,7 +294,7 @@ From the toolkit defaults, use:
 
 Treat the resolved shared template as authoritative for artifact structure.
 
-If the toolkit configuration or execution template cannot be accessed, report the configuration problem explicitly instead of silently inventing a different persistent execution format.
+If the toolkit configuration or execution template cannot be accessed after source code has been changed, report the configuration problem explicitly and do not silently omit the execution artifact.
 
 ## Execution Report Content
 
@@ -234,33 +302,143 @@ When the canonical shared template is available, its structure is authoritative.
 
 The execution report should semantically capture:
 
+- task;
+- execution state;
 - plan used;
+- review used when operating in correction mode;
 - changes made;
 - files changed;
+- review findings addressed;
 - verification performed;
-- results;
+- verification results;
 - acceptance criteria status;
 - deviations from plan;
 - problems encountered;
-- remaining limitations or risks.
+- remaining limitations;
+- remaining risks.
+
+When correcting a previously reviewed implementation, update the canonical execution report so that it represents the latest implementation state rather than leaving the reviewer to reconstruct corrections from the diff alone.
+
+## Task Artifact Resolution
+
+When executing a task prepared through the Personal AI Toolkit:
+
+1. Resolve the Personal AI Toolkit according to the global Codex instructions.
+
+2. Read:
+
+   `<toolkit_root>/config/defaults.yaml`
+
+3. Determine the current project name from the repository root directory unless an explicit project identifier is provided.
+
+4. Determine the task identifier from the user request.
+
+5. Resolve `workspaces.task_root` from toolkit defaults.
+
+6. Replace:
+   - `PROJECT_NAME` with the resolved project name;
+   - `TASK_NAME` with the resolved task identifier.
+
+7. Resolve the final task directory relative to `toolkit_root`.
+
+8. Resolve artifact filenames from `artifacts.*` in toolkit defaults.
+
+9. Read the plan artifact identified by `artifacts.plan`.
+
+10. Read the investigation artifact identified by `artifacts.investigation` when available and useful.
+
+11. Read the review artifact identified by `artifacts.review` when it exists and is relevant to the requested execution mode.
+
+12. Read the existing execution artifact identified by `artifacts.execution` when it exists.
+
+Do not assume a `tasks/` directory exists at toolkit root.
+
+Do not reconstruct workspace paths using deprecated `workspace.root` or `workspace.tasks` keys when `workspaces.task_root` is available.
+
+Do not limit task artifact discovery to the current repository workspace.
+
+Do not search the filesystem broadly for task artifacts.
+
+## Persistent Execution Artifact
+
+Whenever this skill changes project source code, tests, configuration, dependencies, or project documentation, persist the canonical execution artifact before finishing.
+
+Resolve its filename from:
+
+`artifacts.execution`
+
+and store it in the resolved task directory.
+
+Persistence is mandatory after project changes, including when:
+
+- implementation succeeds;
+- verification fails;
+- only part of the plan was completed;
+- review corrections were applied;
+- execution becomes blocked after some changes were already made.
+
+Do not omit `execution.md` merely because implementation did not reach a successful final state.
+
+If an execution artifact already exists, update it to represent the latest implementation and verification state.
+
+## Execution Completion States
+
+Finish with exactly one of the following execution states.
+
+### IMPLEMENTED
+
+Use when:
+
+- all required implementation or correction work is complete;
+- material assumptions remain valid;
+- required verification has been performed;
+- acceptance criteria are satisfied or explicitly accounted for;
+- no blocking implementation defect remains;
+- the canonical execution artifact has been persisted when changes were made.
+
+### IMPLEMENTATION_INCOMPLETE
+
+Use when implementation or correction work started but cannot be considered complete because of:
+
+- failing verification caused by the implementation;
+- unresolved implementation defects;
+- incomplete required plan steps;
+- incomplete required review corrections;
+- environment limitations that prevent required verification;
+- missing dependencies or services;
+- other execution-stage blockers that do not invalidate the approved plan itself.
+
+Persist the execution artifact before finishing when changes were made.
+
+### PLAN_BLOCKED
+
+Use when a material approved-plan assumption conflicts with repository reality and safe continuation requires replanning.
+
+Persist the execution artifact before finishing when changes were already made.
+
+### PLAN_NOT_READY
+
+Use before implementation when the plan has not completed the required plan-review cycle or still has unresolved blocking plan-review findings.
+
+Do not modify project files in this state.
 
 ## Completion Criteria
 
 Execution must not begin unless:
 
-- the plan is ready for implementation;
-- no unresolved blocking plan-review finding remains;
-- the current user request explicitly authorizes implementation.
+- the plan is ready for implementation, or the task is in valid `REVIEW_CORRECTION` mode;
+- the current user request explicitly authorizes implementation or correction.
 
 Execution is complete only when:
 
-- required implementation work is finished;
+- required implementation or correction work is finished;
 - material plan assumptions have been validated;
 - acceptance criteria are satisfied or explicitly reported otherwise;
 - relevant verification has been performed;
 - the final diff has been reviewed;
 - blocking issues are not being hidden;
-- meaningful deviations from the plan are documented.
+- meaningful deviations from the plan are documented;
+- the canonical execution artifact has been persisted whenever project changes were made.
 
 ## Guardrails
 
@@ -269,50 +447,14 @@ Do not:
 - reinterpret the task broadly after an approved plan exists;
 - silently replace the approved solution with a materially different one;
 - continue after discovering a blocking plan contradiction;
+- blindly implement a review finding contradicted by repository evidence;
+- restart a complete implementation when only focused review corrections are required;
 - invent repository behavior;
 - treat assumptions as verified facts;
 - widen scope to improve unrelated code;
 - mark acceptance criteria satisfied without evidence;
 - consider code complete merely because it compiles or looks correct;
+- omit the execution artifact after changing the project;
 - hardcode or duplicate the canonical shared execution template when it is accessible.
 
-Treat the shared execution template as authoritative for artifact structure and this skill as authoritative for execution procedure, semantics, and quality.
-
-## Task Artifact Resolution
-
-When executing a task prepared through the Personal AI Toolkit:
-
-1. Resolve the Personal AI Toolkit according to the global Codex instructions.
-
-2. Read the workspace configuration from:
-   `<toolkit_root>/config/defaults.yaml`
-
-3. Determine the current project name from the repository root directory unless an explicit project identifier is provided.
-
-4. Determine the task identifier from the user request.
-
-5. Resolve the task artifact directory as:
-
-   `<toolkit_root>/<workspace.root>/<project-name>/<workspace.tasks>/<task-id>/`
-
-6. Read:
-
-   `plan.md`
-
-   from the resolved task directory.
-
-7. Read `investigation.md` when it exists and when additional verified context is useful.
-
-Do not limit task artifact discovery to the current repository workspace.
-
-Do not search the filesystem broadly for task artifacts.
-
-## Persistent Execution Artifact
-
-After execution and verification, persist:
-
-`execution.md`
-
-in the same task artifact directory when persistence is appropriate.
-
-Use the canonical shared execution template.
+Treat the shared execution template as authoritative for artifact structure and this skill as authoritative for execution procedure, correction behavior, semantics, and quality.

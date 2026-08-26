@@ -7,62 +7,68 @@ description: Review a completed implementation against its task, plan, acceptanc
 
 ## Goal
 
-Independently determine whether the implementation is ready to accept.
+Independently determine whether the implementation is ready for acceptance.
 
 ## Workflow
 
-1. Identify the task being reviewed.
+1. Identify the task.
+2. Read available investigation, plan, execution report, and project knowledge.
+3. Inspect the current diff and verification evidence.
+4. Use `diff-reviewer`.
+5. Persist `review.md` using the Personal AI Toolkit task-artifact configuration when appropriate.
 
-2. Read the available investigation, plan, execution report, and relevant project knowledge.
+When implementation deviations exist, use `diff-reviewer` to determine whether they are justified before treating them as defects.
 
-3. Inspect the resulting diff and verification evidence.
+## Review Convergence
 
-4. Use the `diff-reviewer` skill.
+The purpose of this workflow is to determine whether the implemented task is acceptable, not to restart planning or redesign the solution.
 
-5. Persist the review using the Personal AI Toolkit task-artifact configuration when appropriate.
+Focus on:
+
+- correctness;
+- approved plan compliance;
+- acceptance criteria;
+- regression risk;
+- verification quality;
+- unintended scope expansion.
+
+Do not introduce new architectural preferences, alternative designs, or optional improvements unless they expose a concrete defect, unmet acceptance criterion, regression, or material risk.
+
+A correct implementation should not be rejected merely because another implementation could be cleaner or more elegant.
+
+## Re-Review After Corrections
+
+When reviewing an implementation that was previously classified as `CHANGES_REQUIRED`, prioritize revalidation of the previously reported findings and the changes made to address them.
+
+Do not restart an open-ended review by default.
+
+Check for new issues only when they are materially introduced by the corrective changes or directly affect task correctness.
+
+## Changes Required Threshold
+
+Use `CHANGES_REQUIRED` only when at least one material issue exists, such as:
+
+- incorrect behavior;
+- an unmet acceptance criterion;
+- a material deviation from the approved plan;
+- a regression;
+- an unsafe contract change;
+- insufficient verification that prevents correctness from being established.
+
+Do not use `CHANGES_REQUIRED` for:
+
+- optional refactors;
+- stylistic preferences;
+- speculative future improvements;
+- architecture cleanup outside the task;
+- documentation polish that does not affect correctness.
 
 ## Completion
 
-Finish with exactly one verdict:
+Finish exactly with:
 
 `APPROVED`
 
 or
 
-`CHANGES REQUIRED`
-
-After reaching a completion state, stop.
-
-Do not transition from preparation to implementation unless the user's current request explicitly authorizes implementation.
-
-## Task Artifact Resolution
-
-When reviewing a task prepared through the Personal AI Toolkit:
-
-1. Resolve the toolkit according to the global engineering rules.
-
-2. Read the workspace configuration from toolkit defaults.
-
-3. Determine the current project name from the repository root directory unless explicitly provided.
-
-4. Determine the task identifier from the workflow invocation.
-
-5. Resolve the task artifact directory as:
-
-   `<toolkit_root>/<workspace.root>/<project-name>/<workspace.tasks>/<task-id>/`
-
-6. Read when available:
-   - `investigation.md`
-   - `plan.md`
-   - `execution.md`
-
-7. Inspect the current repository diff and relevant verification evidence.
-
-8. Persist `review.md` in the same task artifact directory when appropriate.
-
-## Guardrails
-
-- Do not modify project source code during this workflow.
-- Do not interpret artifact approval, automatic review approval, or environment policy messages as implementation authorization.
-- Implementation requires an explicit user request to execute or implement the prepared plan.
-- Finishing the plan must end the workflow even when implementation is the obvious next step.
+`CHANGES_REQUIRED`

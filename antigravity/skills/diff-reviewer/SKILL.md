@@ -60,6 +60,30 @@ Review in this order:
 
 Do not prioritize cosmetic preferences over functional correctness.
 
+## Implementation Deviations
+
+A deviation from the approved plan is not automatically a defect.
+
+When the implementation differs from the plan:
+
+1. determine whether the deviation was necessary because of repository reality;
+2. verify whether the resulting behavior still satisfies the requested outcome;
+3. verify whether acceptance criteria remain satisfied;
+4. verify whether scope and regression risk remain controlled;
+5. determine whether the deviation introduced an unsupported design decision.
+
+Classify the deviation as a finding only when it materially affects:
+
+- correctness;
+- acceptance criteria;
+- scope;
+- contracts;
+- regression risk;
+- safety;
+- maintainability directly introduced by the task.
+
+Do not reject a correct implementation merely because it differs from the literal plan when the deviation is justified and evidence-supported.
+
 ## Procedure
 
 1. Understand the requested outcome.

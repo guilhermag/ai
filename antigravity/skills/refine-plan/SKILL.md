@@ -168,6 +168,43 @@ Use when the existing plan remains correct after validating the review feedback.
 
 Use when review feedback reveals material uncertainty that cannot yet be resolved reliably.
 
+## Convergence Requirement
+
+When refining a plan after independent review, resolve each confirmed blocking finding to a deterministic execution decision.
+
+Do not leave material alternatives such as:
+
+- "A or B";
+- "for example";
+- "preferably";
+- "could use";
+- "choose whichever fits";
+- multiple possible mappings or aggregation rules.
+
+For every confirmed blocking finding, do exactly one of:
+
+1. Resolve it with a concrete, evidence-supported decision.
+2. Mark it as `NEEDS_MORE_INVESTIGATION` when repository evidence is insufficient to choose safely.
+
+A refinement is not complete while the executor would still need to make a material product, domain, contract, aggregation, or architectural decision.
+
+The purpose of refinement is convergence, not expansion.
+
+## Blocking Finding Closure
+
+For each previously blocking finding, record:
+
+- finding;
+- validation result;
+- chosen resolution;
+- repository evidence;
+- plan sections updated.
+
+Do not finish with `PLAN_REFINED` unless every blocking finding is either:
+
+- resolved deterministically; or
+- explicitly escalated to `NEEDS_MORE_INVESTIGATION`.
+
 ## Guardrails
 
 Do not:

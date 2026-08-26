@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+FORCE=0
+TOOLKIT_ROOT=""
+
+usage() {
+  cat <<'EOF'
+Usage:
+  ./linux.sh [--toolkit-root /path/to/.ai] [--force]
+
+Options:
+  --toolkit-root PATH  Explicit toolkit root. By default, uses the parent
+                       directory of this install script.
+  --force              Back up conflicting existing files/links and replace them.
+  -h, --help           Show this help.
+EOF
+}
+
+log() {
+  printf '[ai-toolkit] %s\n' "$1"
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --toolkit-root)
+      TOOLKIT_ROOT="$2"
+      shift 2
+      ;;
+    --force)
+      FORCE=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+
+if [[ -n "$TOOLKIT_ROOT" ]]; then
+  TOOLKIT_ROOT="$(cd -- "$TOOLKIT_ROOT" && pwd -P)"
+else
+  TOOLKIT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+fi
+
+required=(
+  "config/defaults.yaml"
+  "antigravity/GEMINI.md"
+  "antigravity/skills"
+  "codex/instructions/AGENTS.md"
+  "codex/skills"
+)
+
+for relative in "${required[@]}"; do
+  if [[ ! -e "$TOOLKIT_ROOT/$relative" ]]; then
+    echo "Required toolkit resource not found: $TOOLKIT_ROOT/$relative" >&2
+    exit 1
+  fi
+done
+
+backup_existing() {
+  local path="$1"
+  local stamp
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  local backup="${path}.ai-toolkit-backup-${stamp}"
+  mv -- "$path" "$backup"
+  log "Existing path moved to: $backup"
+}
+
+ensure_link() {
+  local path="$1"
+  local target="$2"
+
+  mkdir -p -- "$(dirname -- "$path")"
+
+  if [[ -L "$path" ]]; then
+    local current
+    current="$(readlink "$path")"
+
+    if [[ "$current" == "$target" ]]; then
+      log "Link already configured: $path"
+      return
+    fi
+
+    if [[ "$FORCE" -ne 1 ]]; then
+      echo "Link already exists with a different target: $path -> $current" >&2
+      echo "Re-run with --force to back it up and replace it." >&2
+      exit 1
+    fi
+
+    backup_existing "$path"
+  elif [[ -e "$path" ]]; then
+    if [[ "$FORCE" -ne 1 ]]; then
+      echo "Path already exists and is not the expected managed link: $path" >&2
+      echo "Re-run with --force to back it up and replace it." >&2
+      exit 1
+    fi
+
+    backup_existing "$path"
+  fi
+
+  ln -s -- "$target" "$path"
+  log "Created symlink: $path -> $target"
+}
+
+write_local_yaml() {
+  local path="$1"
+  local expected
+  expected="toolkit_root: \"$TOOLKIT_ROOT\""
+
+  mkdir -p -- "$(dirname -- "$path")"
+
+  if [[ -f "$path" ]]; then
+    local current
+    current="$(cat "$path")"
+
+    if [[ "$current" == "$expected" ]]; then
+      log "Bootstrap already configured: $path"
+      return
+    fi
+
+    if [[ "$FORCE" -ne 1 ]]; then
+      echo "Bootstrap file already exists with different content: $path" >&2
+      echo "Re-run with --force to back it up and replace it." >&2
+      exit 1
+    fi
+
+    backup_existing "$path"
+  elif [[ -e "$path" ]]; then
+    if [[ "$FORCE" -ne 1 ]]; then
+      echo "Bootstrap path exists and is not a regular file: $path" >&2
+      exit 1
+    fi
+    backup_existing "$path"
+  fi
+
+  printf 'toolkit_root: "%s"\n' "$TOOLKIT_ROOT" > "$path"
+  log "Wrote bootstrap: $path"
+}
+
+log "Toolkit root: $TOOLKIT_ROOT"
+
+write_local_yaml "$HOME/.gemini/config/ai-toolkit/local.yaml"
+write_local_yaml "$HOME/.codex/ai-toolkit/local.yaml"
+
+ensure_link "$HOME/.gemini/GEMINI.md" \
+  "$TOOLKIT_ROOT/antigravity/GEMINI.md"
+
+ensure_link "$HOME/.gemini/config/skills" \
+  "$TOOLKIT_ROOT/antigravity/skills"
+
+ensure_link "$HOME/.codex/AGENTS.md" \
+  "$TOOLKIT_ROOT/codex/instructions/AGENTS.md"
+
+ensure_link "$HOME/.codex/skills" \
+  "$TOOLKIT_ROOT/codex/skills"
+
+log "Validation"
+
+checks=(
+  "$HOME/.gemini/GEMINI.md"
+  "$HOME/.gemini/config/skills"
+  "$HOME/.gemini/config/ai-toolkit/local.yaml"
+  "$HOME/.codex/AGENTS.md"
+  "$HOME/.codex/skills"
+  "$HOME/.codex/ai-toolkit/local.yaml"
+  "$TOOLKIT_ROOT/config/defaults.yaml"
+)
+
+for check in "${checks[@]}"; do
+  if [[ ! -e "$check" && ! -L "$check" ]]; then
+    echo "Bootstrap validation failed: $check" >&2
+    exit 1
+  fi
+  log "OK: $check"
+done
+
+printf '\nAI Toolkit bootstrap completed successfully.\n'
+printf 'Restart Antigravity and Codex if they were already open.\n'

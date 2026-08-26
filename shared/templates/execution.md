@@ -2,11 +2,17 @@
 
 ## Task
 
+## Execution State
+
 ## Plan Used
+
+## Review Used
 
 ## Changes Made
 
 ## Files Changed
+
+## Review Findings Addressed
 
 ## Verification Performed
 

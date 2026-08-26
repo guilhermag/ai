@@ -163,7 +163,10 @@ Em especial:
 ### Execução
 
 - `IMPLEMENTED`  
-  A implementação e a verificação foram concluídas.
+  A implementação ou correção foi concluída e verificada.
+
+- `IMPLEMENTATION_INCOMPLETE`  
+  A execução começou, mas ainda há defeitos, etapas obrigatórias, correções de review ou verificações pendentes.
 
 - `PLAN_BLOCKED`  
   O Codex encontrou uma premissa materialmente falsa que exige replanejamento.
@@ -183,6 +186,9 @@ Em especial:
 ```text
 .ai/
 ├── README.md
+├── install/
+│   ├── windows.ps1
+│   └── linux.sh
 ├── config/
 │   └── defaults.yaml
 ├── shared/
@@ -208,6 +214,9 @@ Em especial:
 ```
 
 ### Responsabilidades por área
+
+`install/`  
+Scripts idempotentes de bootstrap para preparar uma máquina nova, criar os arquivos `local.yaml` e configurar os links globais de Antigravity e Codex.
 
 `config/`  
 Configuração estrutural versionável do toolkit.
@@ -301,9 +310,12 @@ Owner: Codex.
 
 Registra:
 
+- estado da execução;
 - plano utilizado;
+- review utilizado, quando aplicável;
 - mudanças realizadas;
 - arquivos alterados;
+- findings de review tratados, quando aplicável;
 - testes e verificações;
 - resultados;
 - critérios de aceite;
@@ -470,7 +482,13 @@ O Codex deve:
 4. implementar incrementalmente;
 5. usar `test-and-verification`;
 6. revisar o diff;
-7. produzir `execution.md`.
+7. produzir ou atualizar obrigatoriamente `execution.md` sempre que houver mudanças no projeto.
+
+Se a execução não puder ser concluída por defeitos, verificação falha ou etapas obrigatórias pendentes:
+
+```text
+IMPLEMENTATION_INCOMPLETE
+```
 
 Se uma premissa material do plano estiver errada:
 
@@ -514,12 +532,30 @@ CHANGES_REQUIRED
 
 ### Etapa F — correções
 
-Se houver `CHANGES_REQUIRED`:
+Se houver `CHANGES_REQUIRED`, o Codex deve usar `execute-approved-plan` em modo de correção pós-review.
 
-1. Codex corrige somente os findings válidos e dentro do escopo;
-2. atualiza a verificação e o `execution.md` quando necessário;
-3. Antigravity executa novo `/review-task`;
-4. repetir até `APPROVED`.
+Prompt recomendado:
+
+```text
+Corrija a task `<task-name>` usando `execute-approved-plan`,
+considerando o `review.md` mais recente.
+
+Corrija somente os findings materiais necessários para satisfazer
+o plano e os critérios de aceite.
+```
+
+Nesse modo:
+
+1. `plan.md` continua sendo o contrato original e limite de escopo;
+2. `review.md` funciona como delta obrigatório de correção;
+3. o Codex valida os findings contra o repositório antes de alterá-lo;
+4. corrige somente findings bloqueantes/importantes necessários para a task;
+5. não reexecuta nem reimplementa partes já corretas do plano;
+6. roda novamente as verificações afetadas;
+7. atualiza obrigatoriamente `execution.md`;
+8. o Antigravity executa novo `/review-task`.
+
+No re-review, o foco deve ser confirmar os findings anteriores e detectar apenas regressões materiais introduzidas pelas correções, evitando reiniciar uma auditoria aberta do sistema.
 
 ---
 
@@ -566,21 +602,108 @@ Devem usar o bootstrap conhecido e resolver os caminhos a partir de `toolkit_roo
 
 ---
 
-## 12. Nova máquina
+## 12. Nova máquina e scripts de bootstrap
 
-O bootstrap manual de uma nova máquina consiste principalmente em:
-
-1. disponibilizar/clonar/sincronizar a pasta `.ai`;
-2. criar o `local.yaml` de cada ferramenta com o `toolkit_root` correto;
-3. recriar os links simbólicos/junctions necessários;
-4. confirmar que Antigravity e Codex enxergam suas regras globais e skills;
-5. testar resolução dos templates e workspaces.
-
-No futuro esse processo pode ser automatizado por scripts como:
+Os scripts oficiais de bootstrap ficam em:
 
 ```text
 install/windows.ps1
 install/linux.sh
+```
+
+Eles configuram a máquina para usar a pasta `.ai` como fonte de verdade.
+
+### O que os scripts fazem
+
+Os dois scripts:
+
+1. determinam o `toolkit_root`;
+2. validam a presença de:
+   - `config/defaults.yaml`;
+   - `antigravity/GEMINI.md`;
+   - `antigravity/skills/`;
+   - `codex/instructions/AGENTS.md`;
+   - `codex/skills/`;
+3. criam o bootstrap do Antigravity:
+   - `~/.gemini/config/ai-toolkit/local.yaml`;
+4. criam o bootstrap do Codex:
+   - `~/.codex/ai-toolkit/local.yaml`;
+5. configuram os links globais:
+   - `~/.gemini/GEMINI.md` -> `.ai/antigravity/GEMINI.md`;
+   - `~/.gemini/config/skills` -> `.ai/antigravity/skills`;
+   - `~/.codex/AGENTS.md` -> `.ai/codex/instructions/AGENTS.md`;
+   - `~/.codex/skills` -> `.ai/codex/skills`;
+6. validam a configuração final.
+
+Os scripts não manipulam `workspaces/` e não copiam artefatos de tarefas.
+
+### Windows
+
+Se o script estiver dentro da própria pasta `.ai/install/`, basta executar:
+
+```powershell
+.\install\windows.ps1
+```
+
+Também é possível informar explicitamente outra localização do toolkit:
+
+```powershell
+.\install\windows.ps1 -ToolkitRoot "D:\Guilherme\.ai"
+```
+
+Por segurança, se já existir um arquivo ou diretório conflitante, o script interrompe sem sobrescrevê-lo.
+
+Quando a configuração existente deve ser substituída, use:
+
+```powershell
+.\install\windows.ps1 -ToolkitRoot "D:\Guilherme\.ai" -Force
+```
+
+Com `-Force`, o conteúdo conflitante é primeiro movido para um backup com timestamp antes da criação do novo link ou bootstrap.
+
+> A criação de links simbólicos de arquivo no Windows pode exigir Developer Mode ou uma sessão com permissões adequadas.
+
+### Linux
+
+Se o script estiver dentro da própria pasta `.ai/install/`:
+
+```bash
+chmod +x ./install/linux.sh
+./install/linux.sh
+```
+
+Com toolkit em outro local:
+
+```bash
+./install/linux.sh --toolkit-root "/mnt/ssd/.ai"
+```
+
+Para substituir uma configuração conflitante preservando backup:
+
+```bash
+./install/linux.sh --toolkit-root "/mnt/ssd/.ai" --force
+```
+
+### Depois do bootstrap
+
+Reinicie Antigravity e Codex caso eles já estivessem abertos.
+
+Faça uma validação simples em cada ferramenta:
+
+```text
+1. confirmar que as regras globais foram carregadas;
+2. confirmar que as skills globais estão visíveis;
+3. pedir a resolução do toolkit_root;
+4. localizar uma task de teste pelo Personal AI Toolkit.
+```
+
+O objetivo é que uma máquina nova precise apenas de:
+
+```text
+obter a pasta .ai
+→ executar o script do sistema operacional
+→ reiniciar os agentes
+→ validar
 ```
 
 ---
@@ -646,7 +769,7 @@ O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
 
 Depois que o fluxo estiver estável em tarefas reais, o toolkit pode evoluir com:
 
-- scripts automáticos de bootstrap;
+- validações adicionais nos scripts de bootstrap;
 - integração GitHub/GitLab/Jira;
 - CI;
 - observabilidade e logs;
