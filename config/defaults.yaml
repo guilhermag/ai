@@ -3,6 +3,7 @@ templates:
   plan: "shared/templates/plan.md"
   execution: "shared/templates/execution.md"
   review: "shared/templates/review.md"
+  acceptance: "shared/templates/acceptance.md"
 
 workspaces:
   project_root: "workspaces/PROJECT_NAME/"
@@ -14,3 +15,4 @@ artifacts:
   plan: "plan.md"
   execution: "execution.md"
   review: "review.md"
+  acceptance: "acceptance.md"

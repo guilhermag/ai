@@ -87,24 +87,16 @@ Do not reject a correct implementation merely because it differs from the litera
 ## Procedure
 
 1. Understand the requested outcome.
-
 2. Read the approved plan when one exists.
-
 3. Inspect the resulting diff.
-
 4. Verify that each material implementation change is justified by the task or plan.
-
 5. Compare the implementation against the acceptance criteria.
-
 6. Inspect relevant tests and verification evidence.
-
 7. Check whether any implementation assumptions differ from the investigated repository behavior.
-
 8. Look for regressions or unintended behavioral changes.
-
 9. Identify scope expansion or unrelated modifications.
-
-10. Produce a clear verdict.
+10. Determine manual acceptance readiness when the task contains meaningful user, operator, integration, or business-facing behavior.
+11. Produce a clear verdict.
 
 ## Review Dimensions
 
@@ -222,6 +214,33 @@ Relevant evidence may include:
 
 A passing test suite is not sufficient if the tests do not cover the changed behavior.
 
+### Manual Acceptance Readiness
+
+Determine whether technical review is sufficient to hand the implementation to a human for functional validation.
+
+Classify the readiness as:
+
+- `READY_FOR_MANUAL_ACCEPTANCE`;
+- `MANUAL_ACCEPTANCE_NOT_NEEDED`;
+- `NOT_READY_FOR_MANUAL_ACCEPTANCE`.
+
+Use `READY_FOR_MANUAL_ACCEPTANCE` when:
+
+- the implementation is technically acceptable;
+- no blocking finding remains;
+- manual observation can provide meaningful additional confidence.
+
+Use `MANUAL_ACCEPTANCE_NOT_NEEDED` when:
+
+- the change is sufficiently verified technically;
+- there is no meaningful user, operator, integration, or business-facing scenario to validate manually.
+
+Use `NOT_READY_FOR_MANUAL_ACCEPTANCE` when technical defects or missing verification still block acceptance.
+
+This classification does not replace the final review verdict.
+
+It also does not mean that manual acceptance has already been performed.
+
 ### Workarounds
 
 Look for changes that suppress symptoms without addressing the demonstrated cause.
@@ -260,19 +279,9 @@ Clearly distinguish:
 
 ## Severity
 
-When useful, classify findings as:
-
 ### Blocking
 
 The implementation should not be accepted until resolved.
-
-Examples:
-
-- incorrect behavior;
-- acceptance criterion not satisfied;
-- regression;
-- unsafe contract change;
-- missing required functionality.
 
 ### Important
 
@@ -320,6 +329,12 @@ State whether unrelated changes were found.
 
 State what verification was performed and whether it adequately supports the implementation.
 
+### Manual Acceptance Readiness
+
+State whether manual validation is recommended and whether the implementation is technically ready for it.
+
+Do not generate the full manual procedure here.
+
 ### Remaining Risks
 
 List meaningful remaining risks or uncertainty.
@@ -352,6 +367,10 @@ Use `CHANGES REQUIRED` when:
 
 Do not use `CHANGES REQUIRED` for cosmetic preferences alone.
 
+Manual acceptance being recommended does not prevent `APPROVED`.
+
+`APPROVED` means technically ready; it does not claim the human acceptance procedure has already been completed.
+
 ## Guardrails
 
 Do not:
@@ -362,6 +381,8 @@ Do not:
 - treat personal style preferences as defects;
 - reject a correct minimal implementation because a larger redesign would be cleaner;
 - fabricate issues to make the review appear thorough;
-- repeat findings already covered by a more fundamental issue.
-- Do not duplicate or hardcode the canonical shared template structure when the template is accessible.
-- Treat the resolved shared template as authoritative for artifact structure and this skill as authoritative for procedure, semantics, and quality requirements.
+- repeat findings already covered by a more fundamental issue;
+- generate the complete manual acceptance procedure during technical review;
+- duplicate or hardcode the canonical shared template structure when the template is accessible.
+
+Treat the resolved shared template as authoritative for artifact structure and this skill as authoritative for procedure, semantics, and quality requirements.

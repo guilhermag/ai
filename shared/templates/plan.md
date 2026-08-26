@@ -26,6 +26,8 @@
 
 ## Test Plan
 
+## Manual Acceptance Strategy
+
 ## Acceptance Criteria
 
 ## Risks

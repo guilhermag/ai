@@ -14,6 +14,8 @@
 
 ## Verification Review
 
+## Manual Acceptance Readiness
+
 ## Regression Risks
 
 ## Remaining Risks

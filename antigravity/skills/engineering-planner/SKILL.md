@@ -11,6 +11,8 @@ Use this skill when the relevant software behavior has already been sufficiently
 
 Produce an implementation plan that another coding agent can execute with minimal rediscovery.
 
+The plan should also identify which delivered behaviors may require human acceptance validation after implementation without prematurely writing the full manual test procedure.
+
 ## Preconditions
 
 Before planning:
@@ -80,7 +82,36 @@ A concrete ordered sequence of changes.
 
 ### Test Plan
 
-How the implementation should be verified.
+How the implementation should be verified technically.
+
+This may include:
+
+- automated tests;
+- build;
+- static analysis;
+- runtime checks;
+- integration verification;
+- regression verification.
+
+Do not use this section as a substitute for the final human acceptance procedure.
+
+### Manual Acceptance Strategy
+
+When the task produces user-visible, operational, integration, or business behavior, identify what should be manually validated after implementation.
+
+Do not create the full manual test procedure during planning.
+
+Record only:
+
+- behaviors requiring manual confirmation;
+- relevant actor or perspective;
+- important preconditions;
+- observable expected outcomes;
+- scenarios that automated verification may not fully cover.
+
+When manual validation clearly provides no additional value, state that explicitly.
+
+The final executable manual validation procedure should be produced after implementation using the `acceptance-test-plan` skill.
 
 ### Acceptance Criteria
 
@@ -106,9 +137,16 @@ Plans should be detailed enough to execute, but should not prescribe trivial lin
 
 Do not hide uncertainty.
 
+Manual acceptance considerations must remain outcome-focused during planning.
+
+Do not prematurely encode detailed click-by-click procedures that may become stale after refinement or implementation.
+
 ## Guardrails
 
 Do not:
 
-- Do not duplicate or hardcode the canonical shared template structure when the template is accessible.
-- Treat the resolved shared template as authoritative for artifact structure and this skill as authoritative for procedure, semantics, and quality requirements.
+- duplicate or hardcode the canonical shared template structure when the template is accessible;
+- create manual validation scenarios merely for completeness;
+- treat the manual acceptance strategy as authorization to execute tests or modify the implementation.
+
+Treat the resolved shared template as authoritative for artifact structure and this skill as authoritative for procedure, semantics, and quality requirements.

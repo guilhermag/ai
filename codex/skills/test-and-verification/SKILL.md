@@ -9,240 +9,189 @@ Use this skill before considering software implementation complete.
 
 ## Goal
 
-Produce credible evidence that the implementation satisfies the requested behavior and has not introduced relevant regressions.
+Produce credible technical evidence that the implementation satisfies the required behavior without introducing relevant regressions.
 
-Verification should match the risk and nature of the change.
+Verification should be proportionate to the risk of the change.
 
-Do not treat code inspection alone as sufficient when stronger verification is reasonably available.
+Code inspection alone is insufficient when stronger verification is available.
+
+Technical verification does not replace human acceptance validation when the delivered behavior benefits from manual observation.
 
 ## Verification Strategy
 
-Before final verification:
-
-1. Understand the requested outcome.
-
-2. Read the acceptance criteria.
-
+1. Identify the requested outcome.
+2. Identify the acceptance criteria.
 3. Identify the behavior changed by the implementation.
-
-4. Identify the most appropriate available verification methods.
-
-5. Prioritize verification that directly exercises the changed behavior.
+4. Choose verification methods appropriate to the risk.
+5. Verify the changed behavior directly when practical.
 
 ## Bugs
 
-When fixing a bug, prefer this sequence when practical:
+For bug fixes, prefer:
 
-1. reproduce or demonstrate the incorrect behavior;
-2. identify how the defect can be verified;
-3. implement the correction;
-4. verify that the incorrect behavior no longer occurs;
-5. run relevant regression checks.
+1. reproduce or otherwise demonstrate the original failure;
+2. identify a verification method that would detect it;
+3. apply the fix;
+4. demonstrate that the failure no longer occurs;
+5. verify relevant regressions.
 
-When automated reproduction is not practical, use the strongest available alternative evidence and document the limitation.
+When an automated reproduction is impractical, use the strongest reasonable alternative and document the limitation.
 
 ## Features
 
-For new or changed functionality:
+For features:
 
-1. map acceptance criteria to observable behavior;
-2. verify each relevant behavior;
-3. exercise important edge cases;
-4. run relevant regression checks.
+1. map acceptance criteria to observable implementation behavior;
+2. verify each criterion;
+3. verify important edge cases;
+4. verify relevant regressions.
 
-Do not rely only on compilation success for behavioral requirements.
+Compilation or build success alone is not proof of feature behavior.
 
 ## Targeted Tests
 
-Run the smallest relevant tests that directly exercise the changed behavior first.
+Prefer targeted tests for changed behavior before running broader suites.
 
-Examples may include:
-
-- unit tests;
-- component tests;
-- integration tests;
-- API tests;
-- repository tests;
-- UI tests.
-
-Prefer targeted feedback before running broader verification.
-
-## Regression Verification
-
-After targeted verification succeeds, run the relevant broader regression suite when practical.
-
-The appropriate scope depends on:
+Use broader regression verification when justified by:
 
 - change size;
-- affected architecture;
 - shared components;
-- data access;
-- public contracts;
-- regression risk.
+- data contracts;
+- architecture;
+- public interfaces;
+- risk.
 
-Do not run unrelated expensive test suites without a reason.
+Do not run unrelated expensive suites without reason.
 
-## Build Verification
+## Build and Static Checks
 
-When the project has an appropriate build command, run it when useful to validate:
+Use build, compiler, type checking, linter, formatter, or static analysis when relevant.
 
-- compilation;
-- packaging;
-- dependency resolution;
-- generated sources;
-- configuration;
-- static checks integrated into the build.
+Build success is evidence of structural validity, not behavioral correctness.
 
-A successful build is evidence, but not proof that behavioral requirements are satisfied.
-
-## Static Analysis
-
-Use relevant available static verification such as:
-
-- compiler diagnostics;
-- linters;
-- type checking;
-- static analyzers;
-- formatting validation.
-
-Do not treat stylistic warnings unrelated to the task as blocking unless project rules require it.
+Unrelated existing warnings should not automatically block the task unless project rules require it.
 
 ## Runtime Verification
 
-When appropriate and available, verify behavior through:
+Use runtime validation when it provides important evidence, including:
 
-- application execution;
-- endpoint calls;
-- command execution;
-- database observation;
+- endpoints;
+- application startup;
+- database behavior;
 - logs;
 - UI behavior;
-- integration behavior.
+- integrations.
 
-Use runtime verification when automated tests cannot adequately demonstrate the changed behavior.
+Do not fabricate runtime evidence.
 
-## Acceptance Criteria Verification
+## Acceptance Criteria Status
 
-Evaluate each acceptance criterion individually.
+Evaluate each acceptance criterion as:
 
-Classify each as:
+- `SATISFIED`;
+- `PARTIALLY_SATISFIED`;
+- `NOT_SATISFIED`;
+- `NOT_VERIFIED`.
 
-- `SATISFIED`
-- `PARTIALLY_SATISFIED`
-- `NOT_SATISFIED`
-- `NOT_VERIFIED`
+Do not mark a criterion `SATISFIED` without evidence.
 
-Do not classify an acceptance criterion as `SATISFIED` without supporting evidence.
+## Manual Acceptance Boundary
+
+When the implementation plan identifies manual acceptance considerations:
+
+- do not mark them as human-accepted merely because automated verification passed;
+- record any runtime facts, setup details, URLs, test data, environment requirements, or limitations that will help a later manual acceptance plan;
+- keep technical verification separate from human product acceptance.
+
+The final manual procedure is owned by the `acceptance-test-plan` skill after implementation and technical review.
 
 ## Final Diff Inspection
 
-Before declaring implementation complete:
+Inspect the final diff for:
 
-1. inspect the final diff;
+- accidental changes;
+- unrelated formatting;
+- debug code;
+- dead temporary code;
+- commented-out implementation;
+- unexpected contract changes;
+- error-handling regressions;
+- scope expansion.
 
-2. verify that all changed files are justified by the task;
-
-3. look for:
-   - accidental changes;
-   - unrelated formatting;
-   - debug code;
-   - dead code;
-   - temporary workarounds;
-   - commented-out code;
-   - unintended contract changes;
-   - incomplete error handling;
-
-4. confirm that the diff still matches the approved plan and scope.
+Ensure the result still matches the approved plan and task.
 
 ## Verification Failures
 
-If verification fails:
+When verification fails, distinguish:
 
-1. determine whether the failure is caused by the implementation;
+- failure caused by the new implementation;
+- pre-existing failure;
+- environment failure;
+- unrelated failure.
 
-2. distinguish:
-   - new failure caused by the change;
-   - pre-existing failure;
-   - environment or infrastructure failure;
-   - unrelated failure;
+Do not hide failures.
 
-3. do not hide failing verification;
+Correct failures caused by the implementation when within scope.
 
-4. correct implementation-caused failures before completion when within scope;
-
-5. document unrelated or pre-existing failures clearly.
+Document unrelated or pre-existing failures with evidence.
 
 ## Incomplete Verification
 
-When required verification cannot be performed because of:
+When verification cannot be completed because of:
 
-- unavailable environment;
-- missing dependency;
-- inaccessible service;
+- environment;
+- dependencies;
+- unavailable services;
 - permissions;
-- broken external infrastructure;
-- unavailable test data;
+- missing test data;
 
 report:
 
 - what could not be verified;
 - why;
-- what evidence was still obtained;
-- what risk remains.
+- what evidence is available;
+- the remaining risk.
 
-Do not imply full verification when it was not performed.
+Do not imply full verification.
 
 ## Shared Execution Report
 
-When a persistent execution artifact is required, use the canonical shared execution template.
+When verification contributes to a persistent execution report, use the Personal AI Toolkit execution template.
 
-Resolve the Personal AI Toolkit according to the global Codex instructions.
+The report should capture:
 
-From the toolkit defaults, use:
-
-`templates.execution`
-
-Treat the resolved shared template as authoritative for artifact structure.
-
-If the toolkit configuration or execution template cannot be accessed, report the configuration problem explicitly instead of silently inventing another persistent execution format.
-
-## Verification Report Content
-
-When the canonical shared template is available, its structure is authoritative.
-
-Verification information should include:
-
-- tests executed;
-- build or analysis commands executed;
+- verification performed;
 - results;
 - acceptance criteria status;
-- verification limitations;
-- relevant failures;
+- manual validation notes when useful;
+- limitations;
+- failures;
 - remaining risks.
 
-## Completion Criteria
+## Completion
 
-Verification is sufficient when:
+Technical verification is complete when:
 
-- the changed behavior has credible supporting evidence;
+- changed behavior has credible evidence;
 - acceptance criteria have been evaluated;
-- relevant targeted tests or equivalent validation succeeded;
-- relevant regressions were checked;
-- the build or other required project checks succeeded when applicable;
-- the final diff has been inspected;
-- verification limitations are explicitly documented.
+- targeted or equivalent verification succeeded where applicable;
+- relevant regressions were considered;
+- build or static checks were run when appropriate;
+- final diff was inspected;
+- limitations were documented.
+
+This completion state does not claim that human acceptance has occurred.
 
 ## Guardrails
 
 Do not:
 
-- mark work complete solely because code compiles;
-- claim tests passed when they were not executed;
-- hide verification failures;
-- treat unrelated existing failures as implementation failures without evidence;
-- run destructive verification without explicit justification;
+- treat compilation as sufficient verification;
+- fabricate passing tests;
+- hide failures;
+- blame unrelated failures without evidence;
+- perform destructive verification without justification;
 - fabricate runtime evidence;
-- mark acceptance criteria satisfied based only on implementation intent;
-- hardcode or duplicate the canonical shared execution template when it is accessible.
-
-Treat the shared execution template as authoritative for artifact structure and this skill as authoritative for verification procedure, semantics, and quality.
+- mark acceptance criteria satisfied only because implementation intent appears correct;
+- claim manual acceptance occurred without a human performing it;
+- duplicate or hardcode the canonical shared execution template when it is accessible.

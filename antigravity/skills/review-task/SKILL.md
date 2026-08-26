@@ -63,6 +63,20 @@ Do not use `CHANGES_REQUIRED` for:
 - architecture cleanup outside the task;
 - documentation polish that does not affect correctness.
 
+## Post-Review Handoff
+
+When the final verdict is `APPROVED`, determine whether the approved plan, execution report, or implementation indicates meaningful manual acceptance validation.
+
+Do not generate the manual acceptance procedure inside this workflow.
+
+When manual validation is useful, report that the task is ready for the `acceptance-test-plan` skill.
+
+When manual validation is unnecessary, do not create artificial acceptance work.
+
+Technical approval means the implementation is ready for manual acceptance validation when applicable.
+
+It does not mean a human has already accepted the delivered behavior.
+
 ## Completion
 
 Finish exactly with:

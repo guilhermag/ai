@@ -20,6 +20,8 @@
 
 ## Acceptance Criteria
 
+## Manual Validation Notes
+
 ## Deviations From Plan
 
 ## Problems Encountered

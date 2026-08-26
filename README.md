@@ -99,14 +99,20 @@ ANTIGRAVITY
     ┌────┴────┐
     ▼         ▼
 APPROVED   CHANGES_REQUIRED
-               │
-               ▼
-             CODEX
-          corrige somente
-          os findings válidos
-               │
-               ▼
-          novo review
+    │          │
+    │          ▼
+    │        CODEX
+    │     corrige somente
+    │     os findings válidos
+    │          │
+    │          ▼
+    │      novo review
+    │
+    ▼
+quando aplicável:
+acceptance-test-plan
+    │
+    └─ acceptance.md
 ```
 
 ---
@@ -179,6 +185,17 @@ Em especial:
 - `APPROVED`
 - `CHANGES_REQUIRED`
 
+### Validação manual
+
+- `MANUAL_VALIDATION_RECOMMENDED`  
+  Há ganho real em validar o comportamento manualmente.
+
+- `MANUAL_VALIDATION_NOT_NEEDED`  
+  A validação técnica já é suficiente e não há cenário humano relevante.
+
+- `ACCEPTANCE_NOT_READY`  
+  A implementação ainda não está tecnicamente pronta para aceitação manual.
+
 ---
 
 ## 5. Estrutura do toolkit
@@ -196,7 +213,8 @@ Em especial:
 │       ├── investigation.md
 │       ├── plan.md
 │       ├── execution.md
-│       └── review.md
+│       ├── review.md
+│       └── acceptance.md
 ├── antigravity/
 │   ├── GEMINI.md
 │   └── skills/
@@ -210,7 +228,8 @@ Em especial:
                 ├── investigation.md
                 ├── plan.md
                 ├── execution.md
-                └── review.md
+                ├── review.md
+                └── acceptance.md
 ```
 
 ### Responsabilidades por área
@@ -298,7 +317,8 @@ Deve informar:
 - comportamento existente a preservar;
 - áreas afetadas;
 - passos de implementação;
-- plano de testes;
+- plano de testes técnicos;
+- estratégia de aceitação manual;
 - critérios de aceite;
 - riscos;
 - premissas;
@@ -334,8 +354,30 @@ Registra:
 - findings;
 - controle de escopo;
 - qualidade da verificação;
+- prontidão para validação manual;
 - riscos de regressão;
 - veredito final.
+
+### `acceptance.md`
+
+Owner: Antigravity, como gerador do roteiro de validação humana.
+
+É opcional e só deve ser criado quando a task se beneficia de validação manual por usuário, desenvolvedor, QA ou operador.
+
+Registra:
+
+- decisão sobre necessidade de validação manual;
+- ambiente e pré-condições;
+- dados de teste;
+- cenários `USER_MANUAL`;
+- cenários `DEVELOPER_MANUAL`;
+- cenários `OPERATOR_MANUAL`;
+- resultados esperados;
+- evidências a capturar;
+- limitações conhecidas;
+- checklist final de aceitação humana.
+
+A criação do arquivo não significa que os testes manuais já foram executados.
 
 ---
 
@@ -360,6 +402,9 @@ Registra:
 
 - `refine-plan`  
   Valida feedback técnico externo e lapida o plano sem alterar código.
+
+- `acceptance-test-plan`  
+  Gera o roteiro final de validação manual para dev/usuário/operador após aprovação técnica.
 
 ### Skills de orquestração
 
@@ -559,6 +604,47 @@ No re-review, o foco deve ser confirmar os findings anteriores e detectar apenas
 
 ---
 
+### Etapa G — validação manual quando aplicável
+
+Depois de um `APPROVED`, o Antigravity pode usar `acceptance-test-plan` quando houver valor real em uma validação humana.
+
+Exemplo:
+
+```text
+Use `acceptance-test-plan` para a task `<task-name>` e gere o roteiro final de validação manual.
+```
+
+A Skill deve usar:
+
+- `plan.md` para entender a estratégia de aceitação prevista;
+- `execution.md` para saber o que foi realmente implementado e como o ambiente funciona;
+- `review.md` para confirmar que a task está tecnicamente aprovada;
+- o repositório apenas quando necessário para tornar os passos executáveis.
+
+Resultados possíveis:
+
+```text
+MANUAL_VALIDATION_RECOMMENDED
+MANUAL_VALIDATION_NOT_NEEDED
+ACCEPTANCE_NOT_READY
+```
+
+Quando a validação manual for recomendada, deve ser criado:
+
+```text
+acceptance.md
+```
+
+O objetivo do `acceptance.md` não é repetir `pytest`, build ou static analysis.
+
+Ele deve responder:
+
+> O que um humano deve fazer e observar para confirmar que a funcionalidade entregue realmente atende à task?
+
+A estratégia detalhada não deve ser criada no início da task. Durante o planejamento, `plan.md` registra apenas a seção `Manual Acceptance Strategy`; o roteiro concreto é gerado depois da implementação e do review técnico.
+
+---
+
 ## 11. Personal AI Toolkit bootstrap
 
 A localização física do toolkit pode variar por dispositivo.
@@ -583,6 +669,7 @@ templates:
   plan: "shared/templates/plan.md"
   execution: "shared/templates/execution.md"
   review: "shared/templates/review.md"
+  acceptance: "shared/templates/acceptance.md"
 
 workspaces:
   project_root: "workspaces/PROJECT_NAME/"
@@ -594,6 +681,7 @@ artifacts:
   plan: "plan.md"
   execution: "execution.md"
   review: "review.md"
+  acceptance: "acceptance.md"
 ```
 
 Os agentes não devem procurar o toolkit pelo filesystem.
@@ -746,6 +834,12 @@ Testes devem demonstrar o que mudou.
 
 Quem executou não é o único responsável por declarar sucesso.
 
+### Aprovação técnica não é aceitação humana
+
+`APPROVED` significa que a implementação está tecnicamente pronta.
+
+Quando houver comportamento relevante para usuário, desenvolvedor ou operador, `acceptance-test-plan` pode gerar um roteiro separado para validação humana.
+
 ### Conhecimento durável volta para o projeto
 
 O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
@@ -760,6 +854,8 @@ O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
 - Não aplicar feedback do Codex ao plano sem revalidar no Antigravity.
 - Não permitir que o Codex redesenhe silenciosamente um plano bloqueado.
 - Não considerar teste passando como prova suficiente se ele não cobre o comportamento alterado.
+- Não tratar `APPROVED` como prova de que um humano já validou a funcionalidade.
+- Não criar `acceptance.md` para toda task por obrigação.
 - Não transformar toda descoberta de uma task em documentação permanente.
 - Não armazenar regras genéricas repetidas em vários repositórios.
 

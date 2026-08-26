@@ -312,6 +312,7 @@ The execution report should semantically capture:
 - verification performed;
 - verification results;
 - acceptance criteria status;
+- manual validation notes;
 - deviations from plan;
 - problems encountered;
 - remaining limitations;
@@ -421,6 +422,17 @@ Persist the execution artifact before finishing when changes were already made.
 Use before implementation when the plan has not completed the required plan-review cycle or still has unresolved blocking plan-review findings.
 
 Do not modify project files in this state.
+
+## Manual Acceptance Handoff
+
+When the approved plan contains manual acceptance considerations:
+
+- do not treat automated verification as completed human acceptance;
+- record practical runtime details that help later validation;
+- include relevant environment, URLs, setup, test data, observable behavior, and known limitations under `Manual Validation Notes` in `execution.md`;
+- do not generate the full manual acceptance procedure during execution.
+
+The final manual validation procedure is produced after technical review by the `acceptance-test-plan` skill when appropriate.
 
 ## Completion Criteria
 
