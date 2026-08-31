@@ -24,8 +24,10 @@ Relevant inputs may include:
 - original task description;
 - `investigation.md`;
 - current `plan.md`;
+- `plan-review.md`;
 - external plan review;
 - project knowledge;
+- architecture documents;
 - repository source code;
 - tests;
 - configuration;
@@ -39,35 +41,26 @@ Do not assume reviewer feedback is correct merely because it was produced by ano
 For every material review finding:
 
 1. Understand the reviewer's claim.
-
-2. Inspect the relevant repository evidence.
-
+2. Inspect the relevant repository or authoritative project evidence.
 3. Classify the finding as one of:
    - `CONFIRMED`
    - `PARTIALLY_CONFIRMED`
    - `REJECTED`
    - `UNDETERMINED`
-
-4. Record or explain the evidence supporting the classification.
-
-5. Modify the plan only when the feedback is confirmed or when a partially confirmed finding reveals a real planning gap.
-
-6. Do not add work to the plan solely because the reviewer suggested it.
+4. Record the evidence supporting the classification.
+5. Modify the plan only when the feedback is confirmed or a partially confirmed finding reveals a real planning gap.
+6. Do not add work solely because the reviewer suggested it.
 
 ## Refinement Procedure
 
 1. Identify the task and resolve its Personal AI Toolkit task directory.
-
-2. Read the existing:
+2. Read:
    - `investigation.md`, when available;
-   - `plan.md`.
-
+   - current `plan.md`;
+   - current `plan-review.md`, when available.
 3. Read the external plan review.
-
-4. Revisit relevant project knowledge when necessary.
-
-5. Validate each material review finding against the current repository.
-
+4. Revisit relevant project knowledge or architecture when necessary.
+5. Validate each material review finding.
 6. Identify:
    - missing affected files or components;
    - incorrect assumptions;
@@ -79,24 +72,12 @@ For every material review finding:
    - insufficient test coverage;
    - scope errors;
    - unsupported reviewer suggestions.
-
-7. Update the existing plan only where repository evidence justifies refinement.
-
+7. Update the existing plan only where evidence justifies refinement.
 8. Preserve correct portions of the existing plan.
-
-9. Re-evaluate:
-   - scope;
-   - out of scope;
-   - affected areas;
-   - implementation steps;
-   - test plan;
-   - acceptance criteria;
-   - risks;
-   - assumptions.
-
+9. Re-evaluate scope, affected areas, steps, tests, acceptance criteria, risks, assumptions, and manual acceptance strategy when affected.
 10. Ensure the resulting plan is internally consistent.
-
-11. Persist the refined plan by updating the existing `plan.md`.
+11. Persist the refined `plan.md`.
+12. Record finding closure in `plan-review.md` when present.
 
 ## Plan Ownership
 
@@ -112,29 +93,46 @@ Do not allow reviewer feedback to directly redefine:
 - contracts;
 - acceptance criteria;
 
-without repository evidence supporting the change.
+without evidence from the task, repository, or authoritative project documentation.
+
+## Refinement Completion Meaning
+
+`PLAN_REFINED` means:
+
+> the provided review findings were validated and the canonical plan was updated accordingly.
+
+It does **not** mean:
+
+- the plan has independently passed review;
+- the plan is approved;
+- the plan is definitively ready for execution.
+
+Do not describe a refined plan as "approved", "fully validated", or "ready for execution" until the independent reviewer returns `PLAN_APPROVED`.
+
+After `PLAN_REFINED`, the normal next step is focused revalidation.
 
 ## Shared Template
 
-When updating the persistent plan artifact, use the canonical shared plan template.
-
-Resolve the Personal AI Toolkit according to the global engineering rules.
-
-From the toolkit defaults, use:
+Use the canonical plan template configured as:
 
 `templates.plan`
 
-Treat the resolved shared template as authoritative for artifact structure.
+When a persistent plan review exists, use:
+
+`templates.plan_review`
+
+for review-state structure.
 
 ## Refinement Quality
 
 A refined plan should clearly distinguish:
 
-- original findings that remain valid;
+- previous findings that remain valid;
+- findings resolved;
 - newly confirmed planning gaps;
-- assumptions that were corrected;
-- ambiguities that were resolved;
-- reviewer suggestions that were rejected;
+- assumptions corrected;
+- ambiguities resolved;
+- reviewer suggestions rejected;
 - remaining unresolved risks.
 
 Do not rewrite correct sections unnecessarily.
@@ -146,31 +144,15 @@ Before completing refinement, verify:
 - every blocking reviewer concern was evaluated;
 - confirmed concerns are reflected in the plan;
 - rejected concerns are not silently incorporated;
-- implementation steps reflect the actual repository;
+- implementation steps reflect repository reality;
 - affected files or contracts are sufficiently identified;
 - acceptance criteria cover the refined behavior;
-- the test plan verifies the important changes;
+- the test plan verifies important changes;
 - remaining assumptions are explicit.
-
-## Output
-
-Finish with exactly one refinement state:
-
-### PLAN_REFINED
-
-Use when one or more validated review findings required material plan changes.
-
-### PLAN_UNCHANGED
-
-Use when the existing plan remains correct after validating the review feedback.
-
-### NEEDS_MORE_INVESTIGATION
-
-Use when review feedback reveals material uncertainty that cannot yet be resolved reliably.
 
 ## Convergence Requirement
 
-When refining a plan after independent review, resolve each confirmed blocking finding to a deterministic execution decision.
+Resolve each confirmed blocking finding to a deterministic execution decision.
 
 Do not leave material alternatives such as:
 
@@ -179,31 +161,54 @@ Do not leave material alternatives such as:
 - "preferably";
 - "could use";
 - "choose whichever fits";
-- multiple possible mappings or aggregation rules.
+- multiple possible mappings or architectural choices that the executor must decide.
 
-For every confirmed blocking finding, do exactly one of:
+For each confirmed blocker, do exactly one:
 
-1. Resolve it with a concrete, evidence-supported decision.
-2. Mark it as `NEEDS_MORE_INVESTIGATION` when repository evidence is insufficient to choose safely.
-
-A refinement is not complete while the executor would still need to make a material product, domain, contract, aggregation, or architectural decision.
+1. resolve it with a concrete evidence-supported decision;
+2. mark `NEEDS_MORE_INVESTIGATION` when evidence is insufficient.
 
 The purpose of refinement is convergence, not expansion.
 
 ## Blocking Finding Closure
 
-For each previously blocking finding, record:
+For each blocking finding, record:
 
-- finding;
+- stable finding ID;
 - validation result;
 - chosen resolution;
-- repository evidence;
-- plan sections updated.
+- repository or authoritative evidence;
+- plan sections updated;
+- closure state.
 
-Do not finish with `PLAN_REFINED` unless every blocking finding is either:
+Do not finish with `PLAN_REFINED` unless every blocking finding received from the review is either:
 
 - resolved deterministically; or
 - explicitly escalated to `NEEDS_MORE_INVESTIGATION`.
+
+## Scope-Change Handling
+
+If review feedback depends on new authoritative context that was not part of the previous review basis, do not silently absorb a major redesign as an ordinary refinement.
+
+Record that the review basis changed and preserve the evidence.
+
+The next independent review should use `REVIEW_SCOPE_CHANGED` / a new full review basis when appropriate.
+
+## Output
+
+Finish with exactly one refinement state:
+
+### PLAN_REFINED
+
+Use when one or more validated findings required material plan changes.
+
+### PLAN_UNCHANGED
+
+Use when the existing plan remains correct after validating the review feedback.
+
+### NEEDS_MORE_INVESTIGATION
+
+Use when material uncertainty cannot be resolved reliably.
 
 ## Guardrails
 
@@ -212,11 +217,12 @@ Do not:
 - modify project source code;
 - implement any part of the plan;
 - blindly apply reviewer feedback;
-- widen task scope without repository evidence;
+- widen task scope without evidence;
 - turn optional improvements into required implementation work;
 - replace a correct minimal solution with a larger redesign merely because the reviewer prefers it;
+- claim independent approval after refinement;
 - treat plan artifact approval as implementation authorization.
 
 After refinement is complete, stop.
 
-Implementation requires a separate explicit user request.
+Implementation requires a separate explicit user request and `PLAN_APPROVED`.

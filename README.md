@@ -62,6 +62,9 @@ READY_FOR_PLAN_REVIEW
 CODEX
 review-approved-plan
  │
+ ├─ INITIAL_REVIEW
+ ├─ plan-review.md
+ │
  ├───────────────┐
  ▼               ▼
 PLAN_APPROVED    PLAN_REFINEMENT_REQUIRED
@@ -73,7 +76,15 @@ PLAN_APPROVED    PLAN_REFINEMENT_REQUIRED
  │               ▼
  │          PLAN_REFINED
  │               │
- └───────┬───────┘
+ │               ▼
+ │          CODEX
+ │          REFINEMENT_REVALIDATION
+ │               │
+ │        ┌──────┴───────────────┐
+ │        ▼                      ▼
+ │   PLAN_APPROVED       NEEDS_MORE_INVESTIGATION
+ │
+ └───────┬────────────────────────
          ▼
 READY_FOR_IMPLEMENTATION
          │
@@ -150,21 +161,26 @@ Em especial:
 ### Review de plano
 
 - `PLAN_APPROVED`  
-  O plano está suficientemente completo e executável.
+  O plano está suficientemente correto, explícito, testável e seguro para execução.
 
 - `PLAN_REFINEMENT_REQUIRED`  
-  Existem lacunas ou ambiguidades que devem ser tratadas antes da execução.
+  Existe ao menos um finding material que bloqueia execução segura, correção, contrato ou critério de aceite.
 
 - `NEEDS_MORE_INVESTIGATION`  
-  O próprio review revelou falta de evidência.
+  Falta evidência para resolver com segurança um ponto material.
+
+- `REVIEW_SCOPE_CHANGED`  
+  Nova documentação, requisito, contrato ou mudança relevante do repositório alterou materialmente a base do review e justifica um novo review amplo.
 
 ### Refinamento
 
 - `PLAN_REFINED`  
-  O plano foi atualizado após validação dos findings.
+  Os findings recebidos foram validados e o plano foi atualizado. **Não significa que o plano já foi aprovado independentemente.**
 
 - `PLAN_UNCHANGED`  
   O feedback externo foi analisado, mas o plano original permaneceu correto.
+
+Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` focada pelo Codex.
 
 ### Execução
 
@@ -212,6 +228,7 @@ Em especial:
 │   └── templates/
 │       ├── investigation.md
 │       ├── plan.md
+│       ├── plan-review.md
 │       ├── execution.md
 │       ├── review.md
 │       └── acceptance.md
@@ -227,6 +244,7 @@ Em especial:
             └── TASK_NAME/
                 ├── investigation.md
                 ├── plan.md
+                ├── plan-review.md
                 ├── execution.md
                 ├── review.md
                 └── acceptance.md
@@ -323,6 +341,25 @@ Deve informar:
 - riscos;
 - premissas;
 - notas para handoff.
+
+### `plan-review.md`
+
+Owner: Codex como reviewer independente do plano.
+
+Registra o estado persistente do ciclo de review do plano:
+
+- modo de review (`INITIAL_REVIEW`, `REFINEMENT_REVALIDATION` ou mudança de escopo);
+- ciclo atual;
+- base autoritativa usada na revisão;
+- findings com IDs estáveis (`PR-001`, `PR-002`, ...);
+- fechamento dos findings anteriores;
+- novos findings materiais;
+- observações não bloqueantes;
+- mudança de escopo de review;
+- estado de convergência;
+- veredito.
+
+O objetivo é permitir revalidação focada sem reabrir uma auditoria completa a cada ciclo.
 
 ### `execution.md`
 
@@ -491,20 +528,38 @@ PLAN_REFINEMENT_REQUIRED
 
 ---
 
-### Etapa C — refinar quando necessário
+### Etapa C — refinar e revalidar quando necessário
 
 No Antigravity:
 
 ```text
 Use `refine-plan` para a task `<task-name>`.
 
-Revalide os findings do review do Codex contra o repositório
-e atualize o plano somente quando houver evidência.
+Revalide os findings do `plan-review.md` contra o repositório
+e a documentação autoritativa.
+Atualize o plano somente quando houver evidência.
 
 Não implemente nada.
 ```
 
-O Antigravity continua sendo o owner do `plan.md`.
+`PLAN_REFINED` significa apenas que os findings foram tratados pelo owner do plano. Não significa aprovação independente.
+
+Depois disso, no Codex:
+
+```text
+Use `review-approved-plan` novamente para a task `<task-name>`.
+Faça `REFINEMENT_REVALIDATION` focada nos findings anteriores.
+```
+
+A revalidation deve:
+
+1. confirmar o fechamento dos findings anteriores;
+2. verificar regressões ou contradições introduzidas pelo refinement;
+3. permitir novo finding bloqueante somente quando ele for material;
+4. registrar observações opcionais como `NON_BLOCKING_OBSERVATION`;
+5. evitar reiniciar uma auditoria aberta do plano.
+
+O Antigravity continua sendo o owner do `plan.md`; o Codex mantém o estado do review em `plan-review.md`.
 
 ---
 
@@ -667,6 +722,7 @@ Exemplo:
 templates:
   investigation: "shared/templates/investigation.md"
   plan: "shared/templates/plan.md"
+  plan_review: "shared/templates/plan-review.md"
   execution: "shared/templates/execution.md"
   review: "shared/templates/review.md"
   acceptance: "shared/templates/acceptance.md"
@@ -679,6 +735,7 @@ workspaces:
 artifacts:
   investigation: "investigation.md"
   plan: "plan.md"
+  plan_review: "plan-review.md"
   execution: "execution.md"
   review: "review.md"
   acceptance: "acceptance.md"
@@ -840,6 +897,36 @@ Quem executou não é o único responsável por declarar sucesso.
 
 Quando houver comportamento relevante para usuário, desenvolvedor ou operador, `acceptance-test-plan` pode gerar um roteiro separado para validação humana.
 
+### Materialidade antes de perfeccionismo
+
+O reviewer pode descobrir pontos novos, mas um novo ponto só deve bloquear quando afeta materialmente:
+
+- corretude;
+- critérios de aceite;
+- contrato que a task promete estabilizar;
+- segurança, privacidade ou integridade;
+- capacidade de executar sem uma decisão material não planejada;
+- regressão introduzida pelo refinement;
+- nova fonte autoritativa adicionada ao review.
+
+Se o plano pode ser executado por um agente competente, satisfazer a task e os critérios de aceite sem nova decisão material, o ponto deve ser tratado como observação não bloqueante.
+
+### Convergência de review
+
+O ciclo padrão é:
+
+```text
+INITIAL_REVIEW
+→ refine-plan
+→ REFINEMENT_REVALIDATION
+```
+
+A revalidation não deve virar um novo review geral.
+
+Novo contexto autoritativo pode reabrir o review, mas deve ser explicitamente registrado como `REVIEW_SCOPE_CHANGED`.
+
+Um plano não precisa ser perfeito; precisa ser suficientemente correto, explícito, testável, limitado e seguro para execução.
+
 ### Conhecimento durável volta para o projeto
 
 O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
@@ -853,6 +940,9 @@ O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
 - Não executar plano ainda marcado como `READY_FOR_PLAN_REVIEW`.
 - Não aplicar feedback do Codex ao plano sem revalidar no Antigravity.
 - Não permitir que o Codex redesenhe silenciosamente um plano bloqueado.
+- Não reiniciar um review completo durante `REFINEMENT_REVALIDATION` sem mudança material da base de review.
+- Não usar `PLAN_REFINEMENT_REQUIRED` para melhorias opcionais, future-proofing ou preferências arquiteturais.
+- Não tratar `PLAN_REFINED` como sinônimo de `PLAN_APPROVED`.
 - Não considerar teste passando como prova suficiente se ele não cobre o comportamento alterado.
 - Não tratar `APPROVED` como prova de que um humano já validou a funcionalidade.
 - Não criar `acceptance.md` para toda task por obrigação.

@@ -1,6 +1,7 @@
 templates:
   investigation: "shared/templates/investigation.md"
   plan: "shared/templates/plan.md"
+  plan_review: "shared/templates/plan-review.md"
   execution: "shared/templates/execution.md"
   review: "shared/templates/review.md"
   acceptance: "shared/templates/acceptance.md"
@@ -13,6 +14,7 @@ workspaces:
 artifacts:
   investigation: "investigation.md"
   plan: "plan.md"
+  plan_review: "plan-review.md"
   execution: "execution.md"
   review: "review.md"
   acceptance: "acceptance.md"
