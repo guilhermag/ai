@@ -443,6 +443,10 @@ A criação do arquivo não significa que os testes manuais já foram executados
 - `acceptance-test-plan`  
   Gera o roteiro final de validação manual para dev/usuário/operador após aprovação técnica.
 
+- `gen-prompt-from-discussion`  
+  Transforma uma discussão técnica já amadurecida em um prompt autocontido para outro agente, sem exigir `/prepare-task` quando o problema já está suficientemente entendido. Evita overfitting em exemplos: casos concretos são tratados como contexto/evidência, a menos que sejam de fato o alvo específico.
+
+
 ### Skills de orquestração
 
 - `investigate-task`
@@ -700,6 +704,70 @@ A estratégia detalhada não deve ser criada no início da task. Durante o plane
 
 ---
 
+
+### Via leve — gerar prompt a partir de uma discussão
+
+Nem toda correção pequena precisa passar pelo ciclo completo de `/prepare-task`.
+
+Quando uma discussão já estabeleceu suficientemente o problema, evidências, hipótese/causa e direção de solução, o Antigravity pode usar:
+
+```text
+Use `gen-prompt-from-discussion` e gere um prompt para o Codex a partir do que discutimos.
+```
+
+A Skill transforma a conversa em um handoff autocontido e escolhe entre:
+
+```text
+INVESTIGATION_HANDOFF
+IMPLEMENTATION_HANDOFF
+EXPLANATION_HANDOFF
+```
+
+Quando a conversa ainda não contém evidência ou decisões suficientes para um handoff seguro, deve retornar:
+
+```text
+PREPARE_TASK_RECOMMENDED
+```
+
+A regra principal é:
+
+```text
+discussão pequena e já compreendida
+→ gen-prompt-from-discussion
+
+problema que ainda exige investigação, arquitetura, contrato ou decisões materiais
+→ /prepare-task
+```
+
+#### Exemplos não definem automaticamente o escopo
+
+Um exemplo dado durante a discussão é contexto por padrão.
+
+A Skill deve distinguir:
+
+- **alvo real:** o problema é de fato aquele método, arquivo, tela, endpoint ou execução específica;
+- **instância de um defeito mais amplo:** o exemplo revelou um problema no mecanismo compartilhado;
+- **contexto ilustrativo:** o exemplo apenas ajudou a explicar a discussão.
+
+Se o mesmo defeito puder ocorrer para outros inputs que passam pelo mesmo caminho de código, o prompt deve normalmente descrever o problema no nível desse mecanismo compartilhado.
+
+Por exemplo, se um método específico apenas demonstrou que declarações de métodos não recebem localização física porque o resolvedor consulta somente um índice de atribuições, o prompt deve descrever a falha de resolução de símbolos de declaração. O método concreto pode permanecer como fixture de regressão, mas não deve reduzir artificialmente o escopo do problema.
+
+Ao mesmo tempo, a Skill não deve generalizar sem evidência: se o problema realmente é específico de um caso, o prompt deve permanecer específico.
+
+A Skill também preserva o grau de certeza:
+
+```text
+VERIFIED
+INFERRED
+HYPOTHESIS
+DECIDED
+```
+
+Hipóteses não devem ser promovidas a causa raiz apenas para tornar o prompt mais assertivo.
+
+---
+
 ## 11. Personal AI Toolkit bootstrap
 
 A localização física do toolkit pode variar por dispositivo.
@@ -927,6 +995,16 @@ Novo contexto autoritativo pode reabrir o review, mas deve ser explicitamente re
 
 Um plano não precisa ser perfeito; precisa ser suficientemente correto, explícito, testável, limitado e seguro para execução.
 
+### Handoff proporcional ao tamanho da tarefa
+
+Nem toda mudança pequena precisa gerar `investigation.md` e `plan.md`.
+
+Quando a discussão já contém contexto suficiente, `gen-prompt-from-discussion` deve produzir um prompt direto e autocontido. Quando ainda existem decisões materiais, o fluxo completo de `/prepare-task` continua sendo obrigatório.
+
+### Exemplos são evidência, não escopo por padrão
+
+Casos concretos usados durante uma discussão não devem ser copiados literalmente para o handoff quando apenas exemplificam uma falha mais ampla. O nível de abstração do prompt deve corresponder ao problema realmente estabelecido pela evidência.
+
 ### Conhecimento durável volta para o projeto
 
 O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
@@ -946,6 +1024,9 @@ O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
 - Não considerar teste passando como prova suficiente se ele não cobre o comportamento alterado.
 - Não tratar `APPROVED` como prova de que um humano já validou a funcionalidade.
 - Não criar `acceptance.md` para toda task por obrigação.
+- Não usar `/prepare-task` por obrigação quando uma discussão pequena já contém contexto suficiente para um handoff seguro.
+- Não transformar um exemplo ilustrativo no escopo literal da correção.
+- Não generalizar um caso específico além do que a evidência suporta.
 - Não transformar toda descoberta de uma task em documentação permanente.
 - Não armazenar regras genéricas repetidas em vários repositórios.
 
