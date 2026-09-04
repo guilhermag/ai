@@ -63,6 +63,23 @@ It is not the scope of the generated prompt.
 
 If multiple unrelated issues exist in context, select only the one that matches the current request.
 
+## Workflow-Provided Scope
+
+When this skill is invoked by an orchestration workflow with an explicitly filtered handoff basis, treat that supplied basis as the authoritative current scope.
+
+In that mode:
+
+- do not re-expand scope from broader conversation history;
+- do not recover contextual issues intentionally excluded upstream;
+- preserve `PRIMARY_TARGET` / contextual boundaries supplied by the workflow;
+- use earlier conversation only to clarify the supplied basis, never to enlarge it silently;
+- preserve epistemic labels and open decisions carried by the workflow;
+- do not re-investigate unless the supplied basis contains a material contradiction or is insufficient to produce a safe handoff.
+
+A workflow-filtered handoff basis has higher scope authority than unrelated or older discussion context.
+
+If the workflow intentionally omitted a contextual screen, product, repository, customer environment, or downstream-system issue, do not bring it back into the generated prompt unless it is strictly necessary to reproduce or verify the primary target.
+
 ## Single Handoff Default
 
 Generate exactly one handoff prompt by default.
@@ -417,6 +434,7 @@ Do not:
 
 - generate multiple prompts unless explicitly requested;
 - include unrelated earlier discussion topics in the handoff;
+- reintroduce contextual issues intentionally filtered out by an upstream workflow;
 - classify an assistant suggestion or example patch as `DECIDED` without evidence or explicit user choice;
 - turn hypothesis-dependent pseudocode into mandatory implementation instructions;
 - modify project source code;
