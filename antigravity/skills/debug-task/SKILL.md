@@ -1,6 +1,6 @@
 ---
 name: debug-task
-description: Orchestrate a bounded technical debugging workflow: diagnose with debug-and-deduce, keep contextual failures out of scope, and route a verified diagnosis either to gen-prompt-from-discussion or to a planning escalation when material decisions remain. Never implement source changes.
+description: 'Orchestrate a bounded technical debugging workflow: diagnose with debug-and-deduce, keep contextual failures out of scope, and route a verified diagnosis either to gen-prompt-from-discussion or to a planning escalation when material decisions remain. Never implement source changes.'
 ---
 
 # Debug Task
@@ -25,6 +25,7 @@ This workflow never modifies project source code.
 ## Roles
 
 ### `debug-and-deduce`
+
 Owns diagnosis only:
 
 - primary target vs contextual failures;
@@ -36,11 +37,13 @@ Owns diagnosis only:
 - open decisions.
 
 ### `gen-prompt-from-discussion`
+
 Owns the implementation handoff only after diagnosis is ready.
 
 It must receive a filtered, self-contained description of the **primary target**, not the full raw debugging conversation.
 
 ### `/prepare-task`
+
 Owns broader planning when a verified diagnosis still leaves a material architecture, product, public-contract, persistence, cross-cutting, or domain decision that an executor should not invent.
 
 ## Workflow
