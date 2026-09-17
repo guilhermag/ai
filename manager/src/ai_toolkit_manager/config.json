@@ -1,0 +1,10 @@
+{
+  "agents": {
+    "antigravity": {
+      "command": ["agy", "ALGUMA_OPCAO", "{prompt}"]
+    },
+    "codex": {
+      "command": ["codex", "exec", "{prompt}"]
+    }
+  }
+}
