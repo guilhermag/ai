@@ -80,8 +80,8 @@ Whenever a task, workflow, or skill requires shared resources, guidelines, or ar
 
 ## Skills & Procedures
 
-Available workflows are stored in `<toolkit_root>/claude/skills/`.
+Available workflows are stored in `<toolkit_root>/shared/skills/`.
 When executing a specific workflow (e.g., plan review or verification), read and follow the instructions in the corresponding skill directory:
 
-- Plan Review: `<toolkit_root>/claude/skills/review-approved-plan/SKILL.md`
-- Execution: `<toolkit_root>/claude/skills/execute-approved-plan/SKILL.md`
+- Plan Review: `<toolkit_root>/shared/skills/review-approved-plan/SKILL.md`
+- Execution: `<toolkit_root>/shared/skills/execute-approved-plan/SKILL.md`
