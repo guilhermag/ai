@@ -57,6 +57,8 @@ required=(
   "antigravity/skills"
   "codex/instructions/AGENTS.md"
   "codex/skills"
+  "claude/instructions/CLAUDE.md"
+  "claude/skills"
 )
 
 for relative in "${required[@]}"; do
@@ -111,6 +113,36 @@ ensure_link() {
   log "Created symlink: $path -> $target"
 }
 
+ensure_skill_links() {
+  local skills_dir="$1"
+  local source_dir="$2"
+
+  # The skills dir is owned by the agent app (.system, plugins, ...), so link each skill individually.
+  if [[ -L "$skills_dir" ]]; then
+    if [[ "$FORCE" -ne 1 ]]; then
+      echo "Skills path is a link: $skills_dir. Re-run with --force to replace it with a real directory." >&2
+      exit 1
+    fi
+    rm -- "$skills_dir"
+  fi
+  mkdir -p -- "$skills_dir"
+
+  # Prune dangling links left by skills that were renamed/removed or by a moved toolkit.
+  local entry
+  for entry in "$skills_dir"/*; do
+    if [[ -L "$entry" && ! -e "$entry" ]]; then
+      rm -- "$entry"
+      log "Removed dangling skill link: $entry"
+    fi
+  done
+
+  local skill
+  for skill in "$source_dir"/*/; do
+    [[ -d "$skill" ]] || continue
+    ensure_link "$skills_dir/$(basename -- "$skill")" "${skill%/}"
+  done
+}
+
 write_local_yaml() {
   local path="$1"
   local expected
@@ -150,6 +182,7 @@ log "Toolkit root: $TOOLKIT_ROOT"
 
 write_local_yaml "$HOME/.gemini/config/ai-toolkit/local.yaml"
 write_local_yaml "$HOME/.codex/ai-toolkit/local.yaml"
+write_local_yaml "$HOME/.claude/ai-toolkit/local.yaml"
 
 ensure_link "$HOME/.gemini/GEMINI.md" \
   "$TOOLKIT_ROOT/antigravity/GEMINI.md"
@@ -172,6 +205,9 @@ checks=(
   "$HOME/.codex/AGENTS.md"
   "$HOME/.codex/skills"
   "$HOME/.codex/ai-toolkit/local.yaml"
+  "$HOME/.claude/CLAUDE.md"
+  "$HOME/.claude/skills/execute-approved-plan"
+  "$HOME/.claude/ai-toolkit/local.yaml"
   "$TOOLKIT_ROOT/config/defaults.yaml"
 )
 
@@ -184,4 +220,4 @@ for check in "${checks[@]}"; do
 done
 
 printf '\nAI Toolkit bootstrap completed successfully.\n'
-printf 'Restart Antigravity and Codex if they were already open.\n'
+printf 'Restart Antigravity, Codex and Claude Code if they were already open.\n'

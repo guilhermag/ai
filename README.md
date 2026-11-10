@@ -1,6 +1,6 @@
 # AI Toolkit
 
-Toolkit pessoal para coordenar o uso complementar de **Antigravity** e **Codex** em atividades de engenharia de software.
+Toolkit pessoal para coordenar o uso complementar de **Antigravity**, **Codex** e **Claude Code** em atividades de engenharia de software.
 
 O objetivo deste repositório é manter uma fonte única, portátil e versionável para regras, skills, templates e artefatos operacionais usados pelos dois agentes.
 
@@ -23,7 +23,9 @@ Responsável principalmente por:
 - produzir e refinar o plano;
 - revisar a implementação final.
 
-### Codex — revisão de executabilidade, implementação e verificação
+### Codex e Claude Code — revisão de executabilidade, implementação e verificação
+
+Codex e Claude Code são executores intercambiáveis: ambos usam o mesmo conjunto de skills (`review-approved-plan`, `execute-approved-plan`, `minimal-change`, `test-and-verification`, `resolve-merge-conflicts`), mantidas em `codex/` e `claude/`.
 
 Responsável principalmente por:
 
@@ -223,8 +225,10 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 │   ├── windows.ps1
 │   └── linux.sh
 ├── config/
-│   └── defaults.yaml
+│   ├── defaults.yaml
+│   └── local.example.yaml
 ├── shared/
+│   ├── contracts/
 │   └── templates/
 │       ├── investigation.md
 │       ├── plan.md
@@ -236,6 +240,9 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 │   ├── GEMINI.md
 │   └── skills/
 ├── codex/
+│   ├── instructions/
+│   └── skills/
+├── claude/
 │   ├── instructions/
 │   └── skills/
 └── workspaces/
@@ -253,7 +260,7 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 ### Responsabilidades por área
 
 `install/`  
-Scripts idempotentes de bootstrap para preparar uma máquina nova, criar os arquivos `local.yaml` e configurar os links globais de Antigravity e Codex.
+Scripts idempotentes de bootstrap para preparar uma máquina nova, criar os arquivos `local.yaml` e configurar os links globais de Antigravity, Codex e Claude Code.
 
 `config/`  
 Configuração estrutural versionável do toolkit.
@@ -266,6 +273,12 @@ Regras e skills específicas do Antigravity.
 
 `codex/`  
 Regras e skills específicas do Codex.
+
+`claude/`  
+Regras (`CLAUDE.md`) e skills específicas do Claude Code.
+
+`shared/contracts/`  
+Contratos de handoff entre os agentes.
 
 `workspaces/`  
 Estado operacional pessoal das tarefas. Não substitui a documentação oficial dos projetos.
@@ -443,21 +456,31 @@ A criação do arquivo não significa que os testes manuais já foram executados
 - `acceptance-test-plan`  
   Gera o roteiro final de validação manual para dev/usuário/operador após aprovação técnica.
 
+- `debug-and-deduce`  
+  Investiga falhas técnicas separando fatos de hipóteses, ranqueando causas plausíveis e escolhendo a próxima verificação que melhor discrimina entre elas.
+
+- `daily-work-report`  
+  Reconstrói as atividades do dia a partir de artefatos de tarefas, sessões locais dos agentes e do Git, gerando resumo profissional para apontamento de horas.
+
 - `gen-prompt-from-discussion`  
   Transforma uma discussão técnica já amadurecida em um prompt autocontido para outro agente, sem exigir `/prepare-task` quando o problema já está suficientemente entendido. Evita overfitting em exemplos: casos concretos são tratados como contexto/evidência, a menos que sejam de fato o alvo específico.
 
 
 ### Skills de orquestração
 
-- `investigate-task`
-- `prepare-task`
-- `review-task`
+- `investigate-task`  
+- `prepare-task`  
+- `review-task`  
+- `debug-task`  
+  Orquestra um debugging delimitado: diagnostica com `debug-and-deduce`, mantém falhas contextuais fora do escopo e encaminha o diagnóstico verificado para `gen-prompt-from-discussion` ou para escalonamento de planejamento. Nunca altera código-fonte.
 
 Essas skills devem ser chamadas explicitamente quando o fluxo completo for desejado.
 
 ---
 
-## 9. Skills do Codex
+## 9. Skills do Codex e do Claude Code
+
+Codex (`codex/skills/`) e Claude Code (`claude/skills/`) possuem o mesmo conjunto de skills. As regras globais ficam em `codex/instructions/AGENTS.md` e `claude/instructions/CLAUDE.md`.
 
 - `review-approved-plan`  
   Faz review independente do plano sem implementar.
@@ -470,6 +493,9 @@ Essas skills devem ser chamadas explicitamente quando o fluxo completo for desej
 
 - `test-and-verification`  
   Exige evidência apropriada antes de considerar a implementação concluída.
+
+- `resolve-merge-conflicts`  
+  Resolve conflitos de merge, rebase, cherry-pick ou revert preservando a intenção semântica, sem recorrer a `ours`/`theirs` por padrão.
 
 ---
 
@@ -824,82 +850,98 @@ install/windows.ps1
 install/linux.sh
 ```
 
-Eles configuram a máquina para usar a pasta `.ai` como fonte de verdade.
+Eles configuram a máquina para usar esta pasta como fonte de verdade para **Antigravity**, **Codex** e **Claude Code**.
+
+### Setup inicial (passo a passo)
+
+1. **Obter o toolkit** em qualquer pasta (o caminho pode variar por máquina):
+
+   ```bash
+   git clone <url-do-repositorio> C:\ai        # Windows
+   git clone <url-do-repositorio> ~/ai         # Linux
+   ```
+
+2. **Pré-requisito no Windows:** symlinks de arquivo exigem **Developer Mode** (Configurações > Sistema > Para desenvolvedores) ou um PowerShell **elevado (administrador)**. O script faz um teste prévio e aborta com mensagem clara se não houver permissão.
+
+3. **Executar o script do sistema operacional** a partir da raiz do toolkit:
+
+   ```powershell
+   .\install\windows.ps1
+   ```
+
+   ```bash
+   chmod +x ./install/linux.sh && ./install/linux.sh
+   ```
+
+   Em uma máquina com configuração anterior (por exemplo, toolkit movido de pasta e links apontando para o caminho antigo), use `-Force` / `--force`.
+
+4. **Reiniciar** Antigravity, Codex e Claude Code se já estavam abertos.
+
+5. **Validar** (veja "Depois do bootstrap").
+
+Os scripts são idempotentes: rodar de novo sem mudanças só reporta "already configured".
 
 ### O que os scripts fazem
 
 Os dois scripts:
 
-1. determinam o `toolkit_root`;
+1. determinam o `toolkit_root` (pasta pai de `install/`, ou o valor explícito);
 2. validam a presença de:
    - `config/defaults.yaml`;
-   - `antigravity/GEMINI.md`;
-   - `antigravity/skills/`;
-   - `codex/instructions/AGENTS.md`;
-   - `codex/skills/`;
-3. criam o bootstrap do Antigravity:
+   - `antigravity/GEMINI.md` e `antigravity/skills/`;
+   - `codex/instructions/AGENTS.md` e `codex/skills/`;
+   - `claude/instructions/CLAUDE.md` e `claude/skills/`;
+3. (somente Windows) verificam que symlinks de arquivo podem ser criados;
+4. criam o bootstrap `local.yaml` de cada ferramenta, contendo `toolkit_root`:
    - `~/.gemini/config/ai-toolkit/local.yaml`;
-4. criam o bootstrap do Codex:
    - `~/.codex/ai-toolkit/local.yaml`;
+   - `~/.claude/ai-toolkit/local.yaml`;
 5. configuram os links globais:
-   - `~/.gemini/GEMINI.md` -> `.ai/antigravity/GEMINI.md`;
-   - `~/.gemini/config/skills` -> `.ai/antigravity/skills`;
-   - `~/.codex/AGENTS.md` -> `.ai/codex/instructions/AGENTS.md`;
-   - `~/.codex/skills` -> `.ai/codex/skills`;
+
+   | Link | Alvo |
+   |---|---|
+   | `~/.gemini/GEMINI.md` | `antigravity/GEMINI.md` |
+   | `~/.gemini/config/skills` | `antigravity/skills` (diretório inteiro) |
+   | `~/.codex/AGENTS.md` | `codex/instructions/AGENTS.md` |
+   | `~/.codex/skills/<skill>` | `codex/skills/<skill>` (um link por skill) |
+   | `~/.claude/CLAUDE.md` | `claude/instructions/CLAUDE.md` |
+   | `~/.claude/skills/<skill>` | `claude/skills/<skill>` (um link por skill) |
+
 6. validam a configuração final.
+
+Codex e Claude Code têm as skills linkadas individualmente porque `~/.codex/skills` e `~/.claude/skills` também contêm conteúdo gerenciado pelos próprios apps (`.system`, plugins, `synced` etc.). Links pendentes (skill removida ou toolkit movido) são limpos automaticamente. Novas skills adicionadas ao toolkit passam a ser linkadas ao rodar o script novamente.
+
+Conflitos (arquivo ou link existente diferente do esperado) interrompem o script sem sobrescrever nada. Com `-Force` / `--force`, links obsoletos são removidos e arquivos/diretórios reais são movidos para um backup com timestamp (`*.ai-toolkit-backup-AAAAMMDD-HHMMSS`).
 
 Os scripts não manipulam `workspaces/` e não copiam artefatos de tarefas.
 
 ### Windows
 
-Se o script estiver dentro da própria pasta `.ai/install/`, basta executar:
+Na raiz do toolkit (ou informando outra localização):
 
 ```powershell
 .\install\windows.ps1
+.\install\windows.ps1 -ToolkitRoot "D:\Guilherme\ai"
 ```
 
-Também é possível informar explicitamente outra localização do toolkit:
+Para substituir configuração conflitante preservando backup:
 
 ```powershell
-.\install\windows.ps1 -ToolkitRoot "D:\Guilherme\.ai"
+.\install\windows.ps1 -Force
 ```
-
-Por segurança, se já existir um arquivo ou diretório conflitante, o script interrompe sem sobrescrevê-lo.
-
-Quando a configuração existente deve ser substituída, use:
-
-```powershell
-.\install\windows.ps1 -ToolkitRoot "D:\Guilherme\.ai" -Force
-```
-
-Com `-Force`, o conteúdo conflitante é primeiro movido para um backup com timestamp antes da criação do novo link ou bootstrap.
-
-> A criação de links simbólicos de arquivo no Windows pode exigir Developer Mode ou uma sessão com permissões adequadas.
 
 ### Linux
-
-Se o script estiver dentro da própria pasta `.ai/install/`:
 
 ```bash
 chmod +x ./install/linux.sh
 ./install/linux.sh
-```
-
-Com toolkit em outro local:
-
-```bash
-./install/linux.sh --toolkit-root "/mnt/ssd/.ai"
-```
-
-Para substituir uma configuração conflitante preservando backup:
-
-```bash
-./install/linux.sh --toolkit-root "/mnt/ssd/.ai" --force
+./install/linux.sh --toolkit-root "/mnt/ssd/ai"
+./install/linux.sh --force
 ```
 
 ### Depois do bootstrap
 
-Reinicie Antigravity e Codex caso eles já estivessem abertos.
+Reinicie Antigravity, Codex e Claude Code caso eles já estivessem abertos.
 
 Faça uma validação simples em cada ferramenta:
 
@@ -913,10 +955,9 @@ Faça uma validação simples em cada ferramenta:
 O objetivo é que uma máquina nova precise apenas de:
 
 ```text
-obter a pasta .ai
+obter a pasta do toolkit
 → executar o script do sistema operacional
 → reiniciar os agentes
-→ validar
 ```
 
 ---

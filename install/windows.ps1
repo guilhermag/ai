@@ -27,7 +27,9 @@ function Assert-Toolkit {
         "antigravity\GEMINI.md",
         "antigravity\skills",
         "codex\instructions\AGENTS.md",
-        "codex\skills"
+        "codex\skills",
+        "claude\instructions\CLAUDE.md",
+        "claude\skills"
     )
 
     foreach ($relative in $required) {
@@ -35,6 +37,20 @@ function Assert-Toolkit {
         if (-not (Test-Path -LiteralPath $path)) {
             throw "Required toolkit resource not found: $path"
         }
+    }
+}
+
+function Assert-SymlinkSupport {
+    # File symlinks on Windows need Developer Mode or an elevated session.
+    $probeTarget = Join-Path $env:TEMP "ai-toolkit-probe-target-$PID"
+    $probeLink = Join-Path $env:TEMP "ai-toolkit-probe-link-$PID"
+    Set-Content -LiteralPath $probeTarget -Value "probe"
+    try {
+        New-Item -ItemType SymbolicLink -Path $probeLink -Target $probeTarget -ErrorAction Stop | Out-Null
+    } catch {
+        throw "Cannot create file symbolic links. Enable Developer Mode (Settings > System > For developers) or run this script from an elevated PowerShell."
+    } finally {
+        Remove-Item -LiteralPath $probeLink, $probeTarget -Force -ErrorAction SilentlyContinue
     }
 }
 
@@ -58,25 +74,18 @@ function Ensure-ManagedLink {
     $parent = Split-Path -Parent $Path
     New-Item -ItemType Directory -Force -Path $parent | Out-Null
 
-    if (Test-Path -LiteralPath $Path) {
-        $existing = Get-Item -LiteralPath $Path -Force
-        $existingTarget = $null
+    # Get-Item -Force also sees broken links, which Test-Path reports as missing.
+    $existing = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
 
-        if ($existing.PSObject.Properties.Name -contains "Target") {
-            $existingTarget = [string]$existing.Target
-        }
+    if ($existing) {
+        $isLink = [bool]$existing.LinkType
 
-        if ($existingTarget) {
-            try {
-                $resolvedExisting = (Resolve-Path -LiteralPath $Path).Path
-                $resolvedTarget = (Resolve-Path -LiteralPath $Target).Path
-
-                if ($resolvedExisting -eq $resolvedTarget) {
-                    Write-Step "Link already configured: $Path"
-                    return
-                }
-            } catch {
-                # Broken or incompatible link; handled below.
+        if ($isLink) {
+            $currentTarget = [string]($existing.Target | Select-Object -First 1)
+            $normalize = { param($p) ($p -replace "/", "\").TrimEnd("\").ToLowerInvariant() }
+            if ((& $normalize $currentTarget) -eq (& $normalize $Target)) {
+                Write-Step "Link already configured: $Path"
+                return
             }
         }
 
@@ -84,11 +93,50 @@ function Ensure-ManagedLink {
             throw "Path already exists and is not the expected managed link: $Path. Re-run with -Force to back it up and replace it."
         }
 
-        Backup-ExistingPath -Path $Path
+        if ($isLink) {
+            # Stale link (e.g. toolkit moved): nothing worth backing up.
+            $existing.Delete()
+            Write-Step "Removed stale link: $Path"
+        } else {
+            Backup-ExistingPath -Path $Path
+        }
     }
 
     New-Item -ItemType $LinkType -Path $Path -Target $Target | Out-Null
-    Write-Step "Created $LinkType: $Path -> $Target"
+    Write-Step "Created ${LinkType}: ${Path} -> $Target"
+}
+
+function Ensure-SkillLinks {
+    param(
+        [string]$SkillsDir,
+        [string]$SourceDir
+    )
+
+    # The skills dir is owned by the agent app (.system, plugins, ...), so link each skill individually.
+    $existing = Get-Item -LiteralPath $SkillsDir -Force -ErrorAction SilentlyContinue
+    if ($existing -and $existing.LinkType) {
+        if (-not $Force) {
+            throw "Skills path is a link: $SkillsDir. Re-run with -Force to replace it with a real directory."
+        }
+        $existing.Delete()
+    }
+    New-Item -ItemType Directory -Force -Path $SkillsDir | Out-Null
+
+    # Prune dangling links left by skills that were renamed/removed or by a moved toolkit.
+    foreach ($entry in Get-ChildItem -LiteralPath $SkillsDir -Force | Where-Object { $_.LinkType }) {
+        $linkTarget = [string]($entry.Target | Select-Object -First 1)
+        if ($linkTarget -and -not (Test-Path -LiteralPath $linkTarget)) {
+            $entry.Delete()
+            Write-Step "Removed dangling skill link: $($entry.FullName)"
+        }
+    }
+
+    foreach ($skill in Get-ChildItem -LiteralPath $SourceDir -Directory) {
+        Ensure-ManagedLink `
+            -Path (Join-Path $SkillsDir $skill.Name) `
+            -Target $skill.FullName `
+            -LinkType "Junction"
+    }
 }
 
 function Write-LocalYaml {
@@ -117,17 +165,20 @@ function Write-LocalYaml {
         Backup-ExistingPath -Path $Path
     }
 
-    Set-Content -LiteralPath $Path -Value $content -Encoding utf8NoBOM
+    # [IO.File] keeps this compatible with Windows PowerShell 5.1 (no utf8NoBOM encoding there).
+    [System.IO.File]::WriteAllText($Path, $content, (New-Object System.Text.UTF8Encoding($false)))
     Write-Step "Wrote bootstrap: $Path"
 }
 
 $root = Resolve-ToolkitRoot -ExplicitRoot $ToolkitRoot
 Assert-Toolkit -Root $root
+Assert-SymlinkSupport
 
 Write-Step "Toolkit root: $root"
 
 $geminiRoot = Join-Path $HOME ".gemini"
 $codexRoot = Join-Path $HOME ".codex"
+$claudeRoot = Join-Path $HOME ".claude"
 
 Write-LocalYaml `
     -Path (Join-Path $geminiRoot "config\ai-toolkit\local.yaml") `
@@ -135,6 +186,10 @@ Write-LocalYaml `
 
 Write-LocalYaml `
     -Path (Join-Path $codexRoot "ai-toolkit\local.yaml") `
+    -Root $root
+
+Write-LocalYaml `
+    -Path (Join-Path $claudeRoot "ai-toolkit\local.yaml") `
     -Root $root
 
 Ensure-ManagedLink `
@@ -152,10 +207,18 @@ Ensure-ManagedLink `
     -Target (Join-Path $root "codex\instructions\AGENTS.md") `
     -LinkType "SymbolicLink"
 
+Ensure-SkillLinks `
+    -SkillsDir (Join-Path $codexRoot "skills") `
+    -SourceDir (Join-Path $root "codex\skills")
+
 Ensure-ManagedLink `
-    -Path (Join-Path $codexRoot "skills") `
-    -Target (Join-Path $root "codex\skills") `
-    -LinkType "Junction"
+    -Path (Join-Path $claudeRoot "CLAUDE.md") `
+    -Target (Join-Path $root "claude\instructions\CLAUDE.md") `
+    -LinkType "SymbolicLink"
+
+Ensure-SkillLinks `
+    -SkillsDir (Join-Path $claudeRoot "skills") `
+    -SourceDir (Join-Path $root "claude\skills")
 
 Write-Step "Validation"
 
@@ -166,6 +229,9 @@ $checks = @(
     (Join-Path $codexRoot "AGENTS.md"),
     (Join-Path $codexRoot "skills"),
     (Join-Path $codexRoot "ai-toolkit\local.yaml"),
+    (Join-Path $claudeRoot "CLAUDE.md"),
+    (Join-Path $claudeRoot "skills\execute-approved-plan"),
+    (Join-Path $claudeRoot "ai-toolkit\local.yaml"),
     (Join-Path $root "config\defaults.yaml")
 )
 
@@ -178,4 +244,4 @@ foreach ($check in $checks) {
 
 Write-Host ""
 Write-Host "AI Toolkit bootstrap completed successfully."
-Write-Host "Restart Antigravity and Codex if they were already open."
+Write-Host "Restart Antigravity, Codex and Claude Code if they were already open."
