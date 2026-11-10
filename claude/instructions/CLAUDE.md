@@ -57,6 +57,12 @@ Clearly report:
 - deviations from the approved plan;
 - unresolved limitations or risks.
 
+## Git Commits and Pull Requests
+
+Do not add Claude as a co-author or add any AI attribution to commit messages or pull request descriptions.
+
+Omit `Co-Authored-By: Claude ...` trailers and "Generated with Claude Code" lines.
+
 ## Personal AI Toolkit
 
 Device-local toolkit configuration is strictly expected at:
