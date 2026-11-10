@@ -20,6 +20,8 @@
 
 ## Existing Behavior to Preserve
 
+## Impact on Existing Tests
+
 ## Files or Areas Likely Affected
 
 ## Implementation Steps
@@ -29,6 +31,8 @@
 ## Manual Acceptance Strategy
 
 ## Acceptance Criteria
+
+## Verification Mapping
 
 ## Risks
 

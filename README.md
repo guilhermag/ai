@@ -25,7 +25,7 @@ Responsável principalmente por:
 
 ### Codex e Claude Code — revisão de executabilidade, implementação e verificação
 
-Codex e Claude Code são executores intercambiáveis: ambos usam o mesmo conjunto de skills (`review-approved-plan`, `execute-approved-plan`, `minimal-change`, `test-and-verification`, `resolve-merge-conflicts`), mantidas em `codex/` e `claude/`.
+Codex e Claude Code são executores intercambiáveis: ambos usam o mesmo conjunto de skills (`review-approved-plan`, `execute-approved-plan`, `minimal-change`, `test-and-verification`, `resolve-merge-conflicts`), mantidas em uma única fonte, `shared/skills/`.
 
 Responsável principalmente por:
 
@@ -229,6 +229,7 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 │   └── local.example.yaml
 ├── shared/
 │   ├── contracts/
+│   ├── skills/
 │   └── templates/
 │       ├── investigation.md
 │       ├── plan.md
@@ -240,11 +241,9 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 │   ├── GEMINI.md
 │   └── skills/
 ├── codex/
-│   ├── instructions/
-│   └── skills/
+│   └── instructions/
 ├── claude/
-│   ├── instructions/
-│   └── skills/
+│   └── instructions/
 └── workspaces/
     └── PROJECT_NAME/
         └── tasks/
@@ -268,14 +267,17 @@ Configuração estrutural versionável do toolkit.
 `shared/templates/`  
 Templates canônicos de artefatos compartilhados pelos agentes.
 
+`shared/skills/`  
+Skills de execução compartilhadas por Codex e Claude Code (fonte única).
+
 `antigravity/`  
 Regras e skills específicas do Antigravity.
 
 `codex/`  
-Regras e skills específicas do Codex.
+Regras específicas do Codex.
 
 `claude/`  
-Regras (`CLAUDE.md`) e skills específicas do Claude Code.
+Regras (`CLAUDE.md`) específicas do Claude Code.
 
 `shared/contracts/`  
 Contratos de handoff entre os agentes.
@@ -480,7 +482,7 @@ Essas skills devem ser chamadas explicitamente quando o fluxo completo for desej
 
 ## 9. Skills do Codex e do Claude Code
 
-Codex (`codex/skills/`) e Claude Code (`claude/skills/`) possuem o mesmo conjunto de skills. As regras globais ficam em `codex/instructions/AGENTS.md` e `claude/instructions/CLAUDE.md`.
+Codex e Claude Code usam o mesmo conjunto de skills, mantido em uma única fonte (`shared/skills/`). As regras globais ficam em `codex/instructions/AGENTS.md` e `claude/instructions/CLAUDE.md`.
 
 - `review-approved-plan`  
   Faz review independente do plano sem implementar.
@@ -889,8 +891,9 @@ Os dois scripts:
 2. validam a presença de:
    - `config/defaults.yaml`;
    - `antigravity/GEMINI.md` e `antigravity/skills/`;
-   - `codex/instructions/AGENTS.md` e `codex/skills/`;
-   - `claude/instructions/CLAUDE.md` e `claude/skills/`;
+   - `codex/instructions/AGENTS.md`;
+   - `claude/instructions/CLAUDE.md`;
+   - `shared/skills/`;
 3. (somente Windows) verificam que symlinks de arquivo podem ser criados;
 4. criam o bootstrap `local.yaml` de cada ferramenta, contendo `toolkit_root`:
    - `~/.gemini/config/ai-toolkit/local.yaml`;
@@ -903,9 +906,9 @@ Os dois scripts:
    | `~/.gemini/GEMINI.md` | `antigravity/GEMINI.md` |
    | `~/.gemini/config/skills` | `antigravity/skills` (diretório inteiro) |
    | `~/.codex/AGENTS.md` | `codex/instructions/AGENTS.md` |
-   | `~/.codex/skills/<skill>` | `codex/skills/<skill>` (um link por skill) |
+   | `~/.codex/skills/<skill>` | `shared/skills/<skill>` (um link por skill) |
    | `~/.claude/CLAUDE.md` | `claude/instructions/CLAUDE.md` |
-   | `~/.claude/skills/<skill>` | `claude/skills/<skill>` (um link por skill) |
+   | `~/.claude/skills/<skill>` | `shared/skills/<skill>` (um link por skill) |
 
 6. validam a configuração final.
 

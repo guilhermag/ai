@@ -27,9 +27,8 @@ function Assert-Toolkit {
         "antigravity\GEMINI.md",
         "antigravity\skills",
         "codex\instructions\AGENTS.md",
-        "codex\skills",
         "claude\instructions\CLAUDE.md",
-        "claude\skills"
+        "shared\skills"
     )
 
     foreach ($relative in $required) {
@@ -209,7 +208,7 @@ Ensure-ManagedLink `
 
 Ensure-SkillLinks `
     -SkillsDir (Join-Path $codexRoot "skills") `
-    -SourceDir (Join-Path $root "codex\skills")
+    -SourceDir (Join-Path $root "shared\skills")
 
 Ensure-ManagedLink `
     -Path (Join-Path $claudeRoot "CLAUDE.md") `
@@ -218,7 +217,7 @@ Ensure-ManagedLink `
 
 Ensure-SkillLinks `
     -SkillsDir (Join-Path $claudeRoot "skills") `
-    -SourceDir (Join-Path $root "claude\skills")
+    -SourceDir (Join-Path $root "shared\skills")
 
 Write-Step "Validation"
 

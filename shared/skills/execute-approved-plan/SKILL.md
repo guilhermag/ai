@@ -286,7 +286,7 @@ During `REVIEW_CORRECTION`, re-evaluate every acceptance criterion materially af
 
 Use the canonical shared execution template for the persistent execution artifact.
 
-Resolve the Personal AI Toolkit according to the global Codex instructions.
+Resolve the Personal AI Toolkit according to the global agent instructions (`AGENTS.md` for Codex, `CLAUDE.md` for Claude Code).
 
 From the toolkit defaults, use:
 
@@ -312,6 +312,7 @@ The execution report should semantically capture:
 - verification performed;
 - verification results;
 - acceptance criteria status;
+- acceptance criteria evidence map (criterion, verification item, discriminating proof, observed result);
 - manual validation notes;
 - deviations from plan;
 - problems encountered;
@@ -324,7 +325,7 @@ When correcting a previously reviewed implementation, update the canonical execu
 
 When executing a task prepared through the Personal AI Toolkit:
 
-1. Resolve the Personal AI Toolkit according to the global Codex instructions.
+1. Resolve the Personal AI Toolkit according to the global agent instructions (`AGENTS.md` for Codex, `CLAUDE.md` for Claude Code).
 
 2. Read:
 

@@ -117,6 +117,14 @@ The final executable manual validation procedure should be produced after implem
 
 Observable conditions that determine completion.
 
+### Verification Mapping
+
+How each acceptance criterion will be demonstrated, and whether it can be demonstrated in the executor's environment. See Impact and Verification Coverage Check.
+
+### Impact on Existing Tests
+
+The existing tests and fixtures that encode behavior this plan changes, and what the plan does to each. See Impact and Verification Coverage Check.
+
 ### Risks
 
 Regression risks, uncertainty, or sensitive areas.
@@ -124,6 +132,32 @@ Regression risks, uncertainty, or sensitive areas.
 ### Assumptions
 
 Any remaining assumptions the executor must verify.
+
+## Impact and Verification Coverage Check
+
+Run this check before the plan is handed to independent review. Its purpose is to remove, at planning time, the defects that independent review otherwise finds one cycle at a time: a plan that silently contradicts an existing test, a verification command that does not run the tests it claims to cover, and acceptance criteria that cannot be demonstrated where the executor works.
+
+Base every item on repository evidence. Do not rely on memory or on naming intuition.
+
+### Impact on existing tests
+
+1. For each behavior the plan changes, locate the existing tests and fixtures that encode the current behavior. Search by changed symbols, changed outputs, changed states, and changed configuration values.
+2. Classify each one:
+   - `PRESERVED`: the plan keeps its assertion true;
+   - `INTENTIONALLY_CHANGED`: the plan reverses or alters the asserted contract on purpose;
+   - `UNDETERMINED`: it cannot be classified without further reading or running.
+3. Name every `INTENTIONALLY_CHANGED` test in `Impact on Existing Tests` with the old contract, the new contract, and the reason. Give each one an explicit update step in `Implementation Steps`.
+4. Resolve every `UNDETERMINED` test before handoff, or record it as an explicit risk.
+5. Do not state or imply "no regressions expected" while an `INTENTIONALLY_CHANGED` or `UNDETERMINED` test is unaccounted for.
+
+### Verification coverage
+
+1. Confirm that each command in the Test Plan actually selects the tests it claims to cover. List or collect the selected tests (a dry-run or collect-only mode, when the tooling has one) and record the observed result. Filters based on name patterns are fragile; prefer explicit paths or identifiers.
+2. Confirm that the selected tests currently pass on the unmodified repository, or record which ones already fail so the executor and reviewers can tell pre-existing failures apart.
+3. Fill `Verification Mapping` with one row per acceptance criterion: the criterion, the verification item (test, command, or observation), and whether it is demonstrable in the executor's environment (`YES`, or `NO` with the reason: missing service, data, credential, runtime, or access).
+4. A criterion that is not demonstrable in the executor's environment must be rewritten, split, or explicitly marked as requiring verification by someone with access. Do not leave it as an automated criterion.
+
+If the check cannot be completed with the available access, say so in `Assumptions` or `Risks` instead of omitting it.
 
 ## Planning Rules
 
@@ -147,6 +181,8 @@ Do not:
 
 - duplicate or hardcode the canonical shared template structure when the template is accessible;
 - create manual validation scenarios merely for completeness;
-- treat the manual acceptance strategy as authorization to execute tests or modify the implementation.
+- treat the manual acceptance strategy as authorization to execute tests or modify the implementation;
+- state or imply that no regressions are expected while a test that encodes the changed behavior is unaccounted for;
+- list a verification command whose selection of the affected tests was not confirmed.
 
 Treat the resolved shared template as authoritative for artifact structure and this skill as authoritative for procedure, semantics, and quality requirements.

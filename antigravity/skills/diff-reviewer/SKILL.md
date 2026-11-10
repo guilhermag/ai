@@ -347,7 +347,7 @@ APPROVED
 
 or
 
-CHANGES REQUIRED
+CHANGES_REQUIRED
 
 ## Verdict Rules
 
@@ -358,14 +358,14 @@ Use `APPROVED` when:
 - no blocking issue remains;
 - verification is adequate for the risk of the change.
 
-Use `CHANGES REQUIRED` when:
+Use `CHANGES_REQUIRED` when:
 
 - behavior is incorrect;
 - acceptance criteria are materially unmet;
 - a blocking regression or risk exists;
 - required verification is missing to the point that correctness cannot reasonably be established.
 
-Do not use `CHANGES REQUIRED` for cosmetic preferences alone.
+Do not use `CHANGES_REQUIRED` for cosmetic preferences alone.
 
 Manual acceptance being recommended does not prevent `APPROVED`.
 

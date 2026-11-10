@@ -95,6 +95,28 @@ Evaluate each acceptance criterion as:
 
 Do not mark a criterion `SATISFIED` without evidence.
 
+## Discriminating Evidence
+
+A passing test is evidence of the changed behavior only if it would have failed without the change. A verification command that selects nothing, or the wrong tests, also passes.
+
+For every acceptance criterion marked `SATISFIED`, keep an evidence map entry with:
+
+- the criterion;
+- the verification item (test name, command, or observation);
+- the discriminating proof: how it was shown that the verification detects the behavior;
+- the observed result, including what was selected (counts or names), not only "passed".
+
+Prefer the strongest practical proof, in this order:
+
+1. run the new or changed verification against the code without the change and show it failing for the expected reason, then show it passing with the change;
+2. when the previous code cannot be run, use an equivalent control, such as a negative case or a before/after observation, and record the limitation.
+
+Obtain the "without the change" run without destroying the executor's work: use a scratch copy or a separate worktree, or stash and restore with a check that the working tree is back to its previous state. Leave no temporary edits in the project.
+
+Confirm the selection: verify that the command ran the tests it was meant to run.
+
+Do not mark a criterion `SATISFIED` when the only evidence is a test that passes both with and without the change, unless the criterion is a preservation criterion (existing behavior must remain), in which case say so.
+
 ## Manual Acceptance Boundary
 
 When the implementation plan identifies manual acceptance considerations:
@@ -174,6 +196,7 @@ Technical verification is complete when:
 
 - changed behavior has credible evidence;
 - acceptance criteria have been evaluated;
+- each criterion marked `SATISFIED` has an evidence map entry with discriminating proof, or a documented limitation;
 - targeted or equivalent verification succeeded where applicable;
 - relevant regressions were considered;
 - build or static checks were run when appropriate;
@@ -193,5 +216,7 @@ Do not:
 - perform destructive verification without justification;
 - fabricate runtime evidence;
 - mark acceptance criteria satisfied only because implementation intent appears correct;
+- accept a test as evidence of changed behavior when it also passes without the change;
+- accept a verification command without confirming which tests it actually ran;
 - claim manual acceptance occurred without a human performing it;
 - duplicate or hardcode the canonical shared execution template when it is accessible.

@@ -20,6 +20,8 @@
 
 ## Acceptance Criteria
 
+## Acceptance Evidence Map
+
 ## Manual Validation Notes
 
 ## Deviations From Plan

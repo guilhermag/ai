@@ -349,7 +349,7 @@ inspect
 
 Staging resolved files is not required unless explicitly requested or necessary for a tool-specific conflict-state check. If staging is performed, do not commit automatically.
 
-## Integration With Other Codex Skills
+## Integration With Other Toolkit Skills
 
 Use `minimal-change` when available:
 

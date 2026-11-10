@@ -56,9 +56,8 @@ required=(
   "antigravity/GEMINI.md"
   "antigravity/skills"
   "codex/instructions/AGENTS.md"
-  "codex/skills"
   "claude/instructions/CLAUDE.md"
-  "claude/skills"
+  "shared/skills"
 )
 
 for relative in "${required[@]}"; do
@@ -193,8 +192,14 @@ ensure_link "$HOME/.gemini/config/skills" \
 ensure_link "$HOME/.codex/AGENTS.md" \
   "$TOOLKIT_ROOT/codex/instructions/AGENTS.md"
 
-ensure_link "$HOME/.codex/skills" \
-  "$TOOLKIT_ROOT/codex/skills"
+ensure_skill_links "$HOME/.codex/skills" \
+  "$TOOLKIT_ROOT/shared/skills"
+
+ensure_link "$HOME/.claude/CLAUDE.md" \
+  "$TOOLKIT_ROOT/claude/instructions/CLAUDE.md"
+
+ensure_skill_links "$HOME/.claude/skills" \
+  "$TOOLKIT_ROOT/shared/skills"
 
 log "Validation"
 

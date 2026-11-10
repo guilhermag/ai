@@ -10,6 +10,12 @@ Do not silently redesign the solution when the plan conflicts with repository re
 
 When a material plan assumption is false, report the contradiction and stop or limit execution as appropriate.
 
+## Execution Authorization
+
+Artifact approval, planning, or review does not imply authorization to modify project source code.
+
+Do not edit files or execute write actions unless the user's prompt explicitly requests to implement, execute, fix, or apply changes.
+
 ## Scope
 
 Prefer the smallest correct diff.

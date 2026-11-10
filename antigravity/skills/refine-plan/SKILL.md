@@ -75,7 +75,7 @@ For every material review finding:
 7. Update the existing plan only where evidence justifies refinement.
 8. Preserve correct portions of the existing plan.
 9. Re-evaluate scope, affected areas, steps, tests, acceptance criteria, risks, assumptions, and manual acceptance strategy when affected.
-10. Ensure the resulting plan is internally consistent.
+10. Ensure the resulting plan is internally consistent. Re-run the Impact and Verification Coverage Check defined in `engineering-planner` for every area the refinement touched, because refinement is a common source of new contract inversions and stale verification commands.
 11. Persist the refined `plan.md`.
 12. Record finding closure in `plan-review.md` when present.
 
@@ -148,6 +148,8 @@ Before completing refinement, verify:
 - affected files or contracts are sufficiently identified;
 - acceptance criteria cover the refined behavior;
 - the test plan verifies important changes;
+- no refinement introduced an inverted test contract that is missing from `Impact on Existing Tests`;
+- every verification command still selects the tests it claims to cover;
 - remaining assumptions are explicit.
 
 ## Convergence Requirement

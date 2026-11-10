@@ -41,7 +41,7 @@ Relevant inputs may include:
 
 When reviewing a task prepared through the Personal AI Toolkit:
 
-1. Resolve the Personal AI Toolkit according to the global Codex instructions.
+1. Resolve the Personal AI Toolkit according to the global agent instructions (`AGENTS.md` for Codex, `CLAUDE.md` for Claude Code).
 2. Read `<toolkit_root>/config/defaults.yaml`.
 3. Resolve the task directory from `workspaces.task_root`.
 4. Replace `PROJECT_NAME` and `TASK_NAME` using the current project and task identifiers.
