@@ -192,7 +192,7 @@ write_local_yaml "$HOME/.claude/ai-toolkit/local.yaml"
 ensure_link "$HOME/.gemini/GEMINI.md" \
   "$TOOLKIT_ROOT/antigravity/GEMINI.md"
 
-ensure_link "$HOME/.gemini/config/skills" \
+ensure_skill_links "$HOME/.gemini/config/skills" \
   "$TOOLKIT_ROOT/antigravity/skills"
 
 ensure_link "$HOME/.codex/AGENTS.md" \

@@ -196,10 +196,9 @@ Ensure-ManagedLink `
     -Target (Join-Path $root "antigravity\GEMINI.md") `
     -LinkType "SymbolicLink"
 
-Ensure-ManagedLink `
-    -Path (Join-Path $geminiRoot "config\skills") `
-    -Target (Join-Path $root "antigravity\skills") `
-    -LinkType "Junction"
+Ensure-SkillLinks `
+    -SkillsDir (Join-Path $geminiRoot "config\skills") `
+    -SourceDir (Join-Path $root "antigravity\skills")
 
 Ensure-ManagedLink `
     -Path (Join-Path $codexRoot "AGENTS.md") `
