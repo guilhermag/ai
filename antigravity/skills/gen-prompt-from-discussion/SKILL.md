@@ -379,6 +379,8 @@ If the handoff would require those decisions, return:
 
 ## Output Formatting
 
+Always generate the prompt in Brazilian Portuguese.
+
 After `PROMPT_READY`, begin immediately with the first Markdown heading of the generated prompt.
 
 Do not announce the format.
@@ -446,4 +448,3 @@ Do not:
 - invent code paths, files, tests, or facts not established in the discussion;
 - turn a small task into a large redesign;
 - treat generated prompt creation as implementation authorization.
-- always generate the prompt on Brazilian Portuguese.

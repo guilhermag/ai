@@ -101,5 +101,6 @@ Do not present speculation as root cause.
 
 Do not:
 
-- Do not duplicate or hardcode the canonical shared template structure when the template is accessible.
-- Treat the resolved shared template as authoritative for artifact structure and this skill as authoritative for procedure, semantics, and quality requirements.
+- duplicate or hardcode the canonical shared template structure when the template is accessible.
+
+Treat the resolved shared template as authoritative for artifact structure and this skill as authoritative for procedure, semantics, and quality requirements.
