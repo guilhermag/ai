@@ -14,6 +14,7 @@ A dupla possui responsabilidades deliberadamente diferentes:
 
 Responsável principalmente por:
 
+- compreender áreas em repouso e descobrir riscos técnicos proativamente antes de abrir uma demanda;
 - entender a tarefa;
 - consultar o conhecimento existente do projeto;
 - investigar o repositório;
@@ -437,6 +438,12 @@ A criação do arquivo não significa que os testes manuais já foram executados
 
 ### Skills especializadas
 
+- `codebase-briefing`  
+  Produz um briefing executivo rápido, volátil e somente leitura de uma pasta, módulo, serviço ou POC em repouso (amostragem ampla, fluxo principal e *hotspots* candidatos), sem alterar código nem gerar documentação permanente.
+
+- `codebase-risk-audit`  
+  Faz auditoria cética e profunda de um módulo, pasta ou fluxo delimitado em repouso para descobrir defeitos latentes e fragilidades estruturais priorizadas (`RA-001`, ...), com rotas recomendadas para alimentar `/prepare-task`, `gen-prompt-from-discussion` ou `debug-task`.
+
 - `prove-before-plan`  
   Investiga e verifica o comportamento real antes de planejar.
 
@@ -502,6 +509,30 @@ Codex e Claude Code usam o mesmo conjunto de skills, mantido em uma única fonte
 ---
 
 ## 10. Rotina operacional recomendada
+
+### Fase 0 — descoberta e auditoria proativa (antes da demanda)
+
+Quando ainda não existe uma tarefa fechada nem um erro em runtime, você pode atuar em repouso no Antigravity sem gerar arquivos em `workspaces/` nem mutar documentação do projeto (a própria resposta na conversa funciona como relatório volátil):
+
+```text
+Área / Módulo / POC em repouso
+ │
+ ├─► codebase-briefing (amostragem ampla, fluxo principal, hotspots)
+ │     ├─► encerra (entendimento suficiente)
+ │     ├─► repository-cartographer (promove conhecimento durável do projeto)
+ │     └─► hotspots selecionados ──┐
+ │                                 ▼
+ └─► codebase-risk-audit (leitura profunda, Top 5–7 findings: RA-001...)
+       ├─► /prepare-task               (risco estrutural / contrato / decisão material)
+       ├─► gen-prompt-from-discussion  (CONFIRMED_DEFECT local e delimitado)
+       ├─► debug-task / checagem       (HYPOTHESIS_NEEDS_CHECK que exige runtime)
+       └─► aceitar / monitorar         (custo de mexer > risco atual)
+```
+
+- `codebase-briefing` retorna `BRIEFING_COMPLETE`, `PARTIAL_BRIEFING` ou `SCOPE_TOO_BROAD`. Use para entender uma pasta desconhecida ou avaliar uma POC sem cair no ruído de persistir documentação prematura.
+- `codebase-risk-audit` retorna `AUDIT_COMPLETE`, `NO_MATERIAL_RISKS_FOUND` ou `AUDIT_SCOPE_TOO_BROAD`. Use para descobrir fragilidades latentes e transformar achados priorizados em entradas prontas para o restante do fluxo.
+
+---
 
 ### Etapa A — preparar
 

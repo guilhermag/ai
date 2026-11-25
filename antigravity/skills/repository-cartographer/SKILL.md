@@ -55,6 +55,10 @@ Use this skill when one or more of the following are true:
 
 Do not use this skill merely because a repository area exists.
 
+For quick, volatile, read-only understanding of an unfamiliar area, module, or POC without creating or updating permanent project documentation, use `codebase-briefing` instead.
+
+When a `codebase-briefing` uncovers durable architectural or domain knowledge worth preserving, `repository-cartographer` may use it as starting context to promote that knowledge into the project's existing documentation area.
+
 ## Mapping Scope
 
 Map only what is necessary to explain the selected area.
