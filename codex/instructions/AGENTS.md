@@ -57,19 +57,33 @@ Clearly report:
 - deviations from the approved plan;
 - unresolved limitations or risks.
 
+## Git Commits and Pull Requests
+
+Do not add any AI agent or tool as a co-author or add any AI attribution to commit messages or pull request descriptions.
+
+Omit `Co-Authored-By:` AI trailers (such as Claude, Codex, Gemini, or Antigravity) and `"Generated with ..."` lines (such as `"Generated with Claude Code"`).
+
 ## Personal AI Toolkit
 
-Device-local toolkit configuration is located at:
+Device-local toolkit configuration is strictly expected at:
 
 `~/.codex/ai-toolkit/local.yaml`
 
-When a skill or task requires shared toolkit resources or task artifacts:
+Assume the Personal AI Toolkit is always configured and active on this environment.
 
-1. Read the device-local configuration.
-2. Resolve `toolkit_root`.
-3. Read `<toolkit_root>/config/defaults.yaml`.
-4. Resolve the requested resource or task artifact relative to `toolkit_root`.
+Whenever a task, workflow, or skill requires shared toolkit resources, guidelines, or task artifacts:
 
-Do not search the filesystem for the toolkit.
+1. Immediately read `~/.codex/ai-toolkit/local.yaml`.
+2. Resolve `toolkit_root` and verify that `<toolkit_root>/config/defaults.yaml` exists and is readable.
+3. Read `<toolkit_root>/config/defaults.yaml` and resolve the requested toolkit resource or task-artifact path relative to `toolkit_root`.
+4. If `local.yaml`, `toolkit_root`, or `defaults.yaml` is missing or inaccessible, or if a required shared toolkit resource or required existing input artifact for the active workflow is missing or inaccessible, do not continue with assumptions, fallback behavior, or silently invent a replacement: fail fast and report an explicit configuration or missing-resource error to the user (or return the workflow's required status such as `PLAN_NOT_READY` when applicable).
+5. Treat the expected absence of optional inputs (such as `investigation.md` or historical review artifacts when optional for the mode) and of new outputs or directories that the active workflow is authorized to create (such as a new task directory, `plan-review.md`, or `execution.md`) according to the active skill's lifecycle rules rather than as a bootstrap failure.
+6. Never search the wider filesystem to guess where the toolkit might be or whether a missing resource exists elsewhere.
 
-If the configuration file, toolkit root, or requested resource cannot be accessed, report the configuration problem explicitly instead of assuming the resource does not exist.
+## Skills & Procedures
+
+Available workflows are stored in `<toolkit_root>/shared/skills/`.
+When executing a specific workflow (e.g., plan review or verification), read and follow the instructions in the corresponding skill directory:
+
+- Plan Review: `<toolkit_root>/shared/skills/review-approved-plan/SKILL.md`
+- Execution: `<toolkit_root>/shared/skills/execute-approved-plan/SKILL.md`

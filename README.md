@@ -491,6 +491,8 @@ Essas skills devem ser chamadas explicitamente quando o fluxo completo for desej
 
 Codex e Claude Code usam o mesmo conjunto de skills, mantido em uma única fonte (`shared/skills/`). As regras globais ficam em `codex/instructions/AGENTS.md` e `claude/instructions/CLAUDE.md`.
 
+Mantenha os dois arquivos de instruções dos executores idênticos, exceto pelo caminho de `local.yaml`. A proibição de atribuição de IA em commits e PRs e as regras de bootstrap e resolução de recursos também se aplicam a `antigravity/GEMINI.md`.
+
 - `review-approved-plan`  
   Faz review independente do plano sem implementar.
 

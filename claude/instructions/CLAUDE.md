@@ -59,9 +59,9 @@ Clearly report:
 
 ## Git Commits and Pull Requests
 
-Do not add Claude as a co-author or add any AI attribution to commit messages or pull request descriptions.
+Do not add any AI agent or tool as a co-author or add any AI attribution to commit messages or pull request descriptions.
 
-Omit `Co-Authored-By: Claude ...` trailers and "Generated with Claude Code" lines.
+Omit `Co-Authored-By:` AI trailers (such as Claude, Codex, Gemini, or Antigravity) and `"Generated with ..."` lines (such as `"Generated with Claude Code"`).
 
 ## Personal AI Toolkit
 
@@ -71,12 +71,14 @@ Device-local toolkit configuration is strictly expected at:
 
 Assume the Personal AI Toolkit is always configured and active on this environment.
 
-Whenever a task, workflow, or skill requires shared resources, guidelines, or artifacts:
+Whenever a task, workflow, or skill requires shared toolkit resources, guidelines, or task artifacts:
 
 1. Immediately read `~/.claude/ai-toolkit/local.yaml`.
-2. Resolve `toolkit_root` and verify that `<toolkit_root>/config/defaults.yaml` exists.
-3. If `local.yaml`, `toolkit_root`, or `defaults.yaml` is missing or inaccessible, do not continue with assumptions or fallback behavior: fail fast and report an explicit configuration error to the user.
-4. Never search the wider filesystem to guess where the toolkit might be.
+2. Resolve `toolkit_root` and verify that `<toolkit_root>/config/defaults.yaml` exists and is readable.
+3. Read `<toolkit_root>/config/defaults.yaml` and resolve the requested toolkit resource or task-artifact path relative to `toolkit_root`.
+4. If `local.yaml`, `toolkit_root`, or `defaults.yaml` is missing or inaccessible, or if a required shared toolkit resource or required existing input artifact for the active workflow is missing or inaccessible, do not continue with assumptions, fallback behavior, or silently invent a replacement: fail fast and report an explicit configuration or missing-resource error to the user (or return the workflow's required status such as `PLAN_NOT_READY` when applicable).
+5. Treat the expected absence of optional inputs (such as `investigation.md` or historical review artifacts when optional for the mode) and of new outputs or directories that the active workflow is authorized to create (such as a new task directory, `plan-review.md`, or `execution.md`) according to the active skill's lifecycle rules rather than as a bootstrap failure.
+6. Never search the wider filesystem to guess where the toolkit might be or whether a missing resource exists elsewhere.
 
 ## Skills & Procedures
 
