@@ -229,13 +229,30 @@ $checks = @(
     (Join-Path $codexRoot "skills"),
     (Join-Path $codexRoot "ai-toolkit\local.yaml"),
     (Join-Path $claudeRoot "CLAUDE.md"),
-    (Join-Path $claudeRoot "skills\execute-approved-plan"),
+    (Join-Path $claudeRoot "skills"),
     (Join-Path $claudeRoot "ai-toolkit\local.yaml"),
     (Join-Path $root "config\defaults.yaml")
 )
 
 foreach ($check in $checks) {
     if (-not (Test-Path -LiteralPath $check)) {
+        throw "Bootstrap validation failed: $check"
+    }
+    Write-Step "OK: $check"
+}
+
+$skillChecks = @(
+    foreach ($skill in Get-ChildItem -LiteralPath (Join-Path $root "shared\skills") -Directory) {
+        Join-Path $codexRoot "skills\$($skill.Name)"
+        Join-Path $claudeRoot "skills\$($skill.Name)"
+    }
+    foreach ($skill in Get-ChildItem -LiteralPath (Join-Path $root "antigravity\skills") -Directory) {
+        Join-Path $geminiRoot "config\skills\$($skill.Name)"
+    }
+)
+
+foreach ($check in $skillChecks) {
+    if (-not [System.IO.Directory]::Exists($check)) {
         throw "Bootstrap validation failed: $check"
     }
     Write-Step "OK: $check"

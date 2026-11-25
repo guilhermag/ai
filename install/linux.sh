@@ -217,13 +217,32 @@ checks=(
   "$HOME/.codex/skills"
   "$HOME/.codex/ai-toolkit/local.yaml"
   "$HOME/.claude/CLAUDE.md"
-  "$HOME/.claude/skills/execute-approved-plan"
+  "$HOME/.claude/skills"
   "$HOME/.claude/ai-toolkit/local.yaml"
   "$TOOLKIT_ROOT/config/defaults.yaml"
 )
 
 for check in "${checks[@]}"; do
   if [[ ! -e "$check" ]]; then
+    echo "Bootstrap validation failed: $check" >&2
+    exit 1
+  fi
+  log "OK: $check"
+done
+
+skill_checks=()
+for skill in "$TOOLKIT_ROOT/shared/skills"/*/; do
+  [[ -d "$skill" ]] || continue
+  name="$(basename -- "$skill")"
+  skill_checks+=("$HOME/.codex/skills/$name" "$HOME/.claude/skills/$name")
+done
+for skill in "$TOOLKIT_ROOT/antigravity/skills"/*/; do
+  [[ -d "$skill" ]] || continue
+  skill_checks+=("$HOME/.gemini/config/skills/$(basename -- "$skill")")
+done
+
+for check in "${skill_checks[@]}"; do
+  if [[ ! -d "$check" ]]; then
     echo "Bootstrap validation failed: $check" >&2
     exit 1
   fi
