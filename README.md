@@ -197,7 +197,7 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
   O Codex encontrou uma premissa materialmente falsa que exige replanejamento.
 
 - `PLAN_NOT_READY`  
-  O plano ainda possui findings ou estado que impedem execução.
+  O plano ainda possui findings ou estado que impedem execução. Em `INITIAL_IMPLEMENTATION`, inclui ausência de `plan-review.md` ou falta de `PLAN_APPROVED` vigente no ciclo mais recente (como `PLAN_REFINED` ou `REVIEW_SCOPE_CHANGED` pendente de revalidação). Em `REVIEW_CORRECTION`, o arquivo é consultado quando presente e ciclos posteriores pendentes também bloqueiam; correções locais compatíveis com o plano aprovado dispensam nova revisão, inclusive em tasks antigas sem esse artefato.
 
 ### Review final
 
@@ -639,7 +639,7 @@ e a skill `execute-approved-plan`.
 
 O Codex deve:
 
-1. localizar os artefatos pelo AI Toolkit;
+1. localizar os artefatos pelo AI Toolkit e, antes de implementar, ler `plan-review.md` (`artifacts.plan_review`), exigindo em `INITIAL_IMPLEMENTATION` que exista e que o ciclo mais recente tenha `PLAN_APPROVED`, sem refinamento ou mudança de escopo posterior pendente de revalidação; caso contrário, parar com `PLAN_NOT_READY` sem alterar arquivos do projeto;
 2. validar premissas materiais;
 3. usar `minimal-change`;
 4. implementar incrementalmente;

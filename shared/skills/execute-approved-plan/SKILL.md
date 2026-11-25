@@ -26,6 +26,7 @@ Relevant inputs may include:
 - original task description;
 - `investigation.md`;
 - approved `plan.md`;
+- `plan-review.md` (required for `INITIAL_IMPLEMENTATION`; read when present in `REVIEW_CORRECTION`);
 - `review.md` when correcting a reviewed implementation;
 - existing `execution.md` when present;
 - acceptance criteria;
@@ -81,16 +82,22 @@ If a finding conflicts with repository evidence, document the contradiction inst
 
 ## Plan Readiness
 
-Before initial implementation, determine whether the plan is ready for execution.
+Before initial implementation, read `plan-review.md` resolved from `artifacts.plan_review` and confirm that the latest review cycle has verdict `PLAN_APPROVED`.
+
+Read the complete review history in chronological order. An earlier `PLAN_APPROVED` does not establish readiness if a later cycle or section records refinement, scope change, or finding closure pending independent revalidation (including `RESOLVED_IN_PLAN_PENDING_REVALIDATION`). A later cycle without a verdict also supersedes the earlier approval. Historical pending states do not block a subsequent completed `PLAN_APPROVED` cycle.
 
 Do not begin initial implementation when available context indicates:
 
 - `READY_FOR_PLAN_REVIEW`;
 - `PLAN_REFINEMENT_REQUIRED`;
+- `PLAN_REFINED`;
+- `PLAN_UNCHANGED` pending independent revalidation;
 - `NEEDS_MORE_INVESTIGATION`;
+- `REVIEW_SCOPE_CHANGED` pending independent revalidation;
+- missing `plan-review.md`, or a latest review cycle without `PLAN_APPROVED`;
 - unresolved blocking plan-review findings.
 
-When the plan has outstanding review findings, stop and report:
+When any readiness requirement fails, stop before modifying any project file and report:
 
 `PLAN_NOT_READY`
 
@@ -98,6 +105,7 @@ Explain which review state or unresolved findings prevent execution.
 
 A plan is ready for implementation when:
 
+- `plan-review.md` exists and its latest review cycle is `PLAN_APPROVED`, with no later refinement or scope-change section pending revalidation;
 - its material assumptions have been validated;
 - blocking plan-review findings have been resolved;
 - the plan is sufficiently explicit for execution without material redesign;
@@ -107,13 +115,13 @@ Plan readiness does not replace explicit user authorization.
 
 Even a fully approved plan must not be implemented unless the current user request explicitly asks for implementation or execution.
 
-For `REVIEW_CORRECTION`, the plan does not need to return through plan review unless resolving the implementation findings would require a material redesign or invalidate a material plan assumption.
+For `REVIEW_CORRECTION`, read `plan-review.md` when it exists. Local corrections compatible with the approved plan do not require a new plan-review cycle; legacy tasks without this artifact may still receive such corrections. Return `PLAN_NOT_READY` before editing if the artifact records a later refinement or scope-change cycle pending revalidation after the last `PLAN_APPROVED`, or if resolving the implementation findings requires a material redesign or invalidates a material plan assumption.
 
 ## Pre-Execution Validation
 
 Before editing code:
 
-1. Read the approved implementation plan completely.
+1. Read the approved implementation plan completely and read/check `plan-review.md` according to Plan Readiness before validating assumptions or editing any project file.
 
 2. Identify:
    - goal;
@@ -211,7 +219,7 @@ Do not stop unnecessarily for trivial differences such as:
 
 2. Determine `INITIAL_IMPLEMENTATION` or `REVIEW_CORRECTION`.
 
-3. Validate the plan and relevant review findings.
+3. Read/check `plan-review.md` according to Plan Readiness before any project edit, then validate the plan and relevant review findings.
 
 4. Identify the smallest set of files and components required.
 
@@ -345,7 +353,7 @@ When executing a task prepared through the Personal AI Toolkit:
 
 8. Resolve artifact filenames from `artifacts.*` in toolkit defaults.
 
-9. Read the plan artifact identified by `artifacts.plan`.
+9. Read the plan artifact identified by `artifacts.plan` and the plan-review artifact identified by `artifacts.plan_review`. The latter is required before `INITIAL_IMPLEMENTATION` and read when present in `REVIEW_CORRECTION`; apply Plan Readiness before validating assumptions or editing project files. In execution mode, never modify `plan.md` or `plan-review.md`.
 
 10. Read the investigation artifact identified by `artifacts.investigation` when available and useful.
 
@@ -422,6 +430,8 @@ Persist the execution artifact before finishing when changes were already made.
 
 Use before implementation when the plan has not completed the required plan-review cycle or still has unresolved blocking plan-review findings.
 
+In `INITIAL_IMPLEMENTATION`, this includes missing `plan-review.md`, a latest cycle without `PLAN_APPROVED` (including `READY_FOR_PLAN_REVIEW`, `PLAN_REFINEMENT_REQUIRED`, `PLAN_REFINED`, `PLAN_UNCHANGED`, `NEEDS_MORE_INVESTIGATION` or `REVIEW_SCOPE_CHANGED`), or an earlier approval superseded by a later cycle/section pending revalidation. In `REVIEW_CORRECTION`, apply the conditions and legacy-artifact exception in Plan Readiness.
+
 Do not modify project files in this state.
 
 ## Manual Acceptance Handoff
@@ -439,7 +449,7 @@ The final manual validation procedure is produced after technical review by the 
 
 Execution must not begin unless:
 
-- the plan is ready for implementation, or the task is in valid `REVIEW_CORRECTION` mode;
+- the plan passes the `plan-review.md` gate in Plan Readiness, or the task is in valid `REVIEW_CORRECTION` mode and passes that mode's readiness checks;
 - the current user request explicitly authorizes implementation or correction.
 
 Execution is complete only when:
@@ -457,6 +467,9 @@ Execution is complete only when:
 
 Do not:
 
+- execute without checking `plan-review.md` as required by Plan Readiness for the execution mode;
+- treat `PLAN_REFINED`, pending revalidation, or an old `PLAN_APPROVED` superseded by a later cycle as current approval;
+- modify `plan.md` or `plan-review.md` during execution;
 - reinterpret the task broadly after an approved plan exists;
 - silently replace the approved solution with a materially different one;
 - continue after discovering a blocking plan contradiction;

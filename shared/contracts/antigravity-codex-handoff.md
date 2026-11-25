@@ -12,7 +12,7 @@ Artifacts live in the task directory resolved from `config/defaults.yaml` (`work
 |---|---|---|---|
 | `investigation.md` | Antigravity | executor, reviewer | Facts, inferences, assumptions and hypotheses stay separate. |
 | `plan.md` | Antigravity | executor | Implementation contract and scope boundary. The executor never edits it. |
-| `plan-review.md` | executor (`review-approved-plan`) | Antigravity | Findings use stable IDs (`PR-001`, ...). Antigravity (`refine-plan`) only appends finding closure records. |
+| `plan-review.md` | executor (`review-approved-plan`) | Antigravity, executor (readiness gate in `execute-approved-plan`) | Findings use stable IDs (`PR-001`, ...). Antigravity (`refine-plan`) only appends finding closure records. |
 | `execution.md` | executor (`execute-approved-plan`) | Antigravity | Mandatory whenever project files change, including partial or blocked runs. |
 | `review.md` | Antigravity (`review-task`) | executor | Delta contract for `REVIEW_CORRECTION`; `plan.md` stays the scope boundary. |
 | `acceptance.md` | Antigravity (`acceptance-test-plan`) | human | Optional. Creating it does not mean the validation was performed. |
@@ -47,7 +47,7 @@ The two manual-acceptance rows are different questions. The first is a review ou
 ## Invariants
 
 1. Phase changes require explicit intent in the current user request. Approving, planning or reviewing an artifact never authorizes implementation.
-2. `PLAN_REFINED` is not `PLAN_APPROVED`. Only the independent plan review approves a plan.
+2. `PLAN_REFINED` is not `PLAN_APPROVED`. Only the independent plan review approves a plan. Before `INITIAL_IMPLEMENTATION`, `execute-approved-plan` must read `plan-review.md` and return `PLAN_NOT_READY` if it is missing or the latest cycle is not `PLAN_APPROVED`, including an old approval superseded by later refinement or scope change pending revalidation. In `REVIEW_CORRECTION`, read it when present and block later pending cycles; local corrections compatible with the approved plan do not require a new review, including legacy tasks without this artifact.
 3. Neither side applies the other's findings blindly. Antigravity classifies each plan-review finding (`CONFIRMED`, `PARTIALLY_CONFIRMED`, `REJECTED`, `UNDETERMINED`) against the repository before changing the plan. The executor validates each review finding against the repository before changing code.
 4. A new blocking plan finding must pass the materiality gate in `review-approved-plan`; otherwise it is a `NON_BLOCKING_OBSERVATION`.
 5. Default plan-review cycle: `INITIAL_REVIEW`, one refinement, one `REFINEMENT_REVALIDATION`. A broader restart requires an explicit `REVIEW_SCOPE_CHANGED`.
