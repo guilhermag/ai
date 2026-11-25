@@ -127,7 +127,27 @@ check=6
 codex="$(sed -e 's/\r$//' -e 's|\.codex/ai-toolkit/local\.yaml|<LOCAL_YAML>|g' codex/instructions/AGENTS.md && printf .)" || fail 'Cannot read AGENTS.md'
 claude="$(sed -e 's/\r$//' -e 's|\.claude/ai-toolkit/local\.yaml|<LOCAL_YAML>|g' claude/instructions/CLAUDE.md && printf .)" || fail 'Cannot read CLAUDE.md'
 [[ "$codex" == "$claude" ]] || fail 'AGENTS.md and CLAUDE.md differ beyond the local.yaml path'
-ok 'Executor symmetry'
+read_shared_section() {
+  sed -e 's/\r$//' -e "s|$2|<LOCAL_YAML>|g" "$1" |
+    awk -v heading="## $3" '
+      /^## / { active=($0 == heading); if (active) count++ }
+      active { print }
+      END {
+        if (count != 1) {
+          print "Expected exactly one section: " heading > "/dev/stderr"
+          exit 1
+        }
+      }
+    '
+}
+for heading in 'Git Commits and Pull Requests' 'Personal AI Toolkit'; do
+  codex_section="$(read_shared_section codex/instructions/AGENTS.md '\.codex/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from AGENTS.md"
+  claude_section="$(read_shared_section claude/instructions/CLAUDE.md '\.claude/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from CLAUDE.md"
+  gemini_section="$(read_shared_section antigravity/GEMINI.md '\.gemini/config/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from GEMINI.md"
+  [[ "$codex_section" == "$claude_section" && "$codex_section" == "$gemini_section" ]] ||
+    fail "Shared section '$heading' differs between GEMINI.md, AGENTS.md and CLAUDE.md"
+done
+ok 'Executor symmetry and shared Antigravity sections'
 
 check=7
 grep -Eq $'^\\*\\.sh text eol=lf\r?$' .gitattributes || fail 'Missing *.sh text eol=lf rule'

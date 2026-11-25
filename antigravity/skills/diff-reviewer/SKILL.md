@@ -32,6 +32,10 @@ Use the available relevant inputs, which may include:
 
 Do not assume an implementation is correct merely because the executor reports success.
 
+For a Personal AI Toolkit task, resolve `toolkit_root` from `~/.gemini/config/ai-toolkit/local.yaml` and read `<toolkit_root>/config/defaults.yaml`. Resolve `workspaces.task_root` relative to `toolkit_root`, replacing `PROJECT_NAME` with the current repository root directory name unless explicitly provided and `TASK_NAME` with the explicit task identifier or stable task slug. Read available inputs through `artifacts.investigation`, `artifacts.plan`, and `artifacts.execution`, plus the previous `artifacts.review` when re-reviewing. Do not search the filesystem broadly for task artifacts.
+
+Standalone reviews may use the supplied task description and diff without a formal toolkit task directory.
+
 ## Shared Template
 
 When a persistent review artifact is required, use the canonical shared review template.
@@ -43,6 +47,8 @@ From the toolkit defaults, use:
 `templates.review`
 
 Treat the resolved shared template as authoritative for artifact structure.
+
+For a toolkit task, persist the review using `artifacts.review` in the task directory resolved from `workspaces.task_root`, not in the project repository unless explicitly requested. A standalone review does not require creating a toolkit task or persistent artifact unless requested.
 
 If the toolkit configuration or review template cannot be accessed, report the configuration problem explicitly instead of silently inventing another persistent review format.
 

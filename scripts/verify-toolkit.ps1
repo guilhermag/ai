@@ -144,7 +144,24 @@ try {
     $codex = ($codex -creplace '\r\n', "`n").Replace('.codex/ai-toolkit/local.yaml', '<LOCAL_YAML>')
     $claude = ($claude -creplace '\r\n', "`n").Replace('.claude/ai-toolkit/local.yaml', '<LOCAL_YAML>')
     if ($codex -cne $claude) { throw 'AGENTS.md and CLAUDE.md differ beyond the local.yaml path' }
-    Write-CheckOK 'Executor symmetry'
+    $gemini = [IO.File]::ReadAllText((Join-Path $root 'antigravity/GEMINI.md'))
+    $gemini = ($gemini -creplace '\r\n', "`n").Replace('.gemini/config/ai-toolkit/local.yaml', '<LOCAL_YAML>')
+    foreach ($heading in @('Git Commits and Pull Requests', 'Personal AI Toolkit')) {
+        $pattern = '(?ms)^## ' + [regex]::Escape($heading) + '\n.*?(?=^## |\z)'
+        $sections = @(foreach ($document in @(
+            @{ Name = 'AGENTS.md'; Text = $codex },
+            @{ Name = 'CLAUDE.md'; Text = $claude },
+            @{ Name = 'GEMINI.md'; Text = $gemini }
+        )) {
+            $matches = [regex]::Matches($document.Text, $pattern)
+            if ($matches.Count -ne 1) { throw "Expected exactly one section '## $heading' in $($document.Name)" }
+            $matches[0].Value.TrimEnd("`n")
+        })
+        if ($sections[0] -cne $sections[1] -or $sections[0] -cne $sections[2]) {
+            throw "Shared section '## $heading' differs between GEMINI.md, AGENTS.md and CLAUDE.md"
+        }
+    }
+    Write-CheckOK 'Executor symmetry and shared Antigravity sections'
 
     $check = 7
     $attributes = [IO.File]::ReadAllLines((Join-Path $root '.gitattributes'))

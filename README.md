@@ -39,7 +39,7 @@ Responsável principalmente por:
 
 A regra central é:
 
-> **Antigravity é o owner do entendimento e do plano. Codex é o reviewer técnico e executor. Antigravity volta a atuar como reviewer independente após a execução.**
+> **Antigravity é o owner do entendimento e do plano. Codex e Claude Code são os reviewers técnicos e executores intercambiáveis. Antigravity volta a atuar como reviewer independente após a execução.**
 
 ---
 
@@ -62,7 +62,7 @@ ANTIGRAVITY
 READY_FOR_PLAN_REVIEW
  │
  ▼
-CODEX
+EXECUTOR
 review-approved-plan
  │
  ├─ INITIAL_REVIEW
@@ -80,7 +80,7 @@ PLAN_APPROVED    PLAN_REFINEMENT_REQUIRED
  │          PLAN_REFINED
  │               │
  │               ▼
- │          CODEX
+ │          EXECUTOR
  │          REFINEMENT_REVALIDATION
  │               │
  │        ┌──────┴───────────────┐
@@ -93,7 +93,7 @@ READY_FOR_IMPLEMENTATION
          │
          │ requer pedido explícito do usuário
          ▼
-CODEX
+EXECUTOR
 execute-approved-plan
          │
          ├─ minimal-change
@@ -115,7 +115,7 @@ ANTIGRAVITY
 APPROVED   CHANGES_REQUIRED
     │          │
     │          ▼
-    │        CODEX
+    │        EXECUTOR
     │     corrige somente
     │     os findings válidos
     │          │
@@ -183,7 +183,7 @@ Em especial:
 - `PLAN_UNCHANGED`  
   O feedback externo foi analisado, mas o plano original permaneceu correto.
 
-Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` focada pelo Codex.
+Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` focada pelo executor (Codex ou Claude Code).
 
 ### Execução
 
@@ -194,7 +194,7 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
   A execução começou, mas ainda há defeitos, etapas obrigatórias, correções de review ou verificações pendentes.
 
 - `PLAN_BLOCKED`  
-  O Codex encontrou uma premissa materialmente falsa que exige replanejamento.
+  O executor (Codex ou Claude Code) encontrou uma premissa materialmente falsa que exige replanejamento.
 
 - `PLAN_NOT_READY`  
   O plano ainda possui findings ou estado que impedem execução. Em `INITIAL_IMPLEMENTATION`, inclui ausência de `plan-review.md` ou falta de `PLAN_APPROVED` vigente no ciclo mais recente (como `PLAN_REFINED` ou `REVIEW_SCOPE_CHANGED` pendente de revalidação). Em `REVIEW_CORRECTION`, o arquivo é consultado quando presente e ciclos posteriores pendentes também bloqueiam; correções locais compatíveis com o plano aprovado dispensam nova revisão, inclusive em tasks antigas sem esse artefato.
@@ -365,7 +365,7 @@ Deve informar:
 
 ### `plan-review.md`
 
-Owner: Codex como reviewer independente do plano.
+Owner: Codex ou Claude Code como reviewer independente do plano.
 
 Registra o estado persistente do ciclo de review do plano:
 
@@ -384,7 +384,7 @@ O objetivo é permitir revalidação focada sem reabrir uma auditoria completa a
 
 ### `execution.md`
 
-Owner: Codex.
+Owner: Codex ou Claude Code.
 
 Registra:
 
@@ -575,7 +575,7 @@ ALREADY_SATISFIED
 
 ### Etapa B — revisar o plano
 
-No Codex:
+No Codex ou Claude Code:
 
 ```text
 Não implemente nada.
@@ -614,7 +614,7 @@ Não implemente nada.
 
 `PLAN_REFINED` significa apenas que os findings foram tratados pelo owner do plano. Não significa aprovação independente.
 
-Depois disso, no Codex:
+Depois disso, no Codex ou Claude Code:
 
 ```text
 Use `review-approved-plan` novamente para a task `<task-name>`.
@@ -629,7 +629,7 @@ A revalidation deve:
 4. registrar observações opcionais como `NON_BLOCKING_OBSERVATION`;
 5. evitar reiniciar uma auditoria aberta do plano.
 
-O Antigravity continua sendo o owner do `plan.md`; o Codex mantém o estado do review em `plan-review.md`.
+O Antigravity continua sendo o owner do `plan.md`; o executor (Codex ou Claude Code) mantém o estado do review em `plan-review.md`.
 
 ---
 
@@ -637,14 +637,14 @@ O Antigravity continua sendo o owner do `plan.md`; o Codex mantém o estado do r
 
 Somente depois do plano estar pronto e com autorização explícita.
 
-No Codex:
+No Codex ou Claude Code:
 
 ```text
 Implemente a task `<task-name>` usando o plano aprovado
 e a skill `execute-approved-plan`.
 ```
 
-O Codex deve:
+O executor (Codex ou Claude Code) deve:
 
 1. localizar os artefatos pelo AI Toolkit e, antes de implementar, ler `plan-review.md` (`artifacts.plan_review`), exigindo em `INITIAL_IMPLEMENTATION` que exista e que o ciclo mais recente tenha `PLAN_APPROVED`, sem refinamento ou mudança de escopo posterior pendente de revalidação; caso contrário, parar com `PLAN_NOT_READY` sem alterar arquivos do projeto;
 2. validar premissas materiais;
@@ -666,7 +666,7 @@ Se uma premissa material do plano estiver errada:
 PLAN_BLOCKED
 ```
 
-O Codex não deve redesenhar silenciosamente a solução.
+O executor (Codex ou Claude Code) não deve redesenhar silenciosamente a solução.
 
 ---
 
@@ -702,7 +702,7 @@ CHANGES_REQUIRED
 
 ### Etapa F — correções
 
-Se houver `CHANGES_REQUIRED`, o Codex deve usar `execute-approved-plan` em modo de correção pós-review.
+Se houver `CHANGES_REQUIRED`, o executor (Codex ou Claude Code) deve usar `execute-approved-plan` em modo de correção pós-review.
 
 Prompt recomendado:
 
@@ -718,7 +718,7 @@ Nesse modo:
 
 1. `plan.md` continua sendo o contrato original e limite de escopo;
 2. `review.md` funciona como delta obrigatório de correção;
-3. o Codex valida os findings contra o repositório antes de alterá-lo;
+3. o executor (Codex ou Claude Code) valida os findings contra o repositório antes de alterá-lo;
 4. corrige somente findings bloqueantes/importantes necessários para a task;
 5. não reexecuta nem reimplementa partes já corretas do plano;
 6. roda novamente as verificações afetadas;
@@ -778,7 +778,7 @@ Nem toda correção pequena precisa passar pelo ciclo completo de `/prepare-task
 Quando uma discussão já estabeleceu suficientemente o problema, evidências, hipótese/causa e direção de solução, o Antigravity pode usar:
 
 ```text
-Use `gen-prompt-from-discussion` e gere um prompt para o Codex a partir do que discutimos.
+Use `gen-prompt-from-discussion` e gere um prompt para o Codex ou Claude Code a partir do que discutimos.
 ```
 
 A Skill transforma a conversa em um handoff autocontido e escolhe entre:
@@ -1003,7 +1003,7 @@ obter a pasta do toolkit
 → reiniciar os agentes
 ```
 
-Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores e fins de linha e sintaxe dos scripts. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada.
+Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores, paridade das seções compartilhadas de commits/PRs e Personal AI Toolkit com `antigravity/GEMINI.md` e fins de linha e sintaxe dos scripts. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada.
 
 ---
 
@@ -1029,7 +1029,7 @@ Descobrir uma lacuna no plano é muito mais barato do que descobri-la durante im
 
 Antigravity mantém o `plan.md`.
 
-Codex revisa e executa.
+Codex e Claude Code revisam e executam.
 
 ### Menor mudança correta
 
@@ -1102,8 +1102,8 @@ O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
 - Não copiar manualmente planos inteiros entre agentes quando os artefatos já estão no toolkit.
 - Não permitir que `/prepare-task` implemente código.
 - Não executar plano ainda marcado como `READY_FOR_PLAN_REVIEW`.
-- Não aplicar feedback do Codex ao plano sem revalidar no Antigravity.
-- Não permitir que o Codex redesenhe silenciosamente um plano bloqueado.
+- Não aplicar feedback do executor (Codex ou Claude Code) ao plano sem revalidar no Antigravity.
+- Não permitir que o executor (Codex ou Claude Code) redesenhe silenciosamente um plano bloqueado.
 - Não reiniciar um review completo durante `REFINEMENT_REVALIDATION` sem mudança material da base de review.
 - Não usar `PLAN_REFINEMENT_REQUIRED` para melhorias opcionais, future-proofing ou preferências arquiteturais.
 - Não tratar `PLAN_REFINED` como sinônimo de `PLAN_APPROVED`.

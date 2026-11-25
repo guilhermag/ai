@@ -19,6 +19,21 @@ Independently determine whether the implementation is ready for acceptance.
 
 When implementation deviations exist, use `diff-reviewer` to determine whether they are justified before treating them as defects.
 
+## Task Artifact Resolution
+
+Resolve the Personal AI Toolkit from `~/.gemini/config/ai-toolkit/local.yaml` according to the global engineering rules, then read `<toolkit_root>/config/defaults.yaml`.
+
+Resolve `workspaces.task_root` relative to `toolkit_root`, replacing:
+
+- `PROJECT_NAME` with the current repository root directory name unless explicitly provided;
+- `TASK_NAME` with the explicit task identifier or stable task slug.
+
+Read the available inputs from the resolved task directory using `artifacts.investigation`, `artifacts.plan`, and `artifacts.execution`. For a re-review, also read the previous review configured by `artifacts.review` when available.
+
+Use `templates.review` from the same defaults as the canonical review structure. Persist the review to `artifacts.review` in the resolved task directory, not in the project repository unless explicitly requested.
+
+Do not search the filesystem broadly for task artifacts. Report inaccessible required toolkit resources explicitly; do not invent replacement paths or formats.
+
 ## Review Convergence
 
 The purpose of this workflow is to determine whether the implemented task is acceptable, not to restart planning or redesign the solution.
