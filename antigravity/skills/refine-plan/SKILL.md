@@ -77,7 +77,7 @@ For every material review finding:
 9. Re-evaluate scope, affected areas, steps, tests, acceptance criteria, risks, assumptions, and manual acceptance strategy when affected.
 10. Ensure the resulting plan is internally consistent. Re-run the Impact and Verification Coverage Check defined in `engineering-planner` for every area the refinement touched, because refinement is a common source of new contract inversions and stale verification commands.
 11. Persist the refined `plan.md`.
-12. Record finding closure in `plan-review.md` when present.
+12. Record finding closure in `plan-review.md` when present using append-only updates. Preserve prior independent review findings, cycles, and verdicts.
 
 ## Plan Ownership
 
@@ -174,6 +174,8 @@ The purpose of refinement is convergence, not expansion.
 
 ## Blocking Finding Closure
 
+Append closure records to `plan-review.md`. Preserve the original findings, cycle history, and independent review verdicts.
+
 For each blocking finding, record:
 
 - stable finding ID;
@@ -216,6 +218,7 @@ Use when material uncertainty cannot be resolved reliably.
 
 Do not:
 
+- edit, delete, or overwrite existing findings, prior cycles, or independent review verdicts in `plan-review.md`;
 - modify project source code;
 - implement any part of the plan;
 - blindly apply reviewer feedback;

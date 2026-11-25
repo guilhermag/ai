@@ -225,6 +225,9 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 ├── install/
 │   ├── windows.ps1
 │   └── linux.sh
+├── scripts/
+│   ├── verify-toolkit.ps1
+│   └── verify-toolkit.sh
 ├── config/
 │   ├── defaults.yaml
 │   └── local.example.yaml
@@ -261,6 +264,8 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 
 `install/`  
 Scripts idempotentes de bootstrap para preparar uma máquina nova, criar os arquivos `local.yaml` e configurar os links globais de Antigravity, Codex e Claude Code.
+
+`scripts/` contém os verificadores locais de integridade estrutural do toolkit.
 
 `config/`  
 Configuração estrutural versionável do toolkit.
@@ -995,6 +1000,8 @@ obter a pasta do toolkit
 → executar o script do sistema operacional
 → reiniciar os agentes
 ```
+
+Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores e fins de linha e sintaxe dos scripts. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada.
 
 ---
 
