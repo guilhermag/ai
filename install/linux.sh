@@ -24,6 +24,11 @@ log() {
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --toolkit-root)
+      if [[ $# -lt 2 ]]; then
+        echo "Missing value for --toolkit-root" >&2
+        usage >&2
+        exit 2
+      fi
       TOOLKIT_ROOT="$2"
       shift 2
       ;;
@@ -93,11 +98,12 @@ ensure_link() {
 
     if [[ "$FORCE" -ne 1 ]]; then
       echo "Link already exists with a different target: $path -> $current" >&2
-      echo "Re-run with --force to back it up and replace it." >&2
+      echo "Re-run with --force to remove and replace it." >&2
       exit 1
     fi
 
-    backup_existing "$path"
+    rm -- "$path"
+    log "Removed stale link: $path"
   elif [[ -e "$path" ]]; then
     if [[ "$FORCE" -ne 1 ]]; then
       echo "Path already exists and is not the expected managed link: $path" >&2
@@ -217,7 +223,7 @@ checks=(
 )
 
 for check in "${checks[@]}"; do
-  if [[ ! -e "$check" && ! -L "$check" ]]; then
+  if [[ ! -e "$check" ]]; then
     echo "Bootstrap validation failed: $check" >&2
     exit 1
   fi
