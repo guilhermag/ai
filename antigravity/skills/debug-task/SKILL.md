@@ -1,6 +1,6 @@
 ---
 name: debug-task
-description: 'Orchestrate a bounded technical debugging workflow: diagnose with debug-and-deduce, keep contextual failures out of scope, and route a verified diagnosis either to gen-prompt-from-discussion or to a planning escalation when material decisions remain. Never implement source changes.'
+description: 'Orchestrate a bounded technical debugging workflow: diagnose with debug-and-deduce, keep contextual failures out of scope, and route a verified diagnosis to gen-prompt-from-discussion or to planning escalation when material decisions remain. Never implement source changes. Use when debugging an error, failing test, or unexpected behavior that needs diagnosis before code changes.'
 ---
 
 # Debug Task

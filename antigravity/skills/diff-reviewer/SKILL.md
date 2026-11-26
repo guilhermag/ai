@@ -1,6 +1,6 @@
 ---
 name: diff-reviewer
-description: Review a software implementation against its task, approved plan, acceptance criteria, project knowledge, tests, and resulting code diff.
+description: Review a software implementation against its task, approved plan, acceptance criteria, project knowledge, tests, and resulting code diff. Use when implementation is complete and an independent technical review is needed before declaring the task done or requesting corrections.
 ---
 
 # Diff Reviewer
@@ -304,6 +304,8 @@ Avoid filling the review with low-value style comments.
 When the canonical shared review template is available, its structure is authoritative.
 
 The requirements below define the semantic content and verdict behavior expected from the review.
+
+Record `Model / Effort` only with the model and effort level actually known in the session; omit the field or mark it as not informed when unknown, and never guess the model name.
 
 ### Summary
 

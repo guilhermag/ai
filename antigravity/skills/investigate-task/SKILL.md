@@ -1,6 +1,6 @@
 ---
 name: investigate-task
-description: Investigate a software task using repository evidence and produce structured findings without creating an implementation plan.
+description: Investigate a software task using repository evidence and produce structured findings without creating an implementation plan. Use when the real state of a task, its current behavior, or the needed evidence is unclear and planning would be premature.
 ---
 
 # Investigate Task

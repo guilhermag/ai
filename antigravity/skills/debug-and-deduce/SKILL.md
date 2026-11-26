@@ -1,6 +1,6 @@
 ---
 name: debug-and-deduce
-description: Investigate technical failures by separating observed facts from hypotheses, ranking plausible causes, identifying missing evidence, and selecting the next discriminating check before implementation.
+description: Investigate technical failures by separating observed facts from hypotheses, ranking plausible causes, identifying missing evidence, and selecting the next discriminating check before implementation. Use when a failure is not yet understood and the cause must be narrowed before editing code or proposing a fix.
 ---
 
 # Debug and Deduce

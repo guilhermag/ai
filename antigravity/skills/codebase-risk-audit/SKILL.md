@@ -1,6 +1,6 @@
 ---
 name: codebase-risk-audit
-description: Conduct a skeptical, depth-first risk audit of a bounded repository module, directory, or flow at rest—identifying concrete latent defects and structural fragilities prioritized by severity and formatted as actionable backlog candidates for downstream toolkit workflows without modifying source code.
+description: Conduct a skeptical, depth-first risk audit of a bounded repository module, directory, or flow at rest—identifying concrete latent defects and structural fragilities prioritized by severity and formatted as actionable backlog candidates for downstream toolkit workflows without modifying source code. Use when a code area matters and needs a prioritized defect inventory before planning work.
 ---
 
 # Codebase Risk Audit

@@ -1,6 +1,6 @@
 ---
 name: prepare-task
-description: Orchestrate investigation and planning skills to determine the real implementation status of a software task and prepare an evidence-based plan for independent review before implementation.
+description: Orchestrate investigation and planning skills to determine the real implementation status of a software task and prepare an evidence-based plan for independent review before implementation. Use when a new non-trivial task needs the full discovery-to-plan pipeline rather than an isolated investigation or edit.
 ---
 
 # Prepare Task

@@ -1,6 +1,6 @@
 ---
 name: minimal-change
-description: Constrain software implementation to the smallest correct change that satisfies the task while preserving existing behavior and avoiding unrelated refactoring or architectural expansion.
+description: Constrain software implementation to the smallest correct change that satisfies the task while preserving existing behavior and avoiding unrelated refactoring or architectural expansion. Use when scoping any code edit and when deciding whether a proposed change is necessary for the task.
 ---
 
 # Minimal Change

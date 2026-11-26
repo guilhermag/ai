@@ -1,6 +1,6 @@
 ---
 name: review-task
-description: Review a completed implementation against its task, plan, acceptance criteria, verification evidence, and resulting diff.
+description: Review a completed implementation against its task, plan, acceptance criteria, verification evidence, and resulting diff. Use when an implementation is finished and needs an independent verdict on completeness, correctness, and regression risk before acceptance.
 ---
 
 # Review Task

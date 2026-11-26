@@ -1,6 +1,6 @@
 ---
 name: refine-plan
-description: Validate external technical review feedback against the repository and refine an existing implementation plan without modifying project source code.
+description: Validate external technical review feedback against the repository and refine an existing implementation plan without modifying project source code. Use when a plan review returned refinement findings or a change in repository evidence requires updating the plan before execution.
 ---
 
 # Refine Plan

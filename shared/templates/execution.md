@@ -2,6 +2,8 @@
 
 ## Task
 
+## Model / Effort
+
 ## Execution State
 
 ## Plan Used

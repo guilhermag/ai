@@ -1,6 +1,6 @@
 ---
 name: acceptance-test-plan
-description: Create a concrete manual acceptance validation plan for a completed software task from the approved plan, execution report, technical review, repository reality, and observable user or developer behavior.
+description: Create a concrete manual acceptance validation plan for a completed software task from the approved plan, execution report, technical review, repository reality, and observable user or developer behavior. Use when implementation and technical review are complete and a human needs a step-by-step procedure to confirm user-visible, operational, integration, or business outcomes.
 ---
 
 # Acceptance Test Plan

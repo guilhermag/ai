@@ -1,6 +1,6 @@
 ---
 name: gen-prompt-from-discussion
-description: Convert an already-developed technical discussion into a concise, self-contained prompt for another engineering agent without unnecessarily escalating to full task planning.
+description: Convert an already-developed technical discussion into a concise, self-contained prompt for another engineering agent without unnecessarily escalating to full task planning. Use when the design is settled in conversation and only an executable handoff prompt is missing.
 ---
 
 # Generate Prompt From Discussion

@@ -1,6 +1,6 @@
 ---
 name: prove-before-plan
-description: Investigate and verify repository behavior, including whether requested behavior already exists, before proposing implementation changes for a non-trivial software task.
+description: Investigate and verify repository behavior, including whether requested behavior already exists, before proposing implementation changes for a non-trivial software task. Use when the request may already be implemented or when assumptions about current behavior could invalidate the plan.
 ---
 
 # Prove Before Plan

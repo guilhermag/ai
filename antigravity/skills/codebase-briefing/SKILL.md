@@ -1,6 +1,6 @@
 ---
 name: codebase-briefing
-description: Produce a concise, volatile, read-only executive briefing of an unfamiliar repository area, module, service, or POC using breadth-first sampling—explaining current structure, contracts, main flow, and candidate hotspots without modifying files or mutating project documentation.
+description: Produce a concise, volatile, read-only executive briefing of an unfamiliar repository area, module, service, or POC using breadth-first sampling—explaining current structure, contracts, main flow, and candidate hotspots without modifying files or mutating project documentation. Use when onboarding to unknown code or before deeper investigation, planning, or risk auditing.
 ---
 
 # Codebase Briefing

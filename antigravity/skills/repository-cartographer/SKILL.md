@@ -1,6 +1,6 @@
 ---
 name: repository-cartographer
-description: Map a recurring or insufficiently documented area of a software repository into concise, reusable project knowledge based on repository evidence.
+description: Map a recurring or insufficiently documented area of a software repository into concise, reusable project knowledge based on repository evidence. Use when the same repository area is repeatedly rediscovered or when durable project knowledge must be captured for future tasks.
 ---
 
 # Repository Cartographer

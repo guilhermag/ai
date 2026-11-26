@@ -1,6 +1,6 @@
 ---
 name: execute-approved-plan
-description: Execute an approved software implementation plan or apply focused corrections from a completed implementation review, with minimal rediscovery, controlled scope, verification, and a mandatory persistent execution report whenever source code is changed.
+description: Execute an approved software implementation plan or apply focused corrections from a completed implementation review, with minimal rediscovery, controlled scope, verification, and a mandatory persistent execution report whenever source code is changed. Use when a plan is approved and the user explicitly requests implementation or reviewed corrections.
 ---
 
 # Execute Approved Plan
@@ -311,6 +311,7 @@ When the canonical shared template is available, its structure is authoritative.
 The execution report should semantically capture:
 
 - task;
+- model and effort, when known in the session (optional; never guessed);
 - execution state;
 - plan used;
 - review used when operating in correction mode;

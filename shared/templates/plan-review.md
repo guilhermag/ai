@@ -2,6 +2,8 @@
 
 ## Task
 
+## Model / Effort
+
 ## Review Mode
 
 ## Review Cycle

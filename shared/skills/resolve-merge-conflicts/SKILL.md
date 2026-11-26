@@ -1,6 +1,6 @@
 ---
 name: resolve-merge-conflicts
-description: Resolve Git merge, rebase, cherry-pick, or revert conflicts by preserving semantic intent, using repository evidence, and verifying the resulting code. Do not default to ours/theirs or invent product decisions.
+description: Resolve Git merge, rebase, cherry-pick, or revert conflicts by preserving semantic intent, using repository evidence, and verifying the resulting code. Do not default to ours/theirs or invent product decisions. Use when a conflict marker, interrupted operation, or ambiguous combined diff requires semantic resolution.
 ---
 
 # Resolve Merge Conflicts

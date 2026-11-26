@@ -1,6 +1,6 @@
 ---
 name: investigation-report
-description: Structure the results of a software investigation into a concise evidence-based report that can be used for planning.
+description: Structure the results of a software investigation into a concise evidence-based report that can be used for planning. Use when investigation is complete but its findings are scattered or informal and must be consolidated before planning or review.
 ---
 
 # Investigation Report

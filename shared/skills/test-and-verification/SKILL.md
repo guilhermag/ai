@@ -1,6 +1,6 @@
 ---
 name: test-and-verification
-description: Verify a software implementation using evidence appropriate to the task, including targeted tests, regression checks, builds, static analysis, runtime validation, and final diff inspection.
+description: Verify a software implementation using evidence appropriate to the task, including targeted tests, regression checks, builds, static analysis, runtime validation, and final diff inspection. Use when implementation or correction work is done and acceptance must be demonstrated rather than assumed.
 ---
 
 # Test and Verification

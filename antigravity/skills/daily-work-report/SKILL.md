@@ -1,6 +1,6 @@
 ---
 name: daily-work-report
-description: Reconstruct daily engineering activities from task artifacts, local agent sessions and the primary Git repository, producing evidence-based professional timesheet summaries.
+description: Reconstruct daily engineering activities from task artifacts, local agent sessions and the primary Git repository, producing evidence-based professional timesheet summaries. Use when the user asks for a daily, weekly, or retrospective work report, timesheet, or activity summary backed by repository and session evidence.
 ---
 
 # Daily Work Report

@@ -1,6 +1,6 @@
 ---
 name: engineering-planner
-description: Create a concrete implementation plan for a software task after the relevant existing behavior and constraints have been investigated.
+description: Create a concrete implementation plan for a software task after the relevant existing behavior and constraints have been investigated. Use when investigation is sufficient, the expected behavior is clear, and another agent must execute the change with minimal rediscovery.
 ---
 
 # Engineering Planner
@@ -93,6 +93,8 @@ This may include:
 - integration verification;
 - regression verification.
 
+Also identify the three to five most likely implicit edge cases, error conditions, or failure modes outside the happy path relevant to the task, and ensure each critical scenario has a corresponding verification item. See Impact and Verification Coverage Check.
+
 Do not use this section as a substitute for the final human acceptance procedure.
 
 ### Manual Acceptance Strategy
@@ -156,6 +158,10 @@ Base every item on repository evidence. Do not rely on memory or on naming intui
 2. Confirm that the selected tests currently pass on the unmodified repository, or record which ones already fail so the executor and reviewers can tell pre-existing failures apart.
 3. Fill `Verification Mapping` with one row per acceptance criterion: the criterion, the verification item (test, command, or observation), and whether it is demonstrable in the executor's environment (`YES`, or `NO` with the reason: missing service, data, credential, runtime, or access).
 4. A criterion that is not demonstrable in the executor's environment must be rewritten, split, or explicitly marked as requiring verification by someone with access. Do not leave it as an automated criterion.
+
+### Implicit failure modes
+
+List the three to five most relevant implicit edge cases, error conditions, or failure modes outside the happy path, such as concurrent state, rollback paths, partial mocks or stubs, and contract boundaries. Base the list on repository evidence rather than on a generic checklist, and confirm that every critical scenario has a verification item in `Test Plan` or is recorded as a limitation in `Risks`.
 
 If the check cannot be completed with the available access, say so in `Assumptions` or `Risks` instead of omitting it.
 

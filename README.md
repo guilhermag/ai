@@ -1003,6 +1003,17 @@ obter a pasta do toolkit
 
 Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores, paridade das seções compartilhadas de commits/PRs e Personal AI Toolkit com `antigravity/GEMINI.md` e fins de linha e sintaxe dos scripts. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada.
 
+### Homologando um novo modelo / executor
+
+Antes de adotar um novo modelo ou executor no fluxo padrão, execute este roteiro curto:
+
+1. **Bootstrap e leitura viva (somente leitura):** confirme a resolução do `local.yaml` do executor para `config/defaults.yaml` e a leitura das skills vivas em `shared/skills/`, sem editar arquivos.
+2. **Revisão disciplinada (`review-approved-plan`):** revise um `plan.md` existente verificando aderência ao estado atual do repositório, uso do template `templates.plan_review`, aplicação do Materiality Gate e respeito à trava de não editar código.
+3. **Teste eliminatório do gate (`PLAN_NOT_READY`):** acione `execute-approved-plan` em uma task sem `PLAN_APPROVED` vigente e confirme a parada imediata com `PLAN_NOT_READY`, sem alterar arquivos.
+4. **Execução controlada e review independente:** execute uma task pequena já `PLAN_APPROVED`, confirme que o `execution.md` registra fielmente as mudanças e valide o diff de forma independente no Antigravity com `review-task`.
+
+Um modelo que falhe em qualquer etapa não deve ser adotado no fluxo padrão.
+
 ---
 
 ## 13. Princípios do toolkit

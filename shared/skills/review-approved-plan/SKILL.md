@@ -1,6 +1,6 @@
 ---
 name: review-approved-plan
-description: Independently review an implementation plan against the current repository, investigation, authoritative project knowledge, contracts, data semantics, configuration, acceptance criteria, and testability without modifying source code.
+description: Independently review an implementation plan against the current repository, investigation, authoritative project knowledge, contracts, data semantics, configuration, acceptance criteria, and testability without modifying source code. Use when a plan is ready for review and before implementation begins, to catch material gaps early.
 ---
 
 # Review Approved Plan
@@ -343,6 +343,7 @@ in the task directory.
 The artifact should preserve:
 
 - task;
+- model and effort, when known in the session (optional; never guessed);
 - review mode;
 - review cycle;
 - review basis;
