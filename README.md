@@ -942,7 +942,7 @@ Os dois scripts:
    | Link | Alvo |
    |---|---|
    | `~/.gemini/GEMINI.md` | `antigravity/GEMINI.md` |
-   | `~/.gemini/config/skills/<skill>` | `antigravity/skills/<skill>` (um link por skill) |
+   | `~/.gemini/config/skills` | `antigravity/skills` (diretório inteiro) |
    | `~/.codex/AGENTS.md` | `codex/instructions/AGENTS.md` |
    | `~/.codex/skills/<skill>` | `shared/skills/<skill>` (um link por skill) |
    | `~/.claude/CLAUDE.md` | `claude/instructions/CLAUDE.md` |
@@ -950,9 +950,7 @@ Os dois scripts:
 
 6. validam a configuração final.
 
-Antigravity, Codex e Claude Code têm as skills linkadas individualmente porque suas pastas globais de skills também podem conter conteúdo gerenciado pelo usuário ou pelos próprios apps (`.system`, plugins, `synced` etc.). Novas pastas de skills avulsas ficam no diretório real de cada agente, fora do repositório Git; as skills do toolkit continuam apontando para o repositório. Links pendentes (skill removida ou toolkit movido) são limpos automaticamente. Novas skills adicionadas ao toolkit passam a ser linkadas ao rodar o script novamente.
-
-Máquinas configuradas com versões anteriores, nas quais `~/.gemini/config/skills` é um link de diretório inteiro, precisam executar o instalador uma vez com `-Force` (Windows) ou `--force` (Linux) para converter esse link em diretório real com links individuais por skill.
+No Antigravity, `~/.gemini/config/skills` aponta diretamente para `antigravity/skills` porque o carregador de skills espera subpastas reais nessa pasta (links/junctions individuais por skill são ignorados na varredura). Codex e Claude Code têm as skills linkadas individualmente porque `~/.codex/skills` e `~/.claude/skills` também contêm conteúdo gerenciado pelos próprios apps (`.system`, plugins, `synced` etc.). Links pendentes (skill removida ou toolkit movido) são limpos automaticamente. Novas skills adicionadas ao toolkit passam a ser linkadas ao rodar o script novamente.
 
 Conflitos (arquivo ou link existente diferente do esperado) interrompem o script sem sobrescrever nada. Com `-Force` / `--force`, links obsoletos são removidos e arquivos/diretórios reais são movidos para um backup com timestamp (`*.ai-toolkit-backup-AAAAMMDD-HHMMSS`).
 
