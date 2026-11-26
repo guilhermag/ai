@@ -131,7 +131,7 @@ Do not create a speculative implementation plan.
 
 13. Persist the resulting plan using the Personal AI Toolkit task-artifact configuration.
 
-14. Finish preparation with the plan ready for independent plan review.
+14. Finish preparation with the plan ready for independent plan review, explicitly reporting the resolved task name (`TASK_NAME`) when task artifacts were persisted.
 
 ## Planning Rules
 
@@ -216,6 +216,8 @@ Use the canonical shared templates defined by the Personal AI Toolkit.
 Always report the implementation status classification.
 
 When implementation work is required, provide or persist an evidence-based implementation plan.
+
+When persistent task artifacts are created or updated, explicitly state the resolved task name (`TASK_NAME`) in the final response so downstream plan-review and execution steps can reference it directly.
 
 When no implementation work is required, provide an evidence-based explanation of the existing implementation instead of a plan.
 
