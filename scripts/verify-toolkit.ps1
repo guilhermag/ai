@@ -1,4 +1,8 @@
-param([string]$ToolkitRoot = (Join-Path $PSScriptRoot '..'))
+param(
+    [string]$ToolkitRoot = (Join-Path $PSScriptRoot '..'),
+    [switch]$Doctor,
+    [string]$HomeDir = $HOME
+)
 
 $ErrorActionPreference = 'Stop'
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -24,10 +28,36 @@ function Read-Mapping([string[]]$Lines, [string]$EntryPattern) {
             $value = $value.Substring(1, $value.Length - 2)
         } elseif ($value -cmatch '["'']$|^([|>\[\{\]&*!]|-\s)') {
             throw "Unsupported scalar: $key"
+        } elseif ($value -cmatch ':\s|:$') {
+            throw "Unquoted colon in scalar (wrap value in quotes): $key"
         }
         $values.Add($key, $value)
     }
     return $values
+}
+
+function Normalize-WinPath([string]$Path) {
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $null }
+    try {
+        $clean = $Path.Trim()
+        $clean = $clean -replace '^\\\\\?\\|^\\\?\?\\', ''
+        $clean = $clean.Replace('/', '\')
+        if ([string]::IsNullOrWhiteSpace($clean) -or ![IO.Path]::IsPathRooted($clean)) { return $null }
+        return [IO.Path]::GetFullPath($clean).TrimEnd('\').ToLowerInvariant()
+    } catch { return $null }
+}
+
+function Resolve-LinkTarget([IO.FileSystemInfo]$Item, [string]$LinkPath) {
+    if (!$Item) { return $null }
+    try {
+        $target = [string]($Item.Target | Select-Object -First 1)
+        if ([string]::IsNullOrWhiteSpace($target)) { return $null }
+        $target = $target -replace '^\\\\\?\\|^\\\?\?\\', ''
+        if (![IO.Path]::IsPathRooted($target)) {
+            $target = Join-Path (Split-Path -Parent $LinkPath) $target
+        }
+        return [IO.Path]::GetFullPath($target)
+    } catch { return $null }
 }
 
 function Resolve-Template([string]$Path) {
@@ -193,6 +223,159 @@ try {
         }
     }
     Write-CheckOK 'Script line endings and available syntax checks'
+
+    if ($Doctor) {
+        $check = 8
+        $doctorFailed = 0
+        $doctorWarnings = 0
+
+        function Add-DoctorFail([string]$Message) {
+            [Console]::Error.WriteLine("[CHECK 8] [FAIL] $Message")
+            $script:doctorFailed++
+        }
+
+        function Add-DoctorWarn([string]$Message) {
+            Write-Output "[CHECK 8] [WARN] $Message"
+            $script:doctorWarnings++
+        }
+
+        if ([string]::IsNullOrWhiteSpace($HomeDir) -or !(Test-Path -LiteralPath $HomeDir -PathType Container)) {
+            throw "Home directory not found: $HomeDir"
+        }
+        $homeRoot = (Get-Item -LiteralPath $HomeDir -Force).FullName
+        $expectedRootNorm = Normalize-WinPath $root
+        $sharedSkillsRoot = Join-Path $root 'shared\skills'
+        $managedSkills = @(Get-ChildItem -LiteralPath $sharedSkillsRoot -Directory -Force | ForEach-Object { $_.Name })
+
+        # 8A - bootstrap local.yaml files
+        foreach ($relative in @('.gemini\config\ai-toolkit\local.yaml', '.codex\ai-toolkit\local.yaml', '.claude\ai-toolkit\local.yaml')) {
+            $path = Join-Path $homeRoot $relative
+            $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+            if (!$item) { Add-DoctorFail "Missing bootstrap file: $path"; continue }
+            if ($item.PSIsContainer -or $item.LinkType) { Add-DoctorFail "Bootstrap path is not a regular file: $path"; continue }
+            try {
+                $mapping = Read-Mapping ([IO.File]::ReadAllLines($path)) '^([a-zA-Z0-9_-]+):\s*(.*)$'
+                if (!$mapping.ContainsKey('toolkit_root') -or [string]::IsNullOrWhiteSpace($mapping['toolkit_root'])) {
+                    throw 'missing or empty toolkit_root'
+                }
+                $configured = Normalize-WinPath $mapping['toolkit_root']
+                if (!$configured -or $configured -cne $expectedRootNorm) {
+                    throw "toolkit_root does not resolve to $root"
+                }
+            } catch {
+                Add-DoctorFail "Invalid bootstrap file: $path ($($_.Exception.Message))"
+            }
+        }
+
+        # 8B - global instruction links
+        foreach ($entry in @(
+            @{ Path = '.gemini\GEMINI.md'; Target = 'antigravity\GEMINI.md' },
+            @{ Path = '.codex\AGENTS.md'; Target = 'codex\instructions\AGENTS.md' },
+            @{ Path = '.claude\CLAUDE.md'; Target = 'claude\instructions\CLAUDE.md' }
+        )) {
+            $path = Join-Path $homeRoot $entry.Path
+            $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+            if (!$item) { Add-DoctorFail "Missing instruction link: $path"; continue }
+            if (!$item.LinkType) { Add-DoctorFail "Instruction file is not a link: $path"; continue }
+            $resolved = Resolve-LinkTarget $item $path
+            if (!$resolved -or !(Test-Path -LiteralPath $resolved -PathType Leaf)) {
+                Add-DoctorFail "Dangling instruction link: $path"
+                continue
+            }
+            if ((Normalize-WinPath $resolved) -cne (Normalize-WinPath (Join-Path $root $entry.Target))) {
+                Add-DoctorFail "Instruction link target mismatch: $path -> $resolved"
+            }
+        }
+
+        # 8C - Antigravity directory-level skills link
+        $geminiSkills = Join-Path $homeRoot '.gemini\config\skills'
+        $item = Get-Item -LiteralPath $geminiSkills -Force -ErrorAction SilentlyContinue
+        if (!$item) {
+            Add-DoctorFail "Missing Antigravity skills link: $geminiSkills"
+        } elseif (!$item.LinkType) {
+            Add-DoctorFail "Antigravity skills path must be a directory-level link, not a real directory: $geminiSkills (per-skill links break Antigravity skill discovery; re-run the install script with -Force)"
+        } else {
+            $resolved = Resolve-LinkTarget $item $geminiSkills
+            if (!$resolved -or !(Test-Path -LiteralPath $resolved -PathType Container)) {
+                Add-DoctorFail "Dangling Antigravity skills link: $geminiSkills"
+            } elseif ((Normalize-WinPath $resolved) -cne (Normalize-WinPath (Join-Path $root 'antigravity\skills'))) {
+                Add-DoctorFail "Antigravity skills link target mismatch: $geminiSkills -> $resolved"
+            }
+        }
+
+        # 8D - Codex/Claude real skills directories, per-skill links and dangling links
+        foreach ($relative in @('.codex\skills', '.claude\skills')) {
+            $skillsDir = Join-Path $homeRoot $relative
+            $item = Get-Item -LiteralPath $skillsDir -Force -ErrorAction SilentlyContinue
+            if (!$item) { Add-DoctorFail "Missing skills directory: $skillsDir"; continue }
+            if ($item.LinkType -or !$item.PSIsContainer) {
+                Add-DoctorFail "Skills path is not a real directory: $skillsDir"
+                continue
+            }
+            foreach ($skill in $managedSkills) {
+                $linkPath = Join-Path $skillsDir $skill
+                $link = Get-Item -LiteralPath $linkPath -Force -ErrorAction SilentlyContinue
+                if (!$link) { Add-DoctorFail "Missing skill link: $linkPath"; continue }
+                if (!$link.LinkType) { Add-DoctorFail "Skill path is not a link: $linkPath"; continue }
+                $resolved = Resolve-LinkTarget $link $linkPath
+                if (!$resolved -or !(Test-Path -LiteralPath $resolved -PathType Container)) {
+                    Add-DoctorFail "Dangling skill link: $linkPath (re-run install script to prune)"
+                    continue
+                }
+                if ((Normalize-WinPath $resolved) -cne (Normalize-WinPath (Join-Path $sharedSkillsRoot $skill))) {
+                    Add-DoctorFail "Skill link target mismatch: $linkPath -> $resolved"
+                }
+            }
+            foreach ($child in @(Get-ChildItem -LiteralPath $skillsDir -Force)) {
+                if ($managedSkills -contains $child.Name -or !$child.LinkType) { continue }
+                $resolved = Resolve-LinkTarget $child $child.FullName
+                if (!$resolved -or !(Test-Path -LiteralPath $resolved)) {
+                    Add-DoctorFail "Dangling skill link: $($child.FullName) (re-run install script to prune)"
+                }
+            }
+        }
+
+        # 8E - stale Claude Desktop synced/ copies (warning only)
+        $syncedDir = Join-Path $homeRoot '.claude\skills\synced'
+        $syncedItem = Get-Item -LiteralPath $syncedDir -Force -ErrorAction SilentlyContinue
+        if ($syncedItem -and $syncedItem.PSIsContainer -and !$syncedItem.LinkType) {
+            $buckets = @(Get-ChildItem -LiteralPath $syncedDir -Directory -Force -ErrorAction SilentlyContinue |
+                Where-Object { !$_.LinkType })
+            foreach ($skill in $managedSkills) {
+                $source = Join-Path $sharedSkillsRoot "$skill\SKILL.md"
+                if (!(Test-Path -LiteralPath $source -PathType Leaf)) { continue }
+                $sourceText = ([IO.File]::ReadAllText($source) -creplace '\r\n', "`n")
+                $candidates = @()
+                $directSkill = Get-Item -LiteralPath (Join-Path $syncedDir $skill) -Force -ErrorAction SilentlyContinue
+                if ($directSkill -and $directSkill.PSIsContainer -and !$directSkill.LinkType) {
+                    $candidates += (Join-Path $directSkill.FullName 'SKILL.md')
+                }
+                foreach ($bucket in $buckets) {
+                    $bucketedSkill = Get-Item -LiteralPath (Join-Path $bucket.FullName $skill) -Force -ErrorAction SilentlyContinue
+                    if ($bucketedSkill -and $bucketedSkill.PSIsContainer -and !$bucketedSkill.LinkType) {
+                        $candidates += (Join-Path $bucketedSkill.FullName 'SKILL.md')
+                    }
+                }
+                foreach ($candidate in $candidates) {
+                    $candidateItem = Get-Item -LiteralPath $candidate -Force -ErrorAction SilentlyContinue
+                    if (!$candidateItem -or $candidateItem.PSIsContainer -or $candidateItem.LinkType) { continue }
+                    try {
+                        $candidateText = ([IO.File]::ReadAllText($candidate) -creplace '\r\n', "`n")
+                        if ($candidateText -cne $sourceText) {
+                            Add-DoctorWarn "Stale Claude synced copy differs from toolkit source: $candidate (source: shared/skills/$skill/SKILL.md)"
+                        }
+                    } catch { }
+                }
+            }
+        }
+
+        if ($doctorFailed -gt 0) { throw "Host doctor found $doctorFailed issue(s)" }
+        if ($doctorWarnings -gt 0) {
+            Write-CheckOK "Host bootstrap and links ($doctorWarnings warning(s))"
+        } else {
+            Write-CheckOK 'Host bootstrap and links'
+        }
+    }
     exit 0
 } catch {
     [Console]::Error.WriteLine("[CHECK $check] [FAIL] $($_.Exception.Message)")
