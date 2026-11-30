@@ -32,7 +32,7 @@ Use the available relevant inputs, which may include:
 
 Do not assume an implementation is correct merely because the executor reports success.
 
-For a Personal AI Toolkit task, resolve `toolkit_root` from `~/.gemini/config/ai-toolkit/local.yaml` and read `<toolkit_root>/config/defaults.yaml`. Resolve `workspaces.task_root` relative to `toolkit_root`, replacing `PROJECT_NAME` with the current repository root directory name unless explicitly provided and `TASK_NAME` with the explicit task identifier or stable task slug. Read available inputs through `artifacts.investigation`, `artifacts.plan`, and `artifacts.execution`, plus the previous `artifacts.review` when re-reviewing. Do not search the filesystem broadly for task artifacts.
+For a Personal AI Toolkit task, resolve the Personal AI Toolkit according to the global agent instructions (`GEMINI.md` for Antigravity, `AGENTS.md` for Codex, `CLAUDE.md` for Claude Code) to obtain `toolkit_root` and read `<toolkit_root>/config/defaults.yaml`. Resolve `workspaces.task_root` relative to `toolkit_root`, replacing `PROJECT_NAME` with the current repository root directory name unless explicitly provided and `TASK_NAME` with the explicit task identifier or stable task slug. Read available inputs through `artifacts.investigation`, `artifacts.plan`, and `artifacts.execution`, plus the previous `artifacts.review` when re-reviewing. Do not search the filesystem broadly for task artifacts.
 
 Standalone reviews may use the supplied task description and diff without a formal toolkit task directory.
 

@@ -82,8 +82,5 @@ Whenever a task, workflow, or skill requires shared toolkit resources, guideline
 
 ## Skills & Procedures
 
-Available workflows are stored in `<toolkit_root>/shared/skills/`.
-When executing a specific workflow (e.g., plan review or verification), read and follow the instructions in the corresponding skill directory:
-
-- Plan Review: `<toolkit_root>/shared/skills/review-approved-plan/SKILL.md`
-- Execution: `<toolkit_root>/shared/skills/execute-approved-plan/SKILL.md`
+All toolkit workflows and skills are stored in `<toolkit_root>/shared/skills/`.
+When executing a specific workflow, read and follow the instructions in the corresponding skill directory (for example, `<toolkit_root>/shared/skills/review-approved-plan/SKILL.md` for plan review, `<toolkit_root>/shared/skills/execute-approved-plan/SKILL.md` for execution, or `<toolkit_root>/shared/skills/prepare-task/SKILL.md` when preparing a task directly).

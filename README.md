@@ -8,9 +8,9 @@ O objetivo deste repositório é manter uma fonte única, portátil e versionáv
 
 ## 1. Modelo mental
 
-A dupla possui responsabilidades deliberadamente diferentes:
+Todas as 21 skills vivem em um catálogo único (`shared/skills/`) e ficam disponíveis para **Antigravity**, **Codex** e **Claude Code**. A divisão de papéis abaixo define a convenção do fluxo padrão em dupla (quando você quer independência entre planejamento e execução), mas qualquer ferramenta pode acionar qualquer skill pontualmente ou rodar o ciclo completo no modo solo (usando sessões limpas separadas entre investigação/planejamento, revisão de plano, execução e revisão final para preservar independência).
 
-### Antigravity — investigação, planejamento e revisão
+### Antigravity — papel padrão de investigação, planejamento e revisão
 
 Responsável principalmente por:
 
@@ -24,9 +24,9 @@ Responsável principalmente por:
 - produzir e refinar o plano;
 - revisar a implementação final.
 
-### Codex e Claude Code — revisão de executabilidade, implementação e verificação
+### Codex e Claude Code — papel padrão de revisão de executabilidade, implementação e verificação
 
-Codex e Claude Code são executores intercambiáveis: ambos usam o mesmo conjunto de skills (`review-approved-plan`, `execute-approved-plan`, `minimal-change`, `test-and-verification`, `resolve-merge-conflicts`), mantidas em uma única fonte, `shared/skills/`.
+Codex e Claude Code são executores intercambiáveis no fluxo em dupla (e também podem rodar o fluxo completo de planejamento e revisão em sessões separadas no modo solo, inclusive com outros modelos compatíveis como DeepSeek via provider customizado). Todas as skills do toolkit ficam disponíveis em `shared/skills/`.
 
 Responsável principalmente por:
 
@@ -242,8 +242,7 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 │       ├── review.md
 │       └── acceptance.md
 ├── antigravity/
-│   ├── GEMINI.md
-│   └── skills/
+│   └── GEMINI.md
 ├── codex/
 │   └── instructions/
 ├── claude/
@@ -274,10 +273,10 @@ Configuração estrutural versionável do toolkit.
 Templates canônicos de artefatos compartilhados pelos agentes.
 
 `shared/skills/`  
-Skills de execução compartilhadas por Codex e Claude Code (fonte única).
+Catálogo único de skills compartilhado por Antigravity, Codex e Claude Code (fonte única).
 
 `antigravity/`  
-Regras e skills específicas do Antigravity.
+Regras globais (`GEMINI.md`) específicas do Antigravity.
 
 `codex/`  
 Regras específicas do Codex.
@@ -439,7 +438,9 @@ A criação do arquivo não significa que os testes manuais já foram executados
 
 ---
 
-## 8. Skills do Antigravity
+## 8. Skills de descoberta, planejamento e revisão (`shared/skills/`)
+
+Embora historicamente associadas ao fluxo do Antigravity, todas estas skills ficam disponíveis também no Codex e no Claude Code:
 
 ### Skills especializadas
 
@@ -492,9 +493,9 @@ Essas skills devem ser chamadas explicitamente quando o fluxo completo for desej
 
 ---
 
-## 9. Skills do Codex e do Claude Code
+## 9. Skills de revisão de plano, execução e verificação (`shared/skills/`)
 
-Codex e Claude Code usam o mesmo conjunto de skills, mantido em uma única fonte (`shared/skills/`). As regras globais ficam em `codex/instructions/AGENTS.md` e `claude/instructions/CLAUDE.md`.
+Embora historicamente associadas aos executores (Codex e Claude Code), todas estas skills ficam disponíveis para os três agentes a partir da fonte única (`shared/skills/`). As regras globais ficam em `codex/instructions/AGENTS.md` e `claude/instructions/CLAUDE.md`.
 
 Mantenha os dois arquivos de instruções dos executores idênticos, exceto pelo caminho de `local.yaml`. A proibição de atribuição de IA em commits e PRs e as regras de bootstrap e resolução de recursos também se aplicam a `antigravity/GEMINI.md`.
 
@@ -928,7 +929,7 @@ Os dois scripts:
 1. determinam o `toolkit_root` (pasta pai de `install/`, ou o valor explícito);
 2. validam a presença de:
    - `config/defaults.yaml`;
-   - `antigravity/GEMINI.md` e `antigravity/skills/`;
+   - `antigravity/GEMINI.md`;
    - `codex/instructions/AGENTS.md`;
    - `claude/instructions/CLAUDE.md`;
    - `shared/skills/`;
@@ -942,7 +943,7 @@ Os dois scripts:
    | Link | Alvo |
    |---|---|
    | `~/.gemini/GEMINI.md` | `antigravity/GEMINI.md` |
-   | `~/.gemini/config/skills` | `antigravity/skills` (diretório inteiro) |
+   | `~/.gemini/config/skills` | `shared/skills` (diretório inteiro) |
    | `~/.codex/AGENTS.md` | `codex/instructions/AGENTS.md` |
    | `~/.codex/skills/<skill>` | `shared/skills/<skill>` (um link por skill) |
    | `~/.claude/CLAUDE.md` | `claude/instructions/CLAUDE.md` |
@@ -950,7 +951,7 @@ Os dois scripts:
 
 6. validam a configuração final.
 
-No Antigravity, `~/.gemini/config/skills` aponta diretamente para `antigravity/skills` porque o carregador de skills espera subpastas reais nessa pasta (links/junctions individuais por skill são ignorados na varredura). Codex e Claude Code têm as skills linkadas individualmente porque `~/.codex/skills` e `~/.claude/skills` também contêm conteúdo gerenciado pelos próprios apps (`.system`, plugins, `synced` etc.). Links pendentes (skill removida ou toolkit movido) são limpos automaticamente. Novas skills adicionadas ao toolkit passam a ser linkadas ao rodar o script novamente.
+No Antigravity, `~/.gemini/config/skills` aponta diretamente para `shared/skills` porque o carregador de skills espera subpastas reais nessa pasta (links/junctions individuais por skill são ignorados na varredura). Codex e Claude Code têm as skills linkadas individualmente porque `~/.codex/skills` e `~/.claude/skills` também contêm conteúdo gerenciado pelos próprios apps (`.system`, plugins, `synced` etc.). Links pendentes (skill removida ou toolkit movido) são limpos automaticamente. Novas skills adicionadas ao toolkit passam a ser linkadas ao rodar o script novamente.
 
 Conflitos (arquivo ou link existente diferente do esperado) interrompem o script sem sobrescrever nada. Com `-Force` / `--force`, links obsoletos são removidos e arquivos/diretórios reais são movidos para um backup com timestamp (`*.ai-toolkit-backup-AAAAMMDD-HHMMSS`).
 

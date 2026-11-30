@@ -1,6 +1,8 @@
 # Antigravity <-> Executor Handoff Contract
 
-Normative summary of how Antigravity (investigation, planning, final review) and the executors (Codex or Claude Code: plan review, implementation, verification) exchange work.
+Normative summary of how the planning/review flow (default: Antigravity) and the plan-review/execution flow (default: Codex or Claude Code) exchange work.
+
+All skills live in `shared/skills/` and are installed for every agent. When running solo in a single tool or model, apply the same role boundaries, gates, and transitions across separate clean sessions to preserve review independence.
 
 `README.md` is the narrative. This file is authoritative for artifact ownership and state names. Skills use the state names below verbatim.
 

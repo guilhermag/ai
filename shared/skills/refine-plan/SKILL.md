@@ -81,7 +81,7 @@ For every material review finding:
 
 ## Plan Ownership
 
-The Antigravity planning flow owns the canonical implementation plan.
+The planning flow owns the canonical implementation plan.
 
 External review feedback is advisory until validated.
 

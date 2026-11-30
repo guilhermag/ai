@@ -21,7 +21,7 @@ When implementation deviations exist, use `diff-reviewer` to determine whether t
 
 ## Task Artifact Resolution
 
-Resolve the Personal AI Toolkit from `~/.gemini/config/ai-toolkit/local.yaml` according to the global engineering rules, then read `<toolkit_root>/config/defaults.yaml`.
+Resolve the Personal AI Toolkit according to the global agent instructions (`GEMINI.md` for Antigravity, `AGENTS.md` for Codex, `CLAUDE.md` for Claude Code), then read `<toolkit_root>/config/defaults.yaml`.
 
 Resolve `workspaces.task_root` relative to `toolkit_root`, replacing:
 

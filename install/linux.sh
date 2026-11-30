@@ -59,7 +59,6 @@ fi
 required=(
   "config/defaults.yaml"
   "antigravity/GEMINI.md"
-  "antigravity/skills"
   "codex/instructions/AGENTS.md"
   "claude/instructions/CLAUDE.md"
   "shared/skills"
@@ -193,7 +192,7 @@ ensure_link "$HOME/.gemini/GEMINI.md" \
   "$TOOLKIT_ROOT/antigravity/GEMINI.md"
 
 ensure_link "$HOME/.gemini/config/skills" \
-  "$TOOLKIT_ROOT/antigravity/skills"
+  "$TOOLKIT_ROOT/shared/skills"
 
 ensure_link "$HOME/.codex/AGENTS.md" \
   "$TOOLKIT_ROOT/codex/instructions/AGENTS.md"
@@ -234,11 +233,11 @@ skill_checks=()
 for skill in "$TOOLKIT_ROOT/shared/skills"/*/; do
   [[ -d "$skill" ]] || continue
   name="$(basename -- "$skill")"
-  skill_checks+=("$HOME/.codex/skills/$name" "$HOME/.claude/skills/$name")
-done
-for skill in "$TOOLKIT_ROOT/antigravity/skills"/*/; do
-  [[ -d "$skill" ]] || continue
-  skill_checks+=("$HOME/.gemini/config/skills/$(basename -- "$skill")")
+  skill_checks+=(
+    "$HOME/.gemini/config/skills/$name"
+    "$HOME/.codex/skills/$name"
+    "$HOME/.claude/skills/$name"
+  )
 done
 
 for check in "${skill_checks[@]}"; do

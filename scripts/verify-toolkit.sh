@@ -106,7 +106,7 @@ ok 'Template files'
 check=3
 shopt -s nullglob dotglob
 skills=()
-for directory in antigravity/skills shared/skills; do
+for directory in shared/skills; do
   count=0
   for skill in "$directory"/*/; do
     [[ -d "$skill" ]] || continue
@@ -272,7 +272,7 @@ if ((doctor)); then
     doctor_fail "Dangling Antigravity skills link: $gemini_skills"
   else
     resolved_gemini="$(realpath -e -- "$gemini_skills" 2>/dev/null)" || resolved_gemini=''
-    expected_gemini="$(realpath -e -- "$root/antigravity/skills" 2>/dev/null)" || expected_gemini=''
+    expected_gemini="$(realpath -e -- "$root/shared/skills" 2>/dev/null)" || expected_gemini=''
     if [[ -z "$resolved_gemini" || "$resolved_gemini" != "$expected_gemini" ]]; then
       doctor_fail "Antigravity skills link target mismatch: $gemini_skills -> ${resolved_gemini:-<unresolved>}"
     fi

@@ -25,7 +25,6 @@ function Assert-Toolkit {
     $required = @(
         "config\defaults.yaml",
         "antigravity\GEMINI.md",
-        "antigravity\skills",
         "codex\instructions\AGENTS.md",
         "claude\instructions\CLAUDE.md",
         "shared\skills"
@@ -62,6 +61,23 @@ function Backup-ExistingPath {
     Write-Step "Existing path moved to: $backup"
 }
 
+function Test-LinkMatches {
+    param(
+        [string]$Path,
+        [string]$Target
+    )
+
+    # Get-Item -Force also sees broken links, which Test-Path reports as missing.
+    $existing = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if (-not $existing -or -not $existing.LinkType) {
+        return $false
+    }
+
+    $currentTarget = [string]($existing.Target | Select-Object -First 1)
+    $normalize = { param($p) ($p -replace "/", "\").TrimEnd("\").ToLowerInvariant() }
+    return ((& $normalize $currentTarget) -eq (& $normalize $Target))
+}
+
 function Ensure-ManagedLink {
     param(
         [string]$Path,
@@ -73,20 +89,15 @@ function Ensure-ManagedLink {
     $parent = Split-Path -Parent $Path
     New-Item -ItemType Directory -Force -Path $parent | Out-Null
 
-    # Get-Item -Force also sees broken links, which Test-Path reports as missing.
+    if (Test-LinkMatches -Path $Path -Target $Target) {
+        Write-Step "Link already configured: $Path"
+        return
+    }
+
     $existing = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
 
     if ($existing) {
         $isLink = [bool]$existing.LinkType
-
-        if ($isLink) {
-            $currentTarget = [string]($existing.Target | Select-Object -First 1)
-            $normalize = { param($p) ($p -replace "/", "\").TrimEnd("\").ToLowerInvariant() }
-            if ((& $normalize $currentTarget) -eq (& $normalize $Target)) {
-                Write-Step "Link already configured: $Path"
-                return
-            }
-        }
 
         if (-not $Force) {
             throw "Path already exists and is not the expected managed link: $Path. Re-run with -Force to back it up and replace it."
@@ -171,13 +182,21 @@ function Write-LocalYaml {
 
 $root = Resolve-ToolkitRoot -ExplicitRoot $ToolkitRoot
 Assert-Toolkit -Root $root
-Assert-SymlinkSupport
 
 Write-Step "Toolkit root: $root"
 
 $geminiRoot = Join-Path $HOME ".gemini"
 $codexRoot = Join-Path $HOME ".codex"
 $claudeRoot = Join-Path $HOME ".claude"
+
+$fileLinks = @(
+    @{ Path = (Join-Path $geminiRoot "GEMINI.md"); Target = (Join-Path $root "antigravity\GEMINI.md") },
+    @{ Path = (Join-Path $codexRoot "AGENTS.md"); Target = (Join-Path $root "codex\instructions\AGENTS.md") },
+    @{ Path = (Join-Path $claudeRoot "CLAUDE.md"); Target = (Join-Path $root "claude\instructions\CLAUDE.md") }
+)
+if ($fileLinks | Where-Object { -not (Test-LinkMatches -Path $_.Path -Target $_.Target) }) {
+    Assert-SymlinkSupport
+}
 
 Write-LocalYaml `
     -Path (Join-Path $geminiRoot "config\ai-toolkit\local.yaml") `
@@ -198,7 +217,7 @@ Ensure-ManagedLink `
 
 Ensure-ManagedLink `
     -Path (Join-Path $geminiRoot "config\skills") `
-    -Target (Join-Path $root "antigravity\skills") `
+    -Target (Join-Path $root "shared\skills") `
     -LinkType "Junction"
 
 Ensure-ManagedLink `
@@ -243,11 +262,9 @@ foreach ($check in $checks) {
 
 $skillChecks = @(
     foreach ($skill in Get-ChildItem -LiteralPath (Join-Path $root "shared\skills") -Directory) {
+        Join-Path $geminiRoot "config\skills\$($skill.Name)"
         Join-Path $codexRoot "skills\$($skill.Name)"
         Join-Path $claudeRoot "skills\$($skill.Name)"
-    }
-    foreach ($skill in Get-ChildItem -LiteralPath (Join-Path $root "antigravity\skills") -Directory) {
-        Join-Path $geminiRoot "config\skills\$($skill.Name)"
     }
 )
 

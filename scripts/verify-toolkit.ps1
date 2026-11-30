@@ -119,7 +119,7 @@ try {
     Write-CheckOK 'Template files'
 
     $check = 3
-    $skills = @(foreach ($directory in @('antigravity/skills', 'shared/skills')) {
+    $skills = @(foreach ($directory in @('shared/skills')) {
         $folders = @(Get-ChildItem -LiteralPath (Join-Path $root $directory) -Directory -Force)
         if (!$folders.Count) { throw "No skills found in $directory" }
         foreach ($folder in $folders) {
@@ -298,7 +298,7 @@ try {
             $resolved = Resolve-LinkTarget $item $geminiSkills
             if (!$resolved -or !(Test-Path -LiteralPath $resolved -PathType Container)) {
                 Add-DoctorFail "Dangling Antigravity skills link: $geminiSkills"
-            } elseif ((Normalize-WinPath $resolved) -cne (Normalize-WinPath (Join-Path $root 'antigravity\skills'))) {
+            } elseif ((Normalize-WinPath $resolved) -cne (Normalize-WinPath $sharedSkillsRoot)) {
                 Add-DoctorFail "Antigravity skills link target mismatch: $geminiSkills -> $resolved"
             }
         }

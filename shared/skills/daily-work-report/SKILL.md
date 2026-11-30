@@ -31,7 +31,7 @@ Resolve multiple repositories only when the user explicitly requests a multi-pro
 
 Use the explicit `PROJECT_NAME` when the user associates it with the resolved repository. Otherwise, derive it from the name of the Git root directory. `PROJECT_NAME` selects task artifacts and does not resolve a repository path.
 
-Follow `GEMINI.md` to read `~/.gemini/config/ai-toolkit/local.yaml`, resolve `toolkit_root`, and read `<toolkit_root>/config/defaults.yaml`. Replace `PROJECT_NAME` in `workspaces.tasks_root` and resolve the result relative to `toolkit_root`. If the project's tasks directory is absent, continue with the other valid sources. If `local.yaml`, `toolkit_root`, or `defaults.yaml` is missing or inaccessible, stop and report the configuration error.
+Resolve the Personal AI Toolkit according to the global agent instructions (`GEMINI.md` for Antigravity, `AGENTS.md` for Codex, `CLAUDE.md` for Claude Code), resolve `toolkit_root`, and read `<toolkit_root>/config/defaults.yaml`. Replace `PROJECT_NAME` in `workspaces.tasks_root` and resolve the result relative to `toolkit_root`. If the project's tasks directory is absent, continue with the other valid sources. If `local.yaml`, `toolkit_root`, or `defaults.yaml` is missing or inaccessible, stop and report the configuration error.
 
 ### Local Agent Sessions
 

@@ -294,7 +294,7 @@ During `REVIEW_CORRECTION`, re-evaluate every acceptance criterion materially af
 
 Use the canonical shared execution template for the persistent execution artifact.
 
-Resolve the Personal AI Toolkit according to the global agent instructions (`AGENTS.md` for Codex, `CLAUDE.md` for Claude Code).
+Resolve the Personal AI Toolkit according to the global agent instructions (`GEMINI.md` for Antigravity, `AGENTS.md` for Codex, `CLAUDE.md` for Claude Code).
 
 From the toolkit defaults, use:
 
@@ -334,7 +334,7 @@ When correcting a previously reviewed implementation, update the canonical execu
 
 When executing a task prepared through the Personal AI Toolkit:
 
-1. Resolve the Personal AI Toolkit according to the global agent instructions (`AGENTS.md` for Codex, `CLAUDE.md` for Claude Code).
+1. Resolve the Personal AI Toolkit according to the global agent instructions (`GEMINI.md` for Antigravity, `AGENTS.md` for Codex, `CLAUDE.md` for Claude Code).
 
 2. Read:
 
