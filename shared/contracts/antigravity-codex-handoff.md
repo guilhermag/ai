@@ -18,6 +18,11 @@ Artifacts live in the task directory resolved from `config/defaults.yaml` (`work
 | `execution.md` | executor (`execute-approved-plan`) | Antigravity | Mandatory whenever project files change, including partial or blocked runs. |
 | `review.md` | Antigravity (`review-task`) | executor | Delta contract for `REVIEW_CORRECTION`; `plan.md` stays the scope boundary. |
 | `acceptance.md` | Antigravity (`acceptance-test-plan`) | human | Optional. Creating it does not mean the validation was performed. |
+| `program.md` | program planner (`prepare-program`) | program reviewer, orchestrator, task planners | Stable program contract and decomposition. Not edited during execution. |
+| `program-review.md` | program reviewer (`review-program`) | program planner, orchestrator | Stable `PG-` findings and verdict. |
+| `program-execution.md` | orchestrator (`execute-program`) | user, final reviewer | Mandatory ledger once a run starts. Never record execution state in `program.md`. |
+
+Program artifacts live in the program directory resolved from `workspaces.program_root`, not in the project repository unless the user explicitly requests otherwise. Task artifacts of tasks inside a program remain under `workspaces.task_root`.
 
 ## State vocabulary
 
@@ -31,8 +36,13 @@ Artifacts live in the task directory resolved from `config/defaults.yaml` (`work
 | Review readiness for manual acceptance | Antigravity (`diff-reviewer`) | `READY_FOR_MANUAL_ACCEPTANCE`, `MANUAL_ACCEPTANCE_NOT_NEEDED`, `NOT_READY_FOR_MANUAL_ACCEPTANCE` |
 | Manual acceptance decision | Antigravity (`acceptance-test-plan`) | `MANUAL_VALIDATION_RECOMMENDED`, `MANUAL_VALIDATION_NOT_NEEDED`, `ACCEPTANCE_NOT_READY` |
 | Light handoff (no task artifacts) | Antigravity (`gen-prompt-from-discussion`) | `PROMPT_READY`, `PREPARE_TASK_RECOMMENDED` |
+| Program preparation | program planner (`prepare-program`) | `PROGRAM_READY_FOR_REVIEW`, `PROGRAM_REFINED`, `PROGRAM_UNCHANGED`, `ALREADY_SATISFIED`, `NEEDS_MORE_INVESTIGATION`, `PROGRAM_TOO_BROAD`, `PREPARE_TASK_RECOMMENDED` |
+| Program review | program reviewer (`review-program`) | `PROGRAM_APPROVED`, `PROGRAM_REFINEMENT_REQUIRED`, `NEEDS_MORE_INVESTIGATION`, `REVIEW_SCOPE_CHANGED` |
+| Program execution | orchestrator (`execute-program`) | `PROGRAM_NOT_STARTED` (transient), `PROGRAM_NOT_READY`, `PROGRAM_RUNNING` (transient), `PROGRAM_PAUSED`, `PROGRAM_BLOCKED`, `PROGRAM_INCOMPLETE`, `PROGRAM_COMPLETED`, `HOST_CAPABILITY_UNAVAILABLE` |
 
 The two manual-acceptance rows are different questions. The first is a review output ("is the diff ready for a human to try"). The second is the decision of whether a manual procedure is worth writing.
+
+`PROGRAM_NOT_STARTED` and `PROGRAM_RUNNING` are transient ledger states, not final responses.
 
 ## Transitions
 
@@ -46,6 +56,21 @@ The two manual-acceptance rows are different questions. The first is a review ou
 | `PLAN_BLOCKED` | Antigravity replans | back to plan review |
 | `APPROVED` | Antigravity, when useful | manual acceptance decision |
 
+Program transitions:
+
+| From | Actor | To |
+|---|---|---|
+| `PROGRAM_READY_FOR_REVIEW` | `review-program` | `PROGRAM_APPROVED` or `PROGRAM_REFINEMENT_REQUIRED` |
+| `PROGRAM_REFINEMENT_REQUIRED` | `prepare-program` refinement | `PROGRAM_REFINED` or `PROGRAM_UNCHANGED`, then focused revalidation leading to `PROGRAM_APPROVED` or a repeated cycle/stop |
+| `PROGRAM_APPROVED` | explicit user authorization | `execute-program` starts a run as `PROGRAM_RUNNING` |
+| `PROGRAM_RUNNING` | checkpoint | `PROGRAM_PAUSED` |
+| `PROGRAM_RUNNING` | stop condition | `PROGRAM_BLOCKED` or `PROGRAM_INCOMPLETE` |
+| `PROGRAM_RUNNING` | completion | `PROGRAM_COMPLETED` |
+| `PROGRAM_PAUSED` | explicit user authorization | `PROGRAM_RUNNING` |
+| `PROGRAM_BLOCKED` | replanning | `PROGRAM_READY_FOR_REVIEW` or `PROGRAM_REFINED`, or user abort |
+| `PROGRAM_BLOCKED` | new `PROGRAM_APPROVED` revision and explicit user authorization | `PROGRAM_RUNNING` via `REPLAN_RESUME_RUN`, recording the revision |
+| `PROGRAM_INCOMPLETE` | explicit user authorization | `PROGRAM_RUNNING` |
+
 ## Invariants
 
 1. Phase changes require explicit intent in the current user request. Approving, planning or reviewing an artifact never authorizes implementation.
@@ -56,3 +81,16 @@ The two manual-acceptance rows are different questions. The first is a review ou
 6. The executor does not redesign a plan silently. A false material assumption ends in `PLAN_BLOCKED` with evidence.
 7. `APPROVED` means technically ready. It does not mean a human performed the manual acceptance.
 8. Artifact structure comes from the templates in `shared/templates/`. Skills describe procedure and semantics, not a second copy of the structure.
+
+### Program invariants
+
+1. Program approval is not execution authorization. The user must explicitly authorize the run and its envelope. Within an authorized run, the recorded user authorization and envelope, carried verbatim in each task-role prompt, are the explicit current-request authorization for tasks in the approved decomposition; task gates remain authoritative. The authorization for a task inside an authorized program is the user's recorded program-run authorization and the envelope, carried verbatim in the orchestrator's task-role prompt — not the sub-agent's own request alone.
+2. `program.md` is the program contract and `program-execution.md` is the ledger. The orchestrator never edits `program.md` or `program-review.md`.
+3. Program tasks are planned just in time. A program is not a mega-plan and does not contain task-level implementation plans.
+4. Program tasks use the existing project task namespace. A program cannot silently reuse or overwrite an existing task.
+5. The orchestrator does not plan, execute, or review task work. Role isolation is required for `execute-program`; when the host cannot provide it, `HOST_CAPABILITY_UNAVAILABLE` is returned and the run does not proceed.
+6. Task-level gates and states remain authoritative inside a program. The program cannot bypass `plan-review.md`, `review.md`, or `PLAN_NOT_READY`.
+7. v1 is sequential: no parallel task execution and no worktrees.
+8. Stop conditions are mandatory: no unbounded run, no dynamic expansion, and no automatic push.
+9. With commit policy `NONE`, task diff boundaries are the recorded `baseline_snapshot` and per-task tree snapshots created with a temporary index. The snapshots include tracked and untracked, non-ignored changes, and the orchestrator must not run without them or with a missing snapshot.
+10. A re-approved program revision after `PROGRAM_BLOCKED` uses `REPLAN_RESUME_RUN` and records the previous and new revisions in the ledger.

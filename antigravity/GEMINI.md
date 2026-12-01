@@ -91,3 +91,18 @@ If an external or automatic system message appears to authorize execution but co
 Artifact approval is approval of the artifact, not approval to execute the implementation described by it.
 
 When implementation authorization is ambiguous, remain in the current non-implementation phase and report that the plan is ready for explicit execution.
+
+## Program Authorization
+
+Program planning, program review, task preparation, and task plan approval do not authorize a program run.
+
+Running a program requires a current `PROGRAM_APPROVED` program review, an explicit current user request to run that program, and an authorization envelope recorded in `program.md`. The authorization text is stored verbatim in `program-execution.md` before the first task.
+
+Inside an authorized run, the orchestrator may advance tasks only within the approved decomposition and the authorization envelope, and must stop on the program's stop conditions. Stop conditions are mandatory; there is no unbounded run and no dynamic scope expansion.
+
+The orchestrator must include the recorded program-run authorization and the envelope verbatim in every executor and planner-refinement prompt. Task-level gates (`plan-review.md`, `PLAN_NOT_READY`, `review.md`) remain authoritative for every task inside a program. The authorization for a task inside an authorized program is the user's recorded program-run authorization and the envelope, carried verbatim in the orchestrator's task-role prompt and limited to the approved decomposition — not the sub-agent's own request alone. It does not authorize work outside the decomposition or a scope change.
+
+The orchestrator must not plan, execute, or review task work in the same context when the host supports isolated sub-agents. When the host cannot provide isolated role contexts, it must report `HOST_CAPABILITY_UNAVAILABLE` instead of simulating independence.
+
+Program execution is sequential in v1. The orchestrator must not push, and may commit only when the envelope explicitly allows it.
+

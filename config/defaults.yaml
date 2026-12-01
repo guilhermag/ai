@@ -5,11 +5,15 @@ templates:
   execution: "shared/templates/execution.md"
   review: "shared/templates/review.md"
   acceptance: "shared/templates/acceptance.md"
+  program: "shared/templates/program.md"
+  program_review: "shared/templates/program-review.md"
+  program_execution: "shared/templates/program-execution.md"
 
 workspaces:
   project_root: "workspaces/PROJECT_NAME/"
   tasks_root: "workspaces/PROJECT_NAME/tasks/"
   task_root: "workspaces/PROJECT_NAME/tasks/TASK_NAME/"
+  program_root: "workspaces/PROJECT_NAME/programs/PROGRAM_NAME/"
 
 artifacts:
   investigation: "investigation.md"
@@ -18,3 +22,6 @@ artifacts:
   execution: "execution.md"
   review: "review.md"
   acceptance: "acceptance.md"
+  program: "program.md"
+  program_review: "program-review.md"
+  program_execution: "program-execution.md"

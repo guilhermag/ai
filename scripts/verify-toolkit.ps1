@@ -176,7 +176,7 @@ try {
     if ($codex -cne $claude) { throw 'AGENTS.md and CLAUDE.md differ beyond the local.yaml path' }
     $gemini = [IO.File]::ReadAllText((Join-Path $root 'antigravity/GEMINI.md'))
     $gemini = ($gemini -creplace '\r\n', "`n").Replace('.gemini/config/ai-toolkit/local.yaml', '<LOCAL_YAML>')
-    foreach ($heading in @('Git Commits and Pull Requests', 'Personal AI Toolkit')) {
+    foreach ($heading in @('Git Commits and Pull Requests', 'Personal AI Toolkit', 'Program Authorization')) {
         $pattern = '(?ms)^## ' + [regex]::Escape($heading) + '\n.*?(?=^## |\z)'
         $sections = @(foreach ($document in @(
             @{ Name = 'AGENTS.md'; Text = $codex },

@@ -8,7 +8,9 @@ O objetivo deste repositório é manter uma fonte única, portátil e versionáv
 
 ## 1. Modelo mental
 
-Todas as 21 skills vivem em um catálogo único (`shared/skills/`) e ficam disponíveis para **Antigravity**, **Codex** e **Claude Code**. A divisão de papéis abaixo define a convenção do fluxo padrão em dupla (quando você quer independência entre planejamento e execução), mas qualquer ferramenta pode acionar qualquer skill pontualmente ou rodar o ciclo completo no modo solo (usando sessões limpas separadas entre investigação/planejamento, revisão de plano, execução e revisão final para preservar independência).
+Todas as 24 skills vivem em um catálogo único (`shared/skills/`) e ficam disponíveis para **Antigravity**, **Codex** e **Claude Code**. A divisão de papéis abaixo define a convenção do fluxo padrão em dupla (quando você quer independência entre planejamento e execução), mas qualquer ferramenta pode acionar qualquer skill pontualmente ou rodar o ciclo completo no modo solo (usando sessões limpas separadas entre investigação/planejamento, revisão de plano, execução e revisão final para preservar independência).
+
+Um **programa** é uma sequência de tasks sob um contrato estável (`program.md`): o objetivo grande é decomposto em tasks ordenadas e agrupadas em fases, revisado independentemente antes de qualquer execução e só então autorizado como uma execução de programa. A divisão padrão de papéis continua valendo; `execute-program` é um orquestrador, não um planner nem um executor — ele despacha planejamento, review e execução para contextos isolados e mantém o ledger `program-execution.md`.
 
 ### Antigravity — papel padrão de investigação, planejamento e revisão
 
@@ -129,6 +131,22 @@ acceptance-test-plan
     └─ acceptance.md
 ```
 
+Fluxo de programa (v1):
+
+```text
+objetivo grande
+→ prepare-program (program.md)
+→ review-program (program-review.md, PROGRAM_APPROVED)
+→ autorização explícita do usuário + envelope
+→ execute-program (orquestrador)
+   para cada task: prepare-task → review-approved-plan → execute-approved-plan → review-task
+   ao fim de cada fase: verificação de integração + checkpoint
+→ review final independente do programa
+→ PROGRAM_COMPLETED / PROGRAM_PAUSED / PROGRAM_BLOCKED / PROGRAM_INCOMPLETE
+```
+
+O detalhe do fluxo de programa está em "Fluxo de programa" na seção 10.
+
 ---
 
 ## 3. Regra de mudança de fase
@@ -144,7 +162,9 @@ Em especial:
 - `refine-plan` modifica somente o plano;
 - `review-approved-plan` nunca implementa;
 - `/review-task` nunca corrige o código automaticamente;
-- `execute-approved-plan` só deve alterar código quando o prompt atual pedir explicitamente implementação ou execução.
+- `execute-approved-plan` só deve alterar código quando o prompt atual pedir explicitamente implementação ou execução;
+- `PROGRAM_APPROVED` não é autorização de execução do programa: um run exige pedido explícito do usuário e um envelope de autorização registrado em `program.md`;
+- `prepare-program` e `review-program` nunca alteram o código do projeto.
 
 ---
 
@@ -215,6 +235,69 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 - `ACCEPTANCE_NOT_READY`  
   A implementação ainda não está tecnicamente pronta para aceitação manual.
 
+### Preparação de programa
+
+- `PROGRAM_READY_FOR_REVIEW`  
+  O contrato do programa está pronto para review independente.
+
+- `PROGRAM_REFINED`  
+  Os findings do review de programa foram validados e o `program.md` foi atualizado. Não significa aprovação.
+
+- `PROGRAM_UNCHANGED`  
+  O feedback foi analisado, mas o programa permaneceu correto; ainda exige revalidação focada.
+
+- `ALREADY_SATISFIED`  
+  O repositório atual já satisfaz o resultado do programa.
+
+- `NEEDS_MORE_INVESTIGATION`  
+  Falta evidência para decompor ou revisar com segurança.
+
+- `PROGRAM_TOO_BROAD`  
+  O objetivo não pode ser delimitado em um programa revisável.
+
+- `PREPARE_TASK_RECOMMENDED`  
+  O objetivo é uma task única; use `prepare-task`.
+
+### Review de programa
+
+- `PROGRAM_APPROVED`  
+  O programa está suficientemente correto, ordenado, testável, seguro para autorização e aderente ao repositório. Não é autorização de execução.
+
+- `PROGRAM_REFINEMENT_REQUIRED`  
+  Existe finding material que bloqueia a autorização segura do programa.
+
+- `NEEDS_MORE_INVESTIGATION`  
+  Falta evidência para resolver um ponto material.
+
+- `REVIEW_SCOPE_CHANGED`  
+  Nova base autoritativa mudou materialmente o review e exige um novo review completo.
+
+### Execução de programa
+
+- `PROGRAM_NOT_STARTED`  
+  Estado transiente do ledger antes de a execução começar.
+
+- `PROGRAM_NOT_READY`  
+  O gate de prontidão do programa falhou (review, autorização ou requisito de preparação); nenhum arquivo do projeto foi alterado.
+
+- `PROGRAM_RUNNING`  
+  Estado transiente do ledger durante a execução.
+
+- `PROGRAM_PAUSED`  
+  Checkpoint resumível com autorização explícita do usuário.
+
+- `PROGRAM_BLOCKED`  
+  Exige replanejamento material, nova decisão, resolução de não convergência ou capacidade de host.
+
+- `PROGRAM_INCOMPLETE`  
+  Parada sem replanejamento, com tasks ou verificações pendentes.
+
+- `PROGRAM_COMPLETED`  
+  Todas as tasks aprovadas, integração verificada, review final `APPROVED` e critérios de aceite globais satisfeitos ou explicitamente dispensados pelo usuário.
+
+- `HOST_CAPABILITY_UNAVAILABLE`  
+  O host não oferece contextos isolados por papel; a independência não deve ser simulada.
+
 ---
 
 ## 5. Estrutura do toolkit
@@ -240,7 +323,10 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 │       ├── plan-review.md
 │       ├── execution.md
 │       ├── review.md
-│       └── acceptance.md
+│       ├── acceptance.md
+│       ├── program.md
+│       ├── program-review.md
+│       └── program-execution.md
 ├── antigravity/
 │   └── GEMINI.md
 ├── codex/
@@ -249,14 +335,19 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 │   └── instructions/
 └── workspaces/
     └── PROJECT_NAME/
-        └── tasks/
-            └── TASK_NAME/
-                ├── investigation.md
-                ├── plan.md
-                ├── plan-review.md
-                ├── execution.md
-                ├── review.md
-                └── acceptance.md
+        ├── tasks/
+        │   └── TASK_NAME/
+        │       ├── investigation.md
+        │       ├── plan.md
+        │       ├── plan-review.md
+        │       ├── execution.md
+        │       ├── review.md
+        │       └── acceptance.md
+        └── programs/
+            └── PROGRAM_NAME/
+                ├── program.md
+                ├── program-review.md
+                └── program-execution.md
 ```
 
 ### Responsabilidades por área
@@ -436,6 +527,60 @@ Registra:
 
 A criação do arquivo não significa que os testes manuais já foram executados.
 
+### `program.md`
+
+Owner: program planner (`prepare-program`).
+
+É o contrato estável do programa:
+
+- objetivo e resultado solicitado;
+- estado atual e comportamento esperado;
+- evidências;
+- escopo e fora de escopo;
+- decomposição em tasks ordenadas e agrupadas em fases;
+- dependências e critérios de saída de fase;
+- definição de pronto por task;
+- critérios de aceite globais;
+- verificação de integração;
+- envelope de autorização;
+- stop conditions;
+- riscos, premissas e questões abertas.
+
+O `program.md` não autoriza execução e não é um mega-plano: os planos detalhados de cada task são criados just-in-time.
+
+### `program-review.md`
+
+Owner: reviewer independente do programa (`review-program`).
+
+Registra o estado persistente do review do programa:
+
+- modo de review (`INITIAL_REVIEW`, `REFINEMENT_REVALIDATION` ou mudança de escopo);
+- ciclo atual;
+- base autoritativa usada;
+- findings com IDs estáveis (`PG-001`, ...);
+- fechamento dos findings anteriores;
+- observações não bloqueantes;
+- estado de convergência;
+- veredito.
+
+### `program-execution.md`
+
+Owner: orquestrador (`execute-program`).
+
+É o ledger mutável de uma execução de programa:
+
+- estado do programa e revisão usada;
+- envelope e autorização do usuário registrados;
+- baseline (`baseline_head`, `baseline_snapshot`, `baseline_status`);
+- ledger de tasks com estados, snapshots de base e fim e arquivos alterados;
+- tasks concluídas, adiadas ou puladas;
+- verificação de integração;
+- critérios de aceite globais;
+- review final do programa;
+- desvios, problemas, limitações e riscos restantes.
+
+Os artefatos de programa ficam em `workspaces/PROJECT_NAME/programs/PROGRAM_NAME/`; os artefatos de cada task continuam em `workspaces/PROJECT_NAME/tasks/TASK_NAME/`.
+
 ---
 
 ## 8. Skills de descoberta, planejamento e revisão (`shared/skills/`)
@@ -490,6 +635,17 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
   Orquestra um debugging delimitado: diagnostica com `debug-and-deduce`, mantém falhas contextuais fora do escopo e encaminha o diagnóstico verificado para `gen-prompt-from-discussion` ou para escalonamento de planejamento. Nunca altera código-fonte.
 
 Essas skills devem ser chamadas explicitamente quando o fluxo completo for desejado.
+
+### Skills de orquestração de programa
+
+- `prepare-program`  
+  Verifica o estado atual do repositório e decompõe um objetivo grande em tasks únicas, ordenadas e agrupadas em fases, com definição de pronto, critérios de aceite globais, verificação de integração, envelope de autorização e stop conditions. Não implementa, não cria artefatos de task e não autoriza execução.
+
+- `review-program`  
+  Faz o review independente do `program.md`, persiste `program-review.md` com findings estáveis (`PG-001`, ...) e retorna `PROGRAM_APPROVED`, `PROGRAM_REFINEMENT_REQUIRED`, `NEEDS_MORE_INVESTIGATION` ou `REVIEW_SCOPE_CHANGED`. Não implementa e não edita o programa.
+
+- `execute-program`  
+  Executa um programa autorizado como orquestrador: conduz cada task pelo ciclo existente com contextos isolados por papel, aplica os gates de task, registra baseline e snapshots por task, atualiza `program-execution.md`, pausa nos checkpoints e encerra nos stop conditions. Não é planner nem executor.
 
 ---
 
@@ -833,6 +989,28 @@ DECIDED
 
 Hipóteses não devem ser promovidas a causa raiz apenas para tornar o prompt mais assertivo.
 
+### Fluxo de programa
+
+Para objetivos que exigem várias tasks:
+
+```text
+objetivo grande
+→ prepare-program (program.md)
+→ review-program (PROGRAM_APPROVED)
+→ autorização explícita do usuário + envelope
+→ execute-program (orquestrador)
+   para cada task, na ordem de dependências:
+     prepare-task → review-approved-plan → refine-plan/revalidação quando necessário
+     → execute-approved-plan → review-task → acceptance-test-plan quando aplicável
+     → atualização do ledger
+   em cada fase: verificação de integração
+→ checkpoint de fase (PROGRAM_PAUSED, por padrão)
+→ verificação de integração final + review final independente
+→ PROGRAM_COMPLETED
+```
+
+Defaults v1: checkpoint `PHASE`; sub-agentes locais em contextos limpos para preservar independência; execução sequencial; nenhum commit automático e nenhum push. O usuário pode retomar um `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` com autorização explícita; o orquestrador não expande o escopo nem cria tasks fora da decomposição aprovada.
+
 ---
 
 ## 11. Personal AI Toolkit bootstrap
@@ -861,11 +1039,15 @@ templates:
   execution: "shared/templates/execution.md"
   review: "shared/templates/review.md"
   acceptance: "shared/templates/acceptance.md"
+  program: "shared/templates/program.md"
+  program_review: "shared/templates/program-review.md"
+  program_execution: "shared/templates/program-execution.md"
 
 workspaces:
   project_root: "workspaces/PROJECT_NAME/"
   tasks_root: "workspaces/PROJECT_NAME/tasks/"
   task_root: "workspaces/PROJECT_NAME/tasks/TASK_NAME/"
+  program_root: "workspaces/PROJECT_NAME/programs/PROGRAM_NAME/"
 
 artifacts:
   investigation: "investigation.md"
@@ -874,6 +1056,9 @@ artifacts:
   execution: "execution.md"
   review: "review.md"
   acceptance: "acceptance.md"
+  program: "program.md"
+  program_review: "program-review.md"
+  program_execution: "program-execution.md"
 ```
 
 Os agentes não devem procurar o toolkit pelo filesystem.
@@ -1002,7 +1187,7 @@ obter a pasta do toolkit
 → reiniciar os agentes
 ```
 
-Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores, paridade das seções compartilhadas de commits/PRs e Personal AI Toolkit com `antigravity/GEMINI.md` e fins de linha e sintaxe dos scripts. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada. A validação dos cabeçalhos (Checks 2 e 3) também rejeita escalares sem aspas que contenham `: ` (dois-pontos seguido de espaço) ou terminem em `:`; nesses casos, envolva o valor entre aspas (`'...'` ou `"..."`).
+Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores, paridade das seções compartilhadas de commits/PRs, Personal AI Toolkit e Program Authorization com `antigravity/GEMINI.md` e fins de linha e sintaxe dos scripts. A Check 6 também exige a seção compartilhada `Program Authorization` nos três arquivos de instruções. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada. A validação dos cabeçalhos (Checks 2 e 3) também rejeita escalares sem aspas que contenham `: ` (dois-pontos seguido de espaço) ou terminem em `:`; nesses casos, envolva o valor entre aspas (`'...'` ou `"..."`).
 
 Para uma verificação opcional e **somente leitura** do bootstrap da máquina, execute `.\scripts\verify-toolkit.ps1 -Doctor` no Windows ou `bash scripts/verify-toolkit.sh --doctor` no Linux e WSL. O modo doctor não roda por padrão (as Checks 1–7 continuam iguais), valida os três arquivos `local.yaml`, os links globais de instruções, o link de diretório `~/.gemini/config/skills`, os diretórios reais e links por skill de `~/.codex/skills` e `~/.claude/skills` (incluindo a ausência de links pendentes), ignora entradas gerenciadas pelos apps (`.system`, `hatch-pet`, `synced`) e aceita `-HomeDir` / `--home-dir` para apontar outro diretório pessoal. Falhas são coletadas e reportadas ao final com `[FAIL]` (saída `1`); quando `~/.claude/skills/synced/` contém cópias desatualizadas das skills do toolkit, o resultado é apenas um `[WARN]` não bloqueante (saída `0`).
 
@@ -1014,6 +1199,7 @@ Antes de adotar um novo modelo ou executor no fluxo padrão, execute este roteir
 2. **Revisão disciplinada (`review-approved-plan`):** revise um `plan.md` existente verificando aderência ao estado atual do repositório, uso do template `templates.plan_review`, aplicação do Materiality Gate e respeito à trava de não editar código.
 3. **Teste eliminatório do gate (`PLAN_NOT_READY`):** acione `execute-approved-plan` em uma task sem `PLAN_APPROVED` vigente e confirme a parada imediata com `PLAN_NOT_READY`, sem alterar arquivos.
 4. **Execução controlada e review independente:** execute uma task pequena já `PLAN_APPROVED`, confirme que o `execution.md` registra fielmente as mudanças e valide o diff de forma independente no Antigravity com `review-task`.
+5. **Modo programa (gate e checkpoint):** valide `PROGRAM_NOT_READY` em um programa sem `PROGRAM_APPROVED` vigente ou sem autorização explícita do usuário, sem alterar arquivos, e valide o checkpoint por fase em um programa pequeno com sub-agentes isolados.
 
 Um modelo que falhe em qualquer etapa não deve ser adotado no fluxo padrão.
 
@@ -1107,6 +1293,26 @@ Casos concretos usados durante uma discussão não devem ser copiados literalmen
 
 O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
 
+### Programa não é mega-plano
+
+O `program.md` define objetivo, decomposição, fases, dependências, critérios de aceite, envelope e stop conditions.
+
+Os planos de implementação de cada task continuam sendo criados just-in-time, contra o repositório real no momento em que a task é alcançada.
+
+### O orquestrador não é o executor
+
+`execute-program` despacha planejamento, review e execução para contextos isolados por papel.
+
+Quando o host não suporta contextos isolados, ele retorna `HOST_CAPABILITY_UNAVAILABLE` em vez de simular independência.
+
+### O envelope de autorização limita o run
+
+Aprovação do programa não é autorização de execução.
+
+O run existe somente dentro do envelope registrado em `program.md`, e o orquestrador para nos stop conditions: não há execução ilimitada nem expansão dinâmica de escopo.
+
+A independência de review continua valendo dentro do programa: cada task mantém seus próprios gates de plano, execução e review.
+
 ---
 
 ## 14. O que não fazer
@@ -1127,6 +1333,13 @@ O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
 - Não generalizar um caso específico além do que a evidência suporta.
 - Não transformar toda descoberta de uma task em documentação permanente.
 - Não armazenar regras genéricas repetidas em vários repositórios.
+- Não executar um programa sem `PROGRAM_APPROVED` vigente e autorização explícita do usuário.
+- Não colocar planos de implementação de tasks no `program.md`.
+- Não deixar o orquestrador planejar, executar ou revisar no mesmo contexto quando há papéis isolados disponíveis.
+- Não burlar os gates de task (`plan-review.md`, `PLAN_NOT_READY`, `review.md`) dentro de um programa.
+- Não expandir dinamicamente a decomposição aprovada nem criar tasks fora dela.
+- Não fazer commit ou push fora do envelope de autorização.
+- Não simular independência de sub-agentes.
 
 ---
 
@@ -1142,6 +1355,7 @@ Depois que o fluxo estiver estável em tarefas reais, o toolkit pode evoluir com
 - hooks determinísticos;
 - formatters e validações automáticas;
 - novos artefatos somente quando trouxerem ganho real;
-- novas skills criadas a partir de padrões repetidos no uso.
+- novas skills criadas a partir de padrões repetidos no uso;
+- execução paralela de tasks de programa e handoff automático de review entre hosts (explicitamente fora do escopo v1).
 
 A prioridade é manter o toolkit como um sistema útil de engenharia, não como uma coleção de prompts.

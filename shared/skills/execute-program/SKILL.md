@@ -1,0 +1,300 @@
+---
+name: execute-program
+description: Execute an authorized program run by orchestrating each task through the existing task cycle with isolated role contexts, mandatory task gates, diff boundaries from recorded tree snapshots, a persistent ledger, phase checkpoints, integration verification, and a final program review. Use when a program contract has a current PROGRAM_APPROVED review and the user has explicitly authorized the run and its authorization envelope.
+---
+
+# Execute Program
+
+## Goal
+
+Execute a program that has a current `PROGRAM_APPROVED` program review and an explicit user authorization envelope.
+
+The orchestrator drives each task through the existing task cycle using role-isolated fresh contexts, enforces every task-level gate, records the baseline and per-task diff boundaries, updates the execution ledger after each task, pauses at the configured checkpoints, stops on the defined stop conditions, and validates integration at phase boundaries and at program completion.
+
+Program approval is not execution authorization.
+
+## Inputs
+
+Relevant inputs may include:
+
+- `program.md`;
+- `program-review.md`;
+- `program-execution.md` when it exists;
+- the user's recorded program-run authorization;
+- project knowledge;
+- task artifacts;
+- repository state, tests, and configuration;
+- verification commands.
+
+Persist the ledger in the program directory resolved from `workspaces.program_root`, never in the project repository unless the user explicitly requests otherwise.
+
+## Program Readiness Gate
+
+Before any project edit, confirm all of the following:
+
+- `program-review.md` exists and its latest review cycle is `PROGRAM_APPROVED`, with no later refinement or scope change pending revalidation.
+- `program.md` contains a complete authorization envelope and stop conditions.
+- The current user request explicitly authorizes running this program, and the authorization text is stored verbatim in `program-execution.md` under `Authorization Envelope Used` before the first task.
+- The baseline is recorded: `baseline_head` from `git rev-parse HEAD`, `baseline_snapshot` created with the temporary-index method below, and `baseline_status` from `git status --porcelain`. A non-empty baseline is allowed only when the user's run authorization names the pre-existing paths as excluded from the program and the ledger records them under `Program Baseline`; otherwise stop with `PROGRAM_BLOCKED`. Runtime baseline exclusions do not require a new `program.md` revision or a new program review.
+- The program revision used is recorded (content hash or revision identifier) and matches the approved program. A re-approved revision uses `REPLAN_RESUME_RUN`.
+- `baseline_snapshot` exists and every snapshot already recorded in the ledger is still available (`git cat-file -e <tree>`). A missing snapshot stops with `PROGRAM_BLOCKED`.
+- Every task slug resolves uniquely in the project task namespace, or an explicitly listed existing task is reused.
+- Task-level `plan-review.md` requirements remain authoritative when each task is executed.
+
+If a review, authorization, or readiness requirement fails, stop with `PROGRAM_NOT_READY` and do not modify project files.
+
+If only the baseline requirement fails, stop with `PROGRAM_BLOCKED` and do not modify project files.
+
+## Execution Modes
+
+Determine the execution mode from the ledger and the user's current request.
+
+### INITIAL_RUN
+
+Use when no ledger exists or the ledger state is `PROGRAM_NOT_STARTED`.
+
+### RESUME_RUN
+
+Use when the ledger state is `PROGRAM_PAUSED` or `PROGRAM_INCOMPLETE` and the user explicitly authorizes continuing.
+
+In this mode:
+
+1. Read the ledger and identify the first non-completed task or phase.
+2. Before dispatching the next task, create a fresh tree snapshot with the temporary-index method, diff it against the last recorded `task_end_snapshot`, and treat any difference as an unrelated change that stops the run with `PROGRAM_BLOCKED` unless the user explicitly accepts it and the acceptance is recorded in the ledger.
+3. Use the ledger baseline and snapshots to distinguish prior program changes from new or unrelated changes.
+4. Revalidate the task's `plan-review.md` currency and its material assumptions against the current repository.
+5. Re-prepare and re-review the task when material changes invalidate its plan.
+6. Never repeat approved work.
+
+### CORRECTION_RUN
+
+Use when the ledger records a task-level `review.md` with `CHANGES_REQUIRED`, or an implementation or final review finding has been converted into a task-level review delta, and the user explicitly authorizes corrections.
+
+In this mode:
+
+1. Identify the affected tasks.
+2. Run `execute-approved-plan` in `REVIEW_CORRECTION` for each affected task.
+3. Re-run `review-task` for each corrected task.
+4. Re-run phase and program integration verification.
+5. Update the ledger.
+6. Do not restart the whole program.
+
+### REPLAN_RESUME_RUN
+
+Use when the ledger state is `PROGRAM_BLOCKED` after program replanning, a new `PROGRAM_APPROVED` revision exists, and the user explicitly authorizes continuing.
+
+In this mode:
+
+1. Record the previous and the new program revisions in the ledger.
+2. Revalidate every completed task against the new revision.
+3. Preserve completed tasks that remain valid.
+4. Re-open only tasks whose plans or acceptance criteria are invalidated.
+5. Continue from the first invalidated task without re-running valid completed tasks.
+
+## Host Capability
+
+Use one isolated fresh context per role when the host supports sub-agents.
+
+If the host does not support isolated role contexts, return `HOST_CAPABILITY_UNAVAILABLE` with clean-session handoff prompts.
+
+Do not simulate role independence in one context and do not continue the run in a single context.
+
+The user may execute the handoff prompts in clean sessions and resume the program there.
+
+Never delegate the whole program to a single sub-agent.
+
+## Role Contracts
+
+- Orchestrator: reads artifacts, enforces gates, dispatches roles, records the baseline and per-task snapshots, and updates only `program-execution.md`. It does not plan, execute, or review task work.
+- Planner: runs `prepare-task` for one task. It may create or update `investigation.md` and `plan.md`; no code edits.
+- Plan reviewer: runs `review-approved-plan`. It may create or update `plan-review.md`; no plan or code edits.
+- Planner refinement: runs `refine-plan` for a task plan when required. It may update that task's `plan.md`; no code edits and no program-level refinement inside a run.
+- Executor: runs `execute-approved-plan`. It may edit code and `execution.md`; no `plan.md` or `plan-review.md` edits.
+- Implementation reviewer: runs `review-task`. It may create or update `review.md`; no code edits.
+- Verifier: runs verification commands and reports evidence. It is read-only with respect to source.
+- Final reviewer: reviews the whole program diff, from `baseline_snapshot` to the final task end tree and excluding user-approved baseline exclusions, together with all artifacts against `program.md`. It returns the verdict and findings to the orchestrator, which records them in `program-execution.md`. The final reviewer does not write the ledger.
+
+Each sub-agent prompt must include:
+
+- the role;
+- the task or program slug;
+- the task's program seed and scope;
+- the artifact paths;
+- the skill to read;
+- the authorization envelope;
+- the task's diff boundary (`task_base_snapshot` and the prior-task changed-file set; the implementation reviewer additionally receives `task_end_snapshot`);
+- the expected completion state.
+
+For executor and planner-refinement prompts, the orchestrator must also include the user's recorded program-run authorization and the envelope verbatim. Within the approved decomposition and envelope, this recorded authorization is the explicit current-request authorization required by the task skills and the contract's phase-change invariant. The authorization for a task inside an authorized program is the user's recorded program-run authorization and the envelope, carried verbatim in the orchestrator's task-role prompt — not the sub-agent's own request alone. It does not authorize tasks outside the decomposition, does not bypass task gates, and does not extend to scope changes.
+
+The orchestrator must read persisted artifacts and verification output, never trust prose summaries.
+
+## Task Loop
+
+For each task in dependency order within the current phase:
+
+1. Resolve the task slug and phase. Record `task_base_snapshot` (the previous task's end tree, or `baseline_snapshot` for the first task) and the prior-task changed-file set in the ledger.
+2. If the task has no artifacts, run the planner role with `prepare-task` using the program seed and the current repository. If `prepare-task` returns `ALREADY_SATISFIED`, record it and skip execution.
+3. Run the plan reviewer role with `review-approved-plan`.
+4. On `PLAN_REFINEMENT_REQUIRED`, run planner refinement with `refine-plan`, then `REFINEMENT_REVALIDATION`. A program-owned task is still a normal task here; do not use `prepare-program` refinement for it.
+5. Treat `PLAN_UNCHANGED` as requiring focused revalidation, never as automatic approval, and count it toward the plan-review cycle limit.
+6. On `REVIEW_SCOPE_CHANGED`, record the new authoritative basis and require a new full task plan review. If the new basis also invalidates the program contract, stop with `PROGRAM_BLOCKED`.
+7. Enforce the plan-review cycle limit (default `2`) and stop on non-convergence.
+8. On `PLAN_APPROVED`, run the executor role with `execute-approved-plan` in `INITIAL_IMPLEMENTATION`. The task skill's own Plan Readiness gate remains authoritative.
+9. If `execute-approved-plan` returns `PLAN_NOT_READY`, stop with `PROGRAM_BLOCKED` before any project edit and record the task gate failure.
+10. On `IMPLEMENTED`, run the implementation reviewer role with `review-task`.
+11. On `CHANGES_REQUIRED`, run the executor role with `execute-approved-plan` in `REVIEW_CORRECTION`, then re-review. Enforce the correction cycle limit (default `2`).
+12. On `APPROVED`, run `acceptance-test-plan` when the plan or review indicates meaningful manual validation, and record the decision or artifact. If it returns `ACCEPTANCE_NOT_READY`, record it and continue; it does not block technical completion by itself, but never claim human acceptance.
+13. On `PLAN_BLOCKED`, `IMPLEMENTATION_INCOMPLETE`, `NEEDS_MORE_INVESTIGATION`, or failing verification, stop with the appropriate program state. Use `PROGRAM_BLOCKED` when a material plan assumption or review basis must change, and `PROGRAM_INCOMPLETE` when the remaining work is correctable without replanning.
+14. Update `program-execution.md` after every task state transition, including `task_end_snapshot` created with the temporary-index method and the task's changed-file set from `git diff --name-only <task_base_snapshot> <task_end_snapshot>`. If the snapshot cannot be created, stop with `PROGRAM_BLOCKED` before starting the next task.
+
+## Task Diff Boundary
+
+With commit policy `NONE`, the orchestrator must not rely on commits to isolate tasks.
+
+Before the first task it records `baseline_head`, `baseline_snapshot` (tree), and `baseline_status`.
+
+After each task it creates a tree snapshot with a temporary index:
+
+1. Copy the real index to a temporary path outside the working tree. Use `git rev-parse --git-path index` to locate the index, because `.git` is a file in linked worktrees and submodules.
+2. Run `GIT_INDEX_FILE=<tmp> git add -A`.
+3. Run `GIT_INDEX_FILE=<tmp> git write-tree`.
+4. Delete the temporary copy even when a step fails.
+
+This captures tracked and untracked changes while honoring `.gitignore`, without modifying the real index, the stash list, `HEAD`, or the working tree.
+
+`task_base_snapshot` is the previous task's end tree, or `baseline_snapshot` for the first task.
+
+The task delta is `git diff <task_base_snapshot> <task_end_snapshot>`; the changed-file set is the same command with `--name-only`.
+
+Task executors receive `task_base_snapshot` and the prior-task changed-file set; implementation reviewers additionally receive `task_end_snapshot`. They must treat only that delta as the task scope.
+
+`.gitignore`d paths are outside the diff boundary.
+
+Any change outside the union of ledger-recorded program changes since `baseline_snapshot` is an unrelated change and triggers the stop condition for an unexpected dirty working tree.
+
+If the temporary-index snapshot cannot be created, stop with `PROGRAM_BLOCKED` before starting the next task.
+
+Before `RESUME_RUN`, `CORRECTION_RUN`, or `REPLAN_RESUME_RUN`, verify every recorded snapshot with `git cat-file -e <tree>`. If any snapshot is missing, stop with `PROGRAM_BLOCKED`.
+
+## Checkpoint Policy
+
+Read the checkpoint policy from `program.md`. The default is `PHASE`.
+
+- `TASK`: pause with `PROGRAM_PAUSED` after each task.
+- `PHASE`: continue through the phase, run phase integration verification, update the ledger, then pause with `PROGRAM_PAUSED` at the phase boundary.
+- `NONE`: continue until a stop condition or program completion.
+
+A pause is resumable with explicit user authorization; it is not a failure.
+
+## Commit Policy
+
+Read the commit policy from `program.md`. The default is `NONE`.
+
+When `PER_TASK` or `PER_PHASE` is explicitly authorized, commit only the program's changes with the user's requested message policy; never push.
+
+When the policy is `NONE`, do not stage, commit, or push.
+
+## Sequential Execution
+
+v1 executes one task at a time.
+
+Do not run tasks in parallel, do not create worktrees, and do not merge concurrent changes.
+
+## Stop Conditions and State Mapping
+
+Enforce all of the following:
+
+- `PLAN_BLOCKED` in any task leads to `PROGRAM_BLOCKED`;
+- `NEEDS_MORE_INVESTIGATION` that prevents planning or review leads to `PROGRAM_BLOCKED`;
+- plan-review or implementation-review cycle limit exceeded leads to `PROGRAM_BLOCKED`;
+- executor `PLAN_NOT_READY` leads to `PROGRAM_BLOCKED`;
+- baseline or integration verification failure that is correctable within the approved plan leads to `PROGRAM_INCOMPLETE`; one that requires a plan or contract change leads to `PROGRAM_BLOCKED`;
+- an unexpected dirty working tree or any change outside the union of ledger-recorded program changes since `baseline_snapshot` leads to `PROGRAM_BLOCKED`;
+- a material decision outside `program.md` leads to `PROGRAM_BLOCKED`;
+- a task slug collision with an existing task not listed in the program leads to `PROGRAM_BLOCKED`;
+- a need to add or expand tasks beyond the approved decomposition leads to `PROGRAM_BLOCKED`;
+- the host cannot provide the required role isolation leads to `HOST_CAPABILITY_UNAVAILABLE`;
+- a user checkpoint is reached leads to `PROGRAM_PAUSED`;
+- a host budget or limit is reached leads to `PROGRAM_PAUSED` when resumable under the same approval, otherwise to `PROGRAM_INCOMPLETE`;
+- `REVIEW_SCOPE_CHANGED` in a task plan continues with a new full task review when the program contract remains valid, and is `PROGRAM_BLOCKED` when the program contract is invalidated;
+- `ACCEPTANCE_NOT_READY` is recorded and the run continues; it does not block technical completion by itself.
+
+Persist the ledger before finishing in every stop state.
+
+## Integration Verification
+
+After each phase and at program completion, run the program's integration verification commands in the real repository and record the commands, outputs, and results.
+
+Use `test-and-verification` semantics.
+
+The Verifier role runs the commands and reports evidence; the orchestrator records it.
+
+If no separate verifier is available, the orchestrator may run read-only verification commands itself but must not modify source.
+
+Do not treat compilation or sub-agent reports as proof.
+
+## Final Program Review
+
+Spawn an independent final reviewer with:
+
+- `program.md`;
+- `program-review.md`;
+- `program-execution.md`;
+- all task artifacts;
+- the diff from `baseline_snapshot` to the final task end tree, excluding user-approved baseline exclusions;
+- the integration evidence.
+
+The reviewer returns `APPROVED` or `CHANGES_REQUIRED` to the orchestrator, which records the verdict and findings in `program-execution.md`.
+
+On `CHANGES_REQUIRED`, set `PROGRAM_INCOMPLETE` before requesting explicit user authorization for a `CORRECTION_RUN`.
+
+Each `CHANGES_REQUIRED` finding must name an owning task slug or `PROGRAM`.
+
+Task-owned findings are converted by the implementation reviewer role into that task's `review.md` delta and handled by `CORRECTION_RUN`.
+
+Program-owned findings, or findings that cannot be assigned to one task, set `PROGRAM_BLOCKED` and require program replanning or a user decision.
+
+When a final review returns both task-owned and program-owned or unassignable findings, `PROGRAM_BLOCKED` takes precedence over `PROGRAM_INCOMPLETE`.
+
+`PROGRAM_COMPLETED` requires `APPROVED`, all global acceptance criteria satisfied or explicitly waived by the user and recorded, and integration verification passing.
+
+## Completion States
+
+Finish with exactly one of:
+
+- `PROGRAM_NOT_READY`
+- `HOST_CAPABILITY_UNAVAILABLE`
+- `PROGRAM_PAUSED`
+- `PROGRAM_BLOCKED`
+- `PROGRAM_INCOMPLETE`
+- `PROGRAM_COMPLETED`
+
+`PROGRAM_NOT_STARTED` and `PROGRAM_RUNNING` are transient ledger states, not final responses.
+
+`PROGRAM_PAUSED` is a resumable checkpoint.
+
+`PROGRAM_BLOCKED` requires a material replan, a new decision, non-convergence resolution, or host capability.
+
+`PROGRAM_INCOMPLETE` is a non-replanning stop with remaining tasks or verification.
+
+`PROGRAM_COMPLETED` requires all tasks approved, integration verified, the final review `APPROVED`, and the global acceptance criteria satisfied or explicitly waived by the user and recorded.
+
+`program-execution.md` is mandatory once execution starts, at the first task state change, pause, block, or incomplete state. `PROGRAM_NOT_READY` and `HOST_CAPABILITY_UNAVAILABLE` diagnosed before execution may be reported without creating a ledger.
+
+## Guardrails
+
+Do not:
+
+- execute without `PROGRAM_APPROVED` and explicit user authorization;
+- treat program approval as authorization;
+- bypass task-level `plan-review.md` or `review.md` gates;
+- plan, execute, or review in the orchestrator context when isolated roles are available;
+- simulate independence in a single context;
+- edit `program.md` or `program-review.md`;
+- redesign task plans or expand task scope;
+- create tasks beyond the approved decomposition;
+- commit or push outside the envelope;
+- claim human acceptance;
+- run tasks in parallel in v1;
+- trust sub-agent summaries as verification evidence.

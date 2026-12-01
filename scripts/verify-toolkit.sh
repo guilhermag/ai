@@ -163,7 +163,7 @@ read_shared_section() {
       }
     '
 }
-for heading in 'Git Commits and Pull Requests' 'Personal AI Toolkit'; do
+for heading in 'Git Commits and Pull Requests' 'Personal AI Toolkit' 'Program Authorization'; do
   codex_section="$(read_shared_section codex/instructions/AGENTS.md '\.codex/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from AGENTS.md"
   claude_section="$(read_shared_section claude/instructions/CLAUDE.md '\.claude/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from CLAUDE.md"
   gemini_section="$(read_shared_section antigravity/GEMINI.md '\.gemini/config/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from GEMINI.md"
