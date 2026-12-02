@@ -1,0 +1,5 @@
+{
+  "state": "PLAN_REVIEW_INCOMPLETE",
+  "next_skill": "review-approved-plan",
+  "authorization_required": false
+}

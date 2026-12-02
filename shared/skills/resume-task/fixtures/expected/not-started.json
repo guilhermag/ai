@@ -1,0 +1,5 @@
+{
+  "state": "NOT_STARTED",
+  "next_skill": "prepare-task",
+  "authorization_required": false
+}

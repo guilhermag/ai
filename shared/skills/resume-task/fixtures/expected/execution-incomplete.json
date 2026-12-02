@@ -1,0 +1,6 @@
+{
+  "state": "IMPLEMENTATION_INCOMPLETE",
+  "next_skill": "execute-approved-plan",
+  "authorization_required": true,
+  "execution_mode": "REVIEW_CORRECTION"
+}

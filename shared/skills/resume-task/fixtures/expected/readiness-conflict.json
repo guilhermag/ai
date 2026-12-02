@@ -1,0 +1,6 @@
+{
+  "state": "REVIEW_READINESS_CONFLICT",
+  "next_skill": "review-task",
+  "authorization_required": false,
+  "exit_code": 3
+}

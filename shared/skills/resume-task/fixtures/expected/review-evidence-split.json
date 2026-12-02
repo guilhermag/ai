@@ -1,0 +1,11 @@
+{
+  "state": "READY_FOR_ACCEPTANCE",
+  "next_skill": "acceptance-test-plan",
+  "authorization_required": false,
+  "verdict_evidence_contains": [
+    "review.md:9"
+  ],
+  "manual_evidence_contains": [
+    "review.md:5"
+  ]
+}

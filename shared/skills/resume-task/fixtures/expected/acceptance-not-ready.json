@@ -1,0 +1,5 @@
+{
+  "state": "ACCEPTANCE_NOT_READY",
+  "next_skill": "review-task",
+  "authorization_required": false
+}

@@ -1,0 +1,6 @@
+{
+  "state": "TASK_STATE_AMBIGUOUS",
+  "next_skill": "review-task",
+  "authorization_required": false,
+  "exit_code": 3
+}

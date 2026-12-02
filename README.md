@@ -631,6 +631,8 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
 - `investigate-task`  
 - `prepare-task`  
 - `review-task`  
+- `resume-task`  
+  Resolve o estado atual de uma task a partir dos artefatos e indica a próxima skill, com evidência, necessidade de autorização e mensagem pronta. Não implementa, não revisa e não altera código-fonte.
 - `debug-task`  
   Orquestra um debugging delimitado: diagnostica com `debug-and-deduce`, mantém falhas contextuais fora do escopo e encaminha o diagnóstico verificado para `gen-prompt-from-discussion` ou para escalonamento de planejamento. Nunca altera código-fonte.
 

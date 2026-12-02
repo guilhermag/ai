@@ -1,0 +1,5 @@
+{
+  "state": "READY_FOR_PLAN_REVIEW",
+  "next_skill": "review-approved-plan",
+  "authorization_required": false
+}

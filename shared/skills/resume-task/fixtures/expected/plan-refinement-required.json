@@ -1,0 +1,5 @@
+{
+  "state": "PLAN_REFINEMENT_REQUIRED",
+  "next_skill": "refine-plan",
+  "authorization_required": false
+}

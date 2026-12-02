@@ -1,0 +1,8 @@
+{
+  "state": "LEGACY_TASK",
+  "next_skill": "review-task",
+  "authorization_required": false,
+  "warning_contains": [
+    "legacy_task_missing_plan_or_plan_review"
+  ]
+}

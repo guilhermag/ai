@@ -1,0 +1,8 @@
+{
+  "state": "READY_FOR_ACCEPTANCE",
+  "next_skill": "acceptance-test-plan",
+  "authorization_required": false,
+  "warning_contains": [
+    "legacy_task_missing_plan_or_plan_review"
+  ]
+}

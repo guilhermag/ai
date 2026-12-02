@@ -1,0 +1,8 @@
+{
+  "state": "PROGRAM_DELEGATED",
+  "next_skill": "execute-program",
+  "authorization_required": true,
+  "warning_contains": [
+    "program_state_not_resolved"
+  ]
+}
