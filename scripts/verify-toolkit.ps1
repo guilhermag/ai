@@ -93,6 +93,7 @@ function Resolve-Template([string]$Path) {
 
 try {
     $root = (Get-Item -LiteralPath $ToolkitRoot).FullName
+    $externalSkills = @('orca-cli', 'orchestration')
     $essential = @('config/defaults.yaml', 'shared/contracts/antigravity-codex-handoff.md',
         'antigravity/GEMINI.md', 'codex/instructions/AGENTS.md', 'claude/instructions/CLAUDE.md',
         'README.md', '.gitattributes')
@@ -120,7 +121,7 @@ try {
 
     $check = 3
     $skills = @(foreach ($directory in @('shared/skills')) {
-        $folders = @(Get-ChildItem -LiteralPath (Join-Path $root $directory) -Directory -Force)
+        $folders = @(Get-ChildItem -LiteralPath (Join-Path $root $directory) -Directory -Force | Where-Object { (-not $_.LinkType) -and (-not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)) -and ($externalSkills -notcontains $_.Name) })
         if (!$folders.Count) { throw "No skills found in $directory" }
         foreach ($folder in $folders) {
             $path = Join-Path $folder.FullName 'SKILL.md'
@@ -245,7 +246,7 @@ try {
         $homeRoot = (Get-Item -LiteralPath $HomeDir -Force).FullName
         $expectedRootNorm = Normalize-WinPath $root
         $sharedSkillsRoot = Join-Path $root 'shared\skills'
-        $managedSkills = @(Get-ChildItem -LiteralPath $sharedSkillsRoot -Directory -Force | ForEach-Object { $_.Name })
+        $managedSkills = @(Get-ChildItem -LiteralPath $sharedSkillsRoot -Directory -Force | Where-Object { (-not $_.LinkType) -and (-not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)) -and ($externalSkills -notcontains $_.Name) } | ForEach-Object { $_.Name })
 
         # 8A - bootstrap local.yaml files
         foreach ($relative in @('.gemini\config\ai-toolkit\local.yaml', '.codex\ai-toolkit\local.yaml', '.claude\ai-toolkit\local.yaml')) {

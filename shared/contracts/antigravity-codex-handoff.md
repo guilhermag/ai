@@ -6,6 +6,8 @@ All skills live in `shared/skills/` and are installed for every agent. When runn
 
 `README.md` is the narrative. This file is authoritative for artifact ownership and state names. Skills use the state names below verbatim.
 
+Optional Orca host capabilities are specified in `shared/contracts/orca-host-adapter.md`. That contract covers env-var-only session detection, delegation to Orca's version-matched `orca-cli` and `orchestration` skills, non-binding role-to-agent conventions, best-effort worktree signaling, and the non-Orca fallback. It never changes the artifact ownership, state names, transitions, or authorization gates defined here.
+
 ## Artifacts and ownership
 
 Artifacts live in the task directory resolved from `config/defaults.yaml` (`workspaces.task_root`), not in the project repository unless the user asks.

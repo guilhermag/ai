@@ -103,6 +103,18 @@ while IFS= read -r path; do
 done <<< "$paths"
 ok 'Template files'
 
+is_managed_skill() {
+  local skill="${1%/}"
+  local name
+  name="$(basename -- "$skill")"
+
+  # Skip external links (e.g., Orca-injected skills via ~/.gemini/config/skills) and known Orca skills.
+  [[ -d "$skill" && ! -L "$skill" ]] || return 1
+  case "$name" in
+    orca-cli|orchestration) return 1 ;;
+  esac
+}
+
 check=3
 shopt -s nullglob dotglob
 skills=()
@@ -111,6 +123,7 @@ for directory in shared/skills; do
   for skill in "$directory"/*/; do
     [[ -d "$skill" ]] || continue
     skill="${skill%/}"
+    is_managed_skill "$skill" || continue
     file="$skill/SKILL.md"
     [[ -f "$file" ]] || fail "Missing file: $file"
     read_mapping skill "${skill##*/}" "$file" || fail "Invalid frontmatter: $file"
@@ -218,6 +231,7 @@ if ((doctor)); then
   managed_skills=()
   for skill_dir in "$root/shared/skills"/*/; do
     [[ -d "$skill_dir" ]] || continue
+    is_managed_skill "$skill_dir" || continue
     managed_skills+=("$(basename -- "${skill_dir%/}")")
   done
 

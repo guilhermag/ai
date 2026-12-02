@@ -8,7 +8,7 @@ O objetivo deste repositório é manter uma fonte única, portátil e versionáv
 
 ## 1. Modelo mental
 
-Todas as 24 skills vivem em um catálogo único (`shared/skills/`) e ficam disponíveis para **Antigravity**, **Codex** e **Claude Code**. A divisão de papéis abaixo define a convenção do fluxo padrão em dupla (quando você quer independência entre planejamento e execução), mas qualquer ferramenta pode acionar qualquer skill pontualmente ou rodar o ciclo completo no modo solo (usando sessões limpas separadas entre investigação/planejamento, revisão de plano, execução e revisão final para preservar independência).
+As 25 skills gerenciadas vivem em um catálogo único (`shared/skills/`) e ficam disponíveis para **Antigravity**, **Codex** e **Claude Code**. A divisão de papéis abaixo define a convenção do fluxo padrão em dupla (quando você quer independência entre planejamento e execução), mas qualquer ferramenta pode acionar qualquer skill pontualmente ou rodar o ciclo completo no modo solo (usando sessões limpas separadas entre investigação/planejamento, revisão de plano, execução e revisão final para preservar independência).
 
 Um **programa** é uma sequência de tasks sob um contrato estável (`program.md`): o objetivo grande é decomposto em tasks ordenadas e agrupadas em fases, revisado independentemente antes de qualquer execução e só então autorizado como uma execução de programa. A divisão padrão de papéis continua valendo; `execute-program` é um orquestrador, não um planner nem um executor — ele despacha planejamento, review e execução para contextos isolados e mantém o ledger `program-execution.md`.
 
@@ -364,7 +364,7 @@ Configuração estrutural versionável do toolkit.
 Templates canônicos de artefatos compartilhados pelos agentes.
 
 `shared/skills/`  
-Catálogo único de skills compartilhado por Antigravity, Codex e Claude Code (fonte única).
+Catálogo único de skills gerenciadas, compartilhado por Antigravity, Codex e Claude Code (fonte única). Skills externas injetadas por hosts, como `orca-cli` e `orchestration` do Orca, podem aparecer nessa pasta como links, mas ficam fora do catálogo gerenciado e não são instaladas nem validadas pelo toolkit.
 
 `antigravity/`  
 Regras globais (`GEMINI.md`) específicas do Antigravity.
@@ -376,7 +376,7 @@ Regras específicas do Codex.
 Regras (`CLAUDE.md`) específicas do Claude Code.
 
 `shared/contracts/`  
-Contratos de handoff entre os agentes.
+Contratos do toolkit. `shared/contracts/antigravity-codex-handoff.md` define ownership de artefatos, estados, transições e invariantes. `shared/contracts/orca-host-adapter.md` define a integração opcional com o host Orca, sem alterar o contrato de handoff nem os gates de autorização.
 
 `workspaces/`  
 Estado operacional pessoal das tarefas. Não substitui a documentação oficial dos projetos.
@@ -648,6 +648,21 @@ Essas skills devem ser chamadas explicitamente quando o fluxo completo for desej
 
 - `execute-program`  
   Executa um programa autorizado como orquestrador: conduz cada task pelo ciclo existente com contextos isolados por papel, aplica os gates de task, registra baseline e snapshots por task, atualiza `program-execution.md`, pausa nos checkpoints e encerra nos stop conditions. Não é planner nem executor.
+
+### Integração opcional com o host Orca
+
+O toolkit pode operar dentro de uma sessão do host Orca sem passar a depender dele. A integração é opcional e definida pelo contrato de adaptação ao host em `shared/contracts/orca-host-adapter.md`, referenciado por `shared/contracts/antigravity-codex-handoff.md`; ela não adiciona executável, dependência, chave de configuração, etapa de instalação nem verificação obrigatória. Orca nunca é exigido para instalar, verificar ou operar o toolkit.
+
+A detecção de uma sessão Orca usa exclusivamente variáveis de ambiente exportadas pelo host; o toolkit nunca testa a disponibilidade executando o programa do Orca nem procurando o executável. A resolução do executável segue as skills de descoberta `orca-cli` e `orchestration` fornecidas pelo próprio Orca, e a sintaxe exata de comandos e flags vem dos guias correspondentes à versão instalada. Essas duas skills são externas ao toolkit: ficam fora do catálogo gerenciado, da instalação e da validação.
+
+Quando uma sessão Orca é detectada, as skills abaixo têm hooks opcionais e best-effort, sempre subordinados ao pedido atual do usuário e aos gates de autorização existentes:
+
+- `resume-task` e `gen-prompt-from-discussion` podem despachar ou entregar (handoff) o prompt já gerado por meio do Orca, mas somente quando o pedido atual autorizar explicitamente essa ação; a saída prompt-only continua sendo o padrão.
+- `test-and-verification` pode usar descoberta de portas do workspace, terminais gerenciados e o navegador embutido como evidência complementar; testes, build, análise estática e controles discriminantes continuam necessários, e observação de runtime nunca substitui aceitação humana.
+- `daily-work-report` pode consultar a busca de sessões e a leitura de transcrições de agentes do Orca como fontes suplementares; as regras de atribuição ao repositório e o formato estrito do timesheet não mudam.
+- `execute-program` pode usar workers do Orca como backend opcional de isolamento de papéis entre agentes, somente em modo sequencial v1 no worktree atual (uma task e um papel por vez, sem execução paralela nem criação de worktrees), quando isso for escolhido explicitamente no pedido ou na autorização do run; snapshots, gates, stop conditions e o fallback `HOST_CAPABILITY_UNAVAILABLE` continuam valendo. O orquestrador também pode publicar, de forma best-effort, status, comentários, sinalizações de atenção e referências de worktree; nada disso substitui os artefatos canônicos nem o ledger.
+
+Fora de uma sessão Orca, ou se o executável, a skill de versão correspondente ou uma operação específica falhar, o comportamento sem Orca permanece idêntico e a falha é não fatal. Nenhum hook altera `Execution Authorization`, `Program Authorization`, gates de task ou a portabilidade do toolkit: o adaptador adiciona capacidade, nunca autoridade. As preferências de agente por papel descritas no contrato são convenções não vinculantes; não existem chaves de configuração para elas.
 
 ---
 
@@ -1138,7 +1153,7 @@ Os dois scripts:
 
 6. validam a configuração final.
 
-No Antigravity, `~/.gemini/config/skills` aponta diretamente para `shared/skills` porque o carregador de skills espera subpastas reais nessa pasta (links/junctions individuais por skill são ignorados na varredura). Codex e Claude Code têm as skills linkadas individualmente porque `~/.codex/skills` e `~/.claude/skills` também contêm conteúdo gerenciado pelos próprios apps (`.system`, plugins, `synced` etc.). Links pendentes (skill removida ou toolkit movido) são limpos automaticamente. Novas skills adicionadas ao toolkit passam a ser linkadas ao rodar o script novamente.
+No Antigravity, `~/.gemini/config/skills` aponta diretamente para `shared/skills` porque o carregador de skills espera subpastas reais nessa pasta (links/junctions individuais por skill são ignorados na varredura). Codex e Claude Code têm as skills linkadas individualmente porque `~/.codex/skills` e `~/.claude/skills` também contêm conteúdo gerenciado pelos próprios apps (`.system`, plugins, `synced` etc.). Links pendentes (skill removida ou toolkit movido) são limpos automaticamente. Novas skills gerenciadas adicionadas ao toolkit passam a ser linkadas ao rodar o script novamente. Na criação e na validação dos links por skill, os scripts de instalação consideram apenas as skills gerenciadas: entradas que são links externos (junctions/reparse points no Windows, symlinks no Linux) e as skills externas `orca-cli` e `orchestration`, injetadas pelo host Orca, são ignoradas. O link de diretório do Antigravity continua apontando para `shared/skills` inteiro, como exigido pela descoberta de skills.
 
 Conflitos (arquivo ou link existente diferente do esperado) interrompem o script sem sobrescrever nada. Com `-Force` / `--force`, links obsoletos são removidos e arquivos/diretórios reais são movidos para um backup com timestamp (`*.ai-toolkit-backup-AAAAMMDD-HHMMSS`).
 
@@ -1189,9 +1204,9 @@ obter a pasta do toolkit
 → reiniciar os agentes
 ```
 
-Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores, paridade das seções compartilhadas de commits/PRs, Personal AI Toolkit e Program Authorization com `antigravity/GEMINI.md` e fins de linha e sintaxe dos scripts. A Check 6 também exige a seção compartilhada `Program Authorization` nos três arquivos de instruções. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada. A validação dos cabeçalhos (Checks 2 e 3) também rejeita escalares sem aspas que contenham `: ` (dois-pontos seguido de espaço) ou terminem em `:`; nesses casos, envolva o valor entre aspas (`'...'` ou `"..."`).
+Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores, paridade das seções compartilhadas de commits/PRs, Personal AI Toolkit e Program Authorization com `antigravity/GEMINI.md` e fins de linha e sintaxe dos scripts. A Check 6 também exige a seção compartilhada `Program Authorization` nos três arquivos de instruções. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada. A validação dos cabeçalhos (Checks 2 e 3) também rejeita escalares sem aspas que contenham `: ` (dois-pontos seguido de espaço) ou terminem em `:`; nesses casos, envolva o valor entre aspas (`'...'` ou `"..."`). Nas Checks 3 a 5 e no modo doctor, os scripts ignoram entradas externas em `shared/skills/` (links/junctions) e as skills externas `orca-cli` e `orchestration`, aplicando a validação estrita somente às skills gerenciadas. A lista de arquivos essenciais da Check 1 não inclui `shared/contracts/orca-host-adapter.md`: o contrato é opcional e a verificação do toolkit passa igualmente com ou sem Orca.
 
-Para uma verificação opcional e **somente leitura** do bootstrap da máquina, execute `.\scripts\verify-toolkit.ps1 -Doctor` no Windows ou `bash scripts/verify-toolkit.sh --doctor` no Linux e WSL. O modo doctor não roda por padrão (as Checks 1–7 continuam iguais), valida os três arquivos `local.yaml`, os links globais de instruções, o link de diretório `~/.gemini/config/skills`, os diretórios reais e links por skill de `~/.codex/skills` e `~/.claude/skills` (incluindo a ausência de links pendentes), ignora entradas gerenciadas pelos apps (`.system`, `hatch-pet`, `synced`) e aceita `-HomeDir` / `--home-dir` para apontar outro diretório pessoal. Falhas são coletadas e reportadas ao final com `[FAIL]` (saída `1`); quando `~/.claude/skills/synced/` contém cópias desatualizadas das skills do toolkit, o resultado é apenas um `[WARN]` não bloqueante (saída `0`).
+Para uma verificação opcional e **somente leitura** do bootstrap da máquina, execute `.\scripts\verify-toolkit.ps1 -Doctor` no Windows ou `bash scripts/verify-toolkit.sh --doctor` no Linux e WSL. O modo doctor não roda por padrão (as Checks 1–7 continuam iguais), valida os três arquivos `local.yaml`, os links globais de instruções, o link de diretório `~/.gemini/config/skills`, os diretórios reais e links por skill de `~/.codex/skills` e `~/.claude/skills` (incluindo a ausência de links pendentes), ignora entradas gerenciadas pelos apps (`.system`, `hatch-pet`, `synced`) e aceita `-HomeDir` / `--home-dir` para apontar outro diretório pessoal. Falhas são coletadas e reportadas ao final com `[FAIL]` (saída `1`); quando `~/.claude/skills/synced/` contém cópias desatualizadas das skills do toolkit, o resultado é apenas um `[WARN]` não bloqueante (saída `0`). Na validação das skills gerenciadas, o modo doctor também ignora links externos e as skills `orca-cli` e `orchestration`, mantendo a exigência do link de diretório do Antigravity e dos links por skill em `~/.codex/skills` e `~/.claude/skills`.
 
 ### Homologando um novo modelo / executor
 

@@ -61,6 +61,22 @@ Execution and correction require explicit confirmation in the current user reque
 
 Do not invoke a review, execution, or correction skill in the same context that read the planning artifacts. Prefer an isolated subagent or a clean session when the host supports it. Otherwise emit the prompt and stop.
 
+## Optional Orca Dispatch and Handoff
+
+Inside a detected Orca session (see `shared/contracts/orca-host-adapter.md`), the skill may dispatch or hand off the single resolved next step through Orca's `orca-cli` handoff capability or `orchestration` dispatch capability.
+
+Prompt-only output remains the default. A dispatch or handoff happens only when the current user request explicitly authorizes that specific action; Orca session detection alone is not authorization. The normal state report and ready-to-send prompt are still produced; an authorized dispatch or handoff changes only how that prompt is delivered.
+
+When an authorized dispatch or handoff is used:
+
+- deliver only the single lifecycle gate and ready-to-send prompt reported by the resolver; do not re-resolve, rewrite, extend, or chain the state;
+- follow the adapter's environment-variable-only session detection; never probe Orca availability with bare `orca`, another Orca query, or an executable lookup;
+- use the adapter's executable-resolution rules, and take exact command and flag syntax only from the version-matched `orca-cli` or `orchestration` guide; do not hardcode Orca commands or flags in this skill;
+- if Orca is unavailable or the operation fails, fall back to prompt-only output and continue; the failure is non-fatal and does not change the resolved state or evidence;
+- never bypass `Execution Authorization`: execution, correction, and program runs still require explicit confirmation in the current user request, and the receiving agent remains bound by its own authorization gates.
+
+The completion states and their definitions are unchanged; an Orca dispatch or handoff adds no new completion state.
+
 ## Ambiguity Handling
 
 When the script reports `TASK_STATE_AMBIGUOUS` or `REVIEW_READINESS_CONFLICT`:

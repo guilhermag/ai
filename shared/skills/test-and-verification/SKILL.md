@@ -84,6 +84,25 @@ Use runtime validation when it provides important evidence, including:
 
 Do not fabricate runtime evidence.
 
+## Optional Orca Runtime Evidence
+
+Inside a detected Orca session (see `shared/contracts/orca-host-adapter.md`), this skill may use the host's runtime capabilities as optional supplementary evidence:
+
+- workspace port discovery, to locate endpoints and services exposed by the running application;
+- managed terminals, to run targeted checks, builds, and runtime commands in the workspace terminal;
+- the built-in browser, to observe rendered pages, navigate user flows, and capture UI state.
+
+These capabilities are optional and best effort. When Orca is unavailable or a capability fails, perform the same verification with the available non-Orca means and continue; the host failure is non-fatal, but do not claim evidence that the failure prevented.
+
+Orca runtime evidence remains bound by the rules in this skill:
+
+- it never replaces targeted tests, builds, static analysis, or a discriminating automated check, and a passing runtime observation is evidence of the changed behavior only if it would fail without the change, or an equivalent control and the limitation are recorded;
+- never fabricate runtime evidence: a port response, terminal output, browser render, or screenshot is evidence only of what it actually exercises, and technical verification and Orca observations never constitute human acceptance;
+- keep control runs non-destructive and maintain clean worktree hygiene: obtain any "without the change" control from a separate clean worktree or scratch copy, never run destructive controls in the primary worktree, leave no temporary edits, and confirm the working tree returns to its previous state;
+- run the final diff inspection as before; Orca runtime state, sidebar metadata, or browser state is not evidence about repository content.
+
+Follow the adapter's environment-variable-only session detection; never probe Orca availability with bare `orca`, another Orca query, or an executable lookup. Use the adapter's executable-resolution rules, and take exact command and flag syntax only from the version-matched `orca-cli` guide; do not hardcode Orca commands or flags in this skill.
+
 ## Acceptance Criteria Status
 
 Evaluate each acceptance criterion as:

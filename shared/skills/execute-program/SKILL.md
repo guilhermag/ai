@@ -103,6 +103,26 @@ The user may execute the handoff prompts in clean sessions and resume the progra
 
 Never delegate the whole program to a single sub-agent.
 
+### Optional Orca Worker Backend
+
+When the user's explicit request, run authorization, or authorization envelope selects Orca `orchestration` workers as the cross-agent role-isolation backend, those workers satisfy this skill's isolated-role-context requirement. The backend is strictly opt-in: the request or recorded authorization must select it explicitly, and any per-role agent assignment must also be explicit and is never inferred. The orchestrator never selects the backend implicitly or from host availability, configuration files, or the adapter's non-binding conventions.
+
+This backend operates in current-worktree, sequential v1 mode only: one role and one task at a time, no parallel workers, no child worktree creation or worktree-based isolation, and no concurrent branch or merge coordination. The task loop, temporary-index snapshots (`baseline_snapshot`, `task_base_snapshot`, `task_end_snapshot`), per-task diff boundaries, checkpoint policy, commit policy, stop conditions, and task-level gates remain exactly as defined in this skill.
+
+Dispatching a worker is a role-isolation mechanism, not an authorization and not a gate. Every worker prompt must contain the fields this skill requires for a sub-agent prompt, and executor and planner-refinement prompts must still carry the user's recorded program-run authorization and envelope verbatim. A worker's output is a role report, not verification evidence: the orchestrator reads persisted artifacts and verification output directly, and task-level `plan-review.md`, `review.md`, and `PLAN_NOT_READY` gates remain authoritative.
+
+Detect Orca only through the session environment variables defined in `shared/contracts/orca-host-adapter.md`; never probe availability by running an Orca executable or an executable lookup. Once a session is detected, resolve the executable and take exact worker dispatch, monitoring, ask/reply, and completion syntax only from the version-matched `orchestration` guide, and from `orca-cli` where the adapter directs; do not hardcode, guess, or duplicate Orca commands, flags, or output schemas in this skill.
+
+If the selected backend, an agent explicitly assigned to a role, or a required isolated context is unavailable, do not simulate role independence in one context and do not silently substitute a different agent for one the user named. Fall back to the host's isolated sub-agents only when the request and recorded authorization do not require the Orca backend or a specific agent for that role; otherwise return `HOST_CAPABILITY_UNAVAILABLE` with clean-session handoff prompts and record the limitation.
+
+### Optional Worktree Status Signaling
+
+Inside a detected Orca session, the orchestrator may publish best-effort worktree status signaling through the capabilities defined in `shared/contracts/orca-host-adapter.md`: a short worktree comment at meaningful checkpoints such as run start, task transitions, blockers, pauses, integration results, and completion; a coarse lifecycle status; an unread/read flag when human attention is needed; and reference links only when the user or program provides them.
+
+Signaling is optional and best effort. A failed or unavailable signaling operation is non-fatal and never changes program state, task state, gates, snapshots, authorization handling, verification results, artifacts, or completion outcomes. Sidebar metadata never replaces `program-execution.md`, task artifacts, or verification evidence; when they differ, the ledger is authoritative.
+
+Follow the adapter's environment-variable-only detection; never probe Orca availability with an Orca command or executable lookup, and take exact command and flag syntax only from the version-matched Orca guides.
+
 ## Role Contracts
 
 - Orchestrator: reads artifacts, enforces gates, dispatches roles, records the baseline and per-task snapshots, and updates only `program-execution.md`. It does not plan, execute, or review task work.
