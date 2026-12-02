@@ -116,6 +116,17 @@ function Ensure-ManagedLink {
     Write-Step "Created ${LinkType}: ${Path} -> $Target"
 }
 
+function Get-ManagedSkills {
+    param([string]$SourceDir)
+
+    $externalSkills = @("orca-cli", "orchestration")
+    return Get-ChildItem -LiteralPath $SourceDir -Directory | Where-Object {
+        (-not $_.LinkType) -and
+        (-not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)) -and
+        ($externalSkills -notcontains $_.Name)
+    }
+}
+
 function Ensure-SkillLinks {
     param(
         [string]$SkillsDir,
@@ -141,7 +152,7 @@ function Ensure-SkillLinks {
         }
     }
 
-    foreach ($skill in Get-ChildItem -LiteralPath $SourceDir -Directory) {
+    foreach ($skill in Get-ManagedSkills -SourceDir $SourceDir) {
         Ensure-ManagedLink `
             -Path (Join-Path $SkillsDir $skill.Name) `
             -Target $skill.FullName `
@@ -261,7 +272,7 @@ foreach ($check in $checks) {
 }
 
 $skillChecks = @(
-    foreach ($skill in Get-ChildItem -LiteralPath (Join-Path $root "shared\skills") -Directory) {
+    foreach ($skill in Get-ManagedSkills -SourceDir (Join-Path $root "shared\skills")) {
         Join-Path $geminiRoot "config\skills\$($skill.Name)"
         Join-Path $codexRoot "skills\$($skill.Name)"
         Join-Path $claudeRoot "skills\$($skill.Name)"

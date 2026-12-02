@@ -117,6 +117,18 @@ ensure_link() {
   log "Created symlink: $path -> $target"
 }
 
+is_managed_skill() {
+  local skill="${1%/}"
+  local name
+  name="$(basename -- "$skill")"
+
+  # Skip external links (e.g. Orca-injected skills via ~/.gemini/config/skills) and known Orca skills.
+  [[ -d "$skill" && ! -L "$skill" ]] || return 1
+  case "$name" in
+    orca-cli|orchestration) return 1 ;;
+  esac
+}
+
 ensure_skill_links() {
   local skills_dir="$1"
   local source_dir="$2"
@@ -142,8 +154,9 @@ ensure_skill_links() {
 
   local skill
   for skill in "$source_dir"/*/; do
-    [[ -d "$skill" ]] || continue
-    ensure_link "$skills_dir/$(basename -- "$skill")" "${skill%/}"
+    skill="${skill%/}"
+    is_managed_skill "$skill" || continue
+    ensure_link "$skills_dir/$(basename -- "$skill")" "$skill"
   done
 }
 
@@ -231,7 +244,8 @@ done
 
 skill_checks=()
 for skill in "$TOOLKIT_ROOT/shared/skills"/*/; do
-  [[ -d "$skill" ]] || continue
+  skill="${skill%/}"
+  is_managed_skill "$skill" || continue
   name="$(basename -- "$skill")"
   skill_checks+=(
     "$HOME/.gemini/config/skills/$name"

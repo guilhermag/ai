@@ -1,2 +1,4 @@
 /config/local.yaml
 /workspaces/*/
+/shared/skills/orca-cli
+/shared/skills/orchestration
