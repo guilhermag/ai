@@ -2,7 +2,7 @@
 
 Toolkit pessoal para coordenar o uso complementar de **Antigravity**, **Codex** e **Claude Code** em atividades de engenharia de software.
 
-O objetivo deste repositório é manter uma fonte única, portátil e versionável para regras, skills, templates e artefatos operacionais usados pelos dois agentes.
+O objetivo deste repositório é manter uma fonte única, portátil e versionável para regras, skills, templates e artefatos operacionais usados pelos três agentes.
 
 ---
 
@@ -481,6 +481,7 @@ Owner: Codex ou Claude Code como reviewer independente do plano.
 
 Registra o estado persistente do ciclo de review do plano:
 
+- modelo e effort utilizados na sessão (quando conhecidos);
 - modo de review (`INITIAL_REVIEW`, `REFINEMENT_REVALIDATION` ou mudança de escopo);
 - ciclo atual;
 - base autoritativa usada na revisão;
@@ -501,6 +502,7 @@ Owner: Codex ou Claude Code.
 Registra:
 
 - estado da execução;
+- modelo e effort utilizados na sessão (quando conhecidos);
 - plano utilizado;
 - review utilizado, quando aplicável;
 - mudanças realizadas;
@@ -519,6 +521,7 @@ Owner: Antigravity.
 
 Registra:
 
+- modelo e effort utilizados na sessão (quando conhecidos);
 - aderência ao plano;
 - critérios de aceite;
 - findings;
@@ -692,7 +695,7 @@ Essas skills devem ser chamadas explicitamente quando o fluxo completo for desej
 
 ### Integração opcional com o host Orca
 
-O toolkit pode operar dentro de uma sessão do host Orca sem passar a depender dele. A integração é opcional e definida pelo contrato de adaptação ao host em `shared/contracts/orca-host-adapter.md`, referenciado por `shared/contracts/antigravity-codex-handoff.md`; ela não adiciona executável, dependência, etapa de instalação nem verificação obrigatória. A única configuração opcional de roteamento é o arquivo `config/orca-profiles.yaml` descrito abaixo. Orca nunca é exigido para instalar, verificar ou operar o toolkit.
+O toolkit pode operar dentro de uma sessão do host Orca sem passar a depender dele (veja a **seção 11** para a visão geral da ferramenta, os ganhos de potencial e o passo a passo de configuração). A integração é opcional e definida pelo contrato de adaptação ao host em `shared/contracts/orca-host-adapter.md`, referenciado por `shared/contracts/antigravity-codex-handoff.md`; ela não adiciona executável, dependência, etapa de instalação nem verificação obrigatória. A única configuração opcional de roteamento é o arquivo `config/orca-profiles.yaml` descrito na seção 11. Orca nunca é exigido para instalar, verificar ou operar o toolkit.
 
 A detecção de uma sessão Orca usa exclusivamente variáveis de ambiente exportadas pelo host; o toolkit nunca testa a disponibilidade executando o programa do Orca nem procurando o executável. A resolução do executável segue as skills de descoberta `orca-cli` e `orchestration` fornecidas pelo próprio Orca, e a sintaxe exata de comandos e flags vem dos guias correspondentes à versão instalada. Essas duas skills são externas ao toolkit: ficam fora do catálogo gerenciado, da instalação e da validação.
 
@@ -1074,9 +1077,67 @@ objetivo grande
 
 Defaults v1: checkpoint `PHASE`; sub-agentes locais em contextos limpos para preservar independência; execução sequencial; nenhum commit automático e nenhum push. O usuário pode retomar um `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` com autorização explícita; o orquestrador não expande o escopo nem cria tasks fora da decomposição aprovada.
 
+### Retomar uma task (`resume-task`)
+
+Quando uma tarefa já tem artefatos em `workspaces/PROJECT_NAME/tasks/TASK_NAME/` e você quer continuar de onde parou sem adivinhar a etapa:
+
+- acione `/resume-task` (ou consulte diretamente `py shared/skills/resume-task/task_status.py --task <TASK_NAME> --json`, ou `--next`, no Windows; `python3` no Linux);
+- o script é determinístico e somente leitura: lê `plan-review.md`, `execution.md`, `review.md` e `acceptance.md`, reporta estado atual, próxima skill, necessidade de autorização, evidências e mensagem pronta;
+- se você pedir explicitamente despacho no Orca, `resume-task` envia apenas a próxima etapa única já resolvida, sem encadear fases nem pular gates.
+
+### Orquestrar uma task única (`run-task`)
+
+Quando você quer conduzir uma única task automaticamente por papéis isolados sem escrever um `program.md`:
+
+- **Modo padrão (`gated`):** roda preparação e review de plano em contextos isolados e para exatamente em `PLAN_APPROVED` (`TASK_RUN_READY_FOR_EXECUTION`), antes de qualquer mudança de código;
+- **Modo `yolo` (opt-in explícito por pedido):** quando você autoriza explicitamente no prompt atual, encadeia execução e review final (e `acceptance-test-plan` quando aplicável), parando em `TASK_RUN_COMPLETED` ou `TASK_RUN_BLOCKED` — nunca faz commit nem push;
+- **Backend de isolamento:** usa `host-subagents` por padrão (independente do Orca); workers e perfis do Orca (`orca-workers`) entram apenas quando o pedido atual os seleciona explicitamente;
+- o run é registrado em `task-run.md` (autorização verbatim, backend, perfil e transições de gate).
+
 ---
 
-## 11. Personal AI Toolkit bootstrap
+## 11. Orca — Agent IDE e potencial total do toolkit
+
+O [**Orca**](https://github.com/stablyai/orca) (desenvolvido pela Stably AI) é um *Agent Development Environment (ADE) / Agent IDE* desktop e CLI focado em coordenar múltiplos agentes de código lado a lado usando suas próprias assinaturas e CLIs (**Antigravity**, **Codex**, **Claude Code** e wrappers compatíveis via terminal), com worktrees isolados, terminais gerenciados, navegador integrado e descoberta de portas.
+
+O **AI Toolkit** foi desenhado para funcionar integralmente fora do Orca em qualquer terminal ou IDE — sem dependências obrigatórias nem acoplamento estrutural. Ao mesmo tempo, **o toolkit atinge o seu potencial total quando utilizado em conjunto com o Orca**:
+
+- **Orquestração multi-agente supervisionada (`orchestration`):** `run-task` e `execute-program` podem usar workers reais do Orca com contextos isolados por papel entre diferentes provedores (`Antigravity` + `Codex` + `Claude Code` + modelos customizados via terminal), mantendo cada gate de revisão e aprovação independente;
+- **Roteamento por perfil de custo, velocidade e risco:** `config/orca-profiles.yaml` permite escolher entre `barato`, `default` e `critico` para `planner`, `plan_review`, `execution` e `impl_review` usando modos `orca`, `command` (por exemplo `ollama launch claude ...`) ou `manual`;
+- **Handoffs de etapa única sem atrito:** `resume-task` e `gen-prompt-from-discussion` conseguem despachar ou entregar o prompt diretamente para outro agente ou worktree quando você solicita explicitamente;
+- **Verificação e contexto enriquecidos:** `test-and-verification` aproveita portas do workspace, terminais gerenciados e o navegador embutido do Orca para evidência de runtime, `daily-work-report` consulta histórico/transcrições de sessões via `orca search`, e `execute-program` pode publicar comentários e status no worktree de forma best-effort.
+
+### Configurando o toolkit para uso com o Orca
+
+1. **Instale os links padrão do toolkit** (`.\install\windows.ps1` ou `./install/linux.sh`). Quando o Orca injeta as skills externas `orca-cli` e `orchestration` em `shared/skills/`, o `.gitignore`, os instaladores e os verificadores do toolkit preservam esses links automaticamente fora do catálogo versionado.
+2. **Crie seu arquivo pessoal de perfis na pasta `config/`** (opcional):
+   ```powershell
+   Copy-Item config/orca-profiles.example.yaml config/orca-profiles.yaml
+   ```
+   ```bash
+   cp config/orca-profiles.example.yaml config/orca-profiles.yaml
+   ```
+   - O arquivo `config/orca-profiles.yaml` é pessoal e ignorado pelo Git (`.gitignore`); `config/local.yaml` e `config/defaults.yaml` continuam estritamente livres de chaves de roteamento.
+   - Sem esse arquivo, o toolkit continua funcionando normalmente com o agente padrão do host.
+3. **Ajuste os papéis e modos conforme suas assinaturas/CLIs instalados:**
+   - **Perfis:** `barato` (econômico e rápido), `default` (custo-benefício) e `critico` (mais forte para tarefas sensíveis; para banco/migrações as skills sugerem `critico` sem trocar sozinhas);
+   - **Papéis:** `planner` (`investigate-task`, `prepare-task`, `refine-plan`, `acceptance-test-plan`), `plan_review` (`review-approved-plan`), `execution` (`execute-approved-plan`) e `impl_review` (`review-task` e review final de programa);
+   - **Modos por papel:** `orca` (`agent` + opcional `model` e `effort`), `command` (comando literal em terminal do Orca via `low-level-topology.md`) e `manual` (entrega o prompt pronto e para);
+   - Não existe padrão armazenado de `yolo`: o modo autônomo de `run-task` é sempre escolhido por pedido explícito.
+4. **Valide o schema e o bootstrap da máquina:**
+   ```powershell
+   .\scripts\verify-toolkit.ps1 -Doctor
+   ```
+   ```bash
+   bash scripts/verify-toolkit.sh --doctor
+   ```
+   A Check 2 valida `config/orca-profiles.example.yaml` sempre e valida `config/orca-profiles.yaml` quando presente.
+
+Todas as regras normativas dessa integração — detecção exclusivamente via variáveis de ambiente `ORCA_*`, precedência de overrides, leitura preguiçosa, tratamento de falhas (`manual` em etapa única vs. `HOST_CAPABILITY_UNAVAILABLE` em orquestradores) e preservação das travas `Execution Authorization` e `Program Authorization` — estão especificadas em `shared/contracts/orca-host-adapter.md`.
+
+---
+
+## 12. Personal AI Toolkit bootstrap
 
 A localização física do toolkit pode variar por dispositivo.
 
@@ -1134,7 +1195,7 @@ Devem usar o bootstrap conhecido e resolver os caminhos a partir de `toolkit_roo
 
 ---
 
-## 12. Nova máquina e scripts de bootstrap
+## 13. Nova máquina e scripts de bootstrap
 
 Os scripts oficiais de bootstrap ficam em:
 
@@ -1258,6 +1319,8 @@ Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify
 
 Para uma verificação opcional e **somente leitura** do bootstrap da máquina, execute `.\scripts\verify-toolkit.ps1 -Doctor` no Windows ou `bash scripts/verify-toolkit.sh --doctor` no Linux e WSL. O modo doctor não roda por padrão (as Checks 1–7 continuam iguais), valida os três arquivos `local.yaml`, os links globais de instruções, o link de diretório `~/.gemini/config/skills`, os diretórios reais e links por skill de `~/.codex/skills` e `~/.claude/skills` (incluindo a ausência de links pendentes), ignora entradas gerenciadas pelos apps (`.system`, `hatch-pet`, `synced`) e aceita `-HomeDir` / `--home-dir` para apontar outro diretório pessoal. Falhas são coletadas e reportadas ao final com `[FAIL]` (saída `1`); quando `~/.claude/skills/synced/` contém cópias desatualizadas das skills do toolkit, o resultado é apenas um `[WARN]` não bloqueante (saída `0`). Na validação das skills gerenciadas, o modo doctor também ignora links externos e as skills `orca-cli` e `orchestration`, mantendo a exigência do link de diretório do Antigravity e dos links por skill em `~/.codex/skills` e `~/.claude/skills`.
 
+Para validar também o resolvedor determinístico de estados após alterar skills ou templates, execute `py shared/skills/resume-task/task_status.py --self-test` no Windows (ou `python3 shared/skills/resume-task/task_status.py --self-test` no Linux), confirmando os 35 casos de fixture.
+
 ### Homologando um novo modelo / executor
 
 Antes de adotar um novo modelo ou executor no fluxo padrão, execute este roteiro curto:
@@ -1272,7 +1335,7 @@ Um modelo que falhe em qualquer etapa não deve ser adotado no fluxo padrão.
 
 ---
 
-## 13. Princípios do toolkit
+## 14. Princípios do toolkit
 
 ### Evidência antes de opinião
 
@@ -1382,7 +1445,7 @@ A independência de review continua valendo dentro do programa: cada task manté
 
 ---
 
-## 14. O que não fazer
+## 15. O que não fazer
 
 - Não copiar manualmente planos inteiros entre agentes quando os artefatos já estão no toolkit.
 - Não permitir que `/prepare-task` implemente código.
@@ -1410,7 +1473,7 @@ A independência de review continua valendo dentro do programa: cada task manté
 
 ---
 
-## 15. Evolução futura
+## 16. Evolução futura
 
 Depois que o fluxo estiver estável em tarefas reais, o toolkit pode evoluir com:
 
@@ -1423,6 +1486,6 @@ Depois que o fluxo estiver estável em tarefas reais, o toolkit pode evoluir com
 - formatters e validações automáticas;
 - novos artefatos somente quando trouxerem ganho real;
 - novas skills criadas a partir de padrões repetidos no uso;
-- execução paralela de tasks de programa e handoff automático de review entre hosts (explicitamente fora do escopo v1).
+- execução paralela de tasks de programa em múltiplos worktrees e orquestração automática entre hosts remotos (explicitamente fora do escopo v1, que suporta despacho multi-agente sequencial no worktree atual).
 
 A prioridade é manter o toolkit como um sistema útil de engenharia, não como uma coleção de prompts.
