@@ -1,51 +1,53 @@
+**Language:** English (default) | [Português (Brasil)](docs/pt-BR/README.md)
+
 # AI Toolkit
 
-Toolkit pessoal para coordenar o uso complementar de **Antigravity**, **Codex** e **Claude Code** em atividades de engenharia de software.
+Personal toolkit to coordinate the complementary use of **Antigravity**, **Codex**, and **Claude Code** in software engineering activities.
 
-O objetivo deste repositório é manter uma fonte única, portátil e versionável para regras, skills, templates e artefatos operacionais usados pelos três agentes.
-
----
-
-## 1. Modelo mental
-
-As 26 skills gerenciadas vivem em um catálogo único (`shared/skills/`) e ficam disponíveis para **Antigravity**, **Codex** e **Claude Code**. A divisão de papéis abaixo define a convenção do fluxo padrão em dupla (quando você quer independência entre planejamento e execução), mas qualquer ferramenta pode acionar qualquer skill pontualmente ou rodar o ciclo completo no modo solo (usando sessões limpas separadas entre investigação/planejamento, revisão de plano, execução e revisão final para preservar independência).
-
-Um **programa** é uma sequência de tasks sob um contrato estável (`program.md`): o objetivo grande é decomposto em tasks ordenadas e agrupadas em fases, revisado independentemente antes de qualquer execução e só então autorizado como uma execução de programa. A divisão padrão de papéis continua valendo; `execute-program` é um orquestrador, não um planner nem um executor — ele despacha planejamento, review e execução para contextos isolados e mantém o ledger `program-execution.md`.
-
-### Antigravity — papel padrão de investigação, planejamento e revisão
-
-Responsável principalmente por:
-
-- compreender áreas em repouso e descobrir riscos técnicos proativamente antes de abrir uma demanda;
-- entender a tarefa;
-- consultar o conhecimento existente do projeto;
-- investigar o repositório;
-- separar fatos, inferências e hipóteses;
-- verificar se a tarefa já está implementada total ou parcialmente;
-- produzir a investigação;
-- produzir e refinar o plano;
-- revisar a implementação final.
-
-### Codex e Claude Code — papel padrão de revisão de executabilidade, implementação e verificação
-
-Codex e Claude Code são executores intercambiáveis no fluxo em dupla (e também podem rodar o fluxo completo de planejamento e revisão em sessões separadas no modo solo, inclusive com outros modelos compatíveis como DeepSeek via provider customizado). Todas as skills do toolkit ficam disponíveis em `shared/skills/`.
-
-Responsável principalmente por:
-
-- revisar o plano antes da execução;
-- identificar lacunas técnicas, contratos e ambiguidades;
-- executar somente um plano suficientemente refinado;
-- preferir a menor mudança correta;
-- testar e verificar a implementação;
-- produzir o relatório de execução.
-
-A regra central é:
-
-> **Antigravity é o owner do entendimento e do plano. Codex e Claude Code são os reviewers técnicos e executores intercambiáveis. Antigravity volta a atuar como reviewer independente após a execução.**
+The goal of this repository is to maintain a single, portable, versionable source for rules, skills, templates, and operational artifacts used by the three agents.
 
 ---
 
-## 2. Fluxo padrão de uma tarefa
+## 1. Mental model
+
+The 26 managed skills live in a single catalog (`shared/skills/`) and are available to **Antigravity**, **Codex**, and **Claude Code**. The role division below defines the convention of the default pair flow (when you want independence between planning and execution), but any tool can invoke any skill on a one-off basis or run the full cycle in solo mode (using separate clean sessions between investigation/planning, plan review, execution, and final review to preserve independence).
+
+A **program** is a sequence of tasks under a stable contract (`program.md`): the large objective is decomposed into ordered tasks grouped into phases, independently reviewed before any execution, and only then authorized as a program run. The default role division still applies; `execute-program` is an orchestrator, not a planner or executor — it dispatches planning, review, and execution to isolated contexts and maintains the `program-execution.md` ledger.
+
+### Antigravity — default investigation, planning, and review role
+
+Responsible mainly for:
+
+- understanding areas at rest and proactively discovering technical risks before opening a demand;
+- understanding the task;
+- consulting existing project knowledge;
+- investigating the repository;
+- separating facts, inferences, and hypotheses;
+- verifying whether the task is already fully or partially implemented;
+- producing the investigation;
+- producing and refining the plan;
+- reviewing the final implementation.
+
+### Codex and Claude Code — default executability review, implementation, and verification role
+
+Codex and Claude Code are interchangeable executors in the pair flow (and can also run the complete planning and review flow in separate sessions in solo mode, including with other compatible models such as DeepSeek via a custom provider). All toolkit skills are available in `shared/skills/`.
+
+Responsible mainly for:
+
+- reviewing the plan before execution;
+- identifying technical gaps, contracts, and ambiguities;
+- executing only a sufficiently refined plan;
+- preferring the smallest correct change;
+- testing and verifying the implementation;
+- producing the execution report.
+
+The central rule is:
+
+> **Antigravity owns understanding and the plan. Codex and Claude Code are the technical reviewers and interchangeable executors. Antigravity acts again as independent reviewer after execution.**
+
+---
+
+## 2. Default flow of a task
 
 ```text
 TASK
@@ -54,9 +56,9 @@ TASK
 ANTIGRAVITY
 /prepare-task
  │
- ├─ consulta conhecimento do projeto
- ├─ verifica estado atual
- ├─ investiga o repositório
+ ├─ consults project knowledge
+ ├─ checks the current state
+ ├─ investigates the repository
  ├─ investigation.md
  └─ plan.md
  │
@@ -93,14 +95,14 @@ PLAN_APPROVED    PLAN_REFINEMENT_REQUIRED
          ▼
 READY_FOR_IMPLEMENTATION
          │
-         │ requer pedido explícito do usuário
+         │ requires an explicit user request
          ▼
 EXECUTOR
 execute-approved-plan
          │
          ├─ minimal-change
          ├─ test-and-verification
-         ├─ altera o código
+         ├─ changes the code
          └─ execution.md
          │
          ▼
@@ -118,212 +120,215 @@ APPROVED   CHANGES_REQUIRED
     │          │
     │          ▼
     │        EXECUTOR
-    │     corrige somente
-    │     os findings válidos
+    │     fixes only the
+    │     valid findings
     │          │
     │          ▼
-    │      novo review
+    │      new review
     │
     ▼
-quando aplicável:
+when applicable:
 acceptance-test-plan
     │
     └─ acceptance.md
 ```
 
-Runs de uma única task orquestrados por `run-task` (modos `gated` e `yolo`) registram autorização, backend, perfil, transições de gate e estado final em `task-run.md`; `acceptance.md` continua sendo o roteiro de validação manual quando aplicável.
+Single-task runs orchestrated by `run-task` (`gated` and `yolo` modes) record authorization, backend, profile, gate transitions, and final state in `task-run.md`; `acceptance.md` remains the manual validation script when applicable.
 
-Fluxo de programa (v1):
+Program flow (v1):
 
 ```text
-objetivo grande
+large objective
 → prepare-program (program.md)
 → review-program (program-review.md, PROGRAM_APPROVED)
-→ autorização explícita do usuário + envelope
-→ execute-program (orquestrador)
-   para cada task: prepare-task → review-approved-plan → execute-approved-plan → review-task
-   ao fim de cada fase: verificação de integração + checkpoint
-→ review final independente do programa
+→ explicit user authorization + envelope
+→ execute-program (orchestrator)
+   for each task: prepare-task → review-approved-plan → execute-approved-plan → review-task
+   at the end of each phase: integration verification + checkpoint
+→ final independent program review
 → PROGRAM_COMPLETED / PROGRAM_PAUSED / PROGRAM_BLOCKED / PROGRAM_INCOMPLETE
 ```
 
-O detalhe do fluxo de programa está em "Fluxo de programa" na seção 10.
+The details of the program flow are in "Program flow" in section 10.
 
 ---
 
-## 3. Regra de mudança de fase
+## 3. Phase change rule
 
-**Mudança de fase exige intenção explícita do usuário.**
+**A phase change requires explicit user intent.**
 
-Investigar, planejar, aprovar um artefato ou finalizar um review **não autoriza automaticamente implementação**.
+Investigating, planning, approving an artifact, or finishing a review **does not automatically authorize implementation**.
 
-Em especial:
+In particular:
 
-- `/prepare-task` nunca deve alterar o código do projeto;
-- aprovação automática de artefato não significa autorização para implementar;
-- `refine-plan` modifica somente o plano;
-- `review-approved-plan` nunca implementa;
-- `/review-task` nunca corrige o código automaticamente;
-- `execute-approved-plan` só deve alterar código quando o prompt atual pedir explicitamente implementação ou execução;
-- `PROGRAM_APPROVED` não é autorização de execução do programa: um run exige pedido explícito do usuário e um envelope de autorização registrado em `program.md`;
-- `prepare-program` e `review-program` nunca alteram o código do projeto.
+- `/prepare-task` must never change the project code;
+- automatic artifact approval does not mean authorization to implement;
+- `refine-plan` changes only the plan;
+- `review-approved-plan` never implements;
+- `/review-task` never fixes the code automatically;
+- `execute-approved-plan` should change code only when the current prompt explicitly requests implementation or execution;
+- `PROGRAM_APPROVED` is not authorization to run the program: a run requires an explicit user request and an authorization envelope recorded in `program.md`;
+- `prepare-program` and `review-program` never change the project code.
 
 ---
 
-## 4. Estados principais
+## 4. Main states
 
-### Preparação
+### Preparation
 
 - `READY_FOR_PLAN_REVIEW`  
-  Existe trabalho a realizar e o plano está pronto para revisão independente.
+  There is work to be done and the plan is ready for independent review.
 
 - `ALREADY_SATISFIED`  
-  O repositório atual já satisfaz a tarefa. Não deve ser criado trabalho artificial.
+  The current repository already satisfies the task. No artificial work should be created.
 
 - `NEEDS_MORE_INVESTIGATION`  
-  Ainda não há evidência suficiente para planejar com segurança.
+  There is not yet enough evidence to plan safely.
 
-### Review de plano
+### Plan review
 
 - `PLAN_APPROVED`  
-  O plano está suficientemente correto, explícito, testável e seguro para execução.
+  The plan is sufficiently correct, explicit, testable, and safe for execution.
 
 - `PLAN_REFINEMENT_REQUIRED`  
-  Existe ao menos um finding material que bloqueia execução segura, correção, contrato ou critério de aceite.
+  At least one material finding blocks safe execution, correctness, a contract, or an acceptance criterion.
 
 - `NEEDS_MORE_INVESTIGATION`  
-  Falta evidência para resolver com segurança um ponto material.
+  Evidence is missing to safely resolve a material point.
 
 - `REVIEW_SCOPE_CHANGED`  
-  Nova documentação, requisito, contrato ou mudança relevante do repositório alterou materialmente a base do review e justifica um novo review amplo.
+  New documentation, a requirement, a contract, or a relevant repository change materially altered the review basis and justifies a new broad review.
 
-### Refinamento
+### Refinement
 
 - `PLAN_REFINED`  
-  Os findings recebidos foram validados e o plano foi atualizado. **Não significa que o plano já foi aprovado independentemente.**
+  The received findings were validated and the plan was updated. **It does not mean the plan has already been independently approved.**
 
 - `PLAN_UNCHANGED`  
-  O feedback externo foi analisado, mas o plano original permaneceu correto.
+  The external feedback was analyzed, but the original plan remained correct.
 
-Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` focada pelo executor (Codex ou Claude Code).
+After `PLAN_REFINED`, the normal path is a focused `REFINEMENT_REVALIDATION` by the executor (Codex or Claude Code).
 
-### Execução
+### Execution
 
 - `IMPLEMENTED`  
-  A implementação ou correção foi concluída e verificada.
+  The implementation or correction was completed and verified.
 
 - `IMPLEMENTATION_INCOMPLETE`  
-  A execução começou, mas ainda há defeitos, etapas obrigatórias, correções de review ou verificações pendentes.
+  Execution began, but defects, mandatory steps, review corrections, or verifications are still pending.
 
 - `PLAN_BLOCKED`  
-  O executor (Codex ou Claude Code) encontrou uma premissa materialmente falsa que exige replanejamento.
+  The executor (Codex or Claude Code) found a materially false premise that requires replanning.
 
 - `PLAN_NOT_READY`  
-  O plano ainda possui findings ou estado que impedem execução. Em `INITIAL_IMPLEMENTATION`, inclui ausência de `plan-review.md` ou falta de `PLAN_APPROVED` vigente no ciclo mais recente (como `PLAN_REFINED` ou `REVIEW_SCOPE_CHANGED` pendente de revalidação). Em `REVIEW_CORRECTION`, o arquivo é consultado quando presente e ciclos posteriores pendentes também bloqueiam; correções locais compatíveis com o plano aprovado dispensam nova revisão, inclusive em tasks antigas sem esse artefato.
+  The plan still has findings or a state that prevents execution. In `INITIAL_IMPLEMENTATION`, it includes the absence of `plan-review.md` or the lack of a current `PLAN_APPROVED` in the most recent cycle (such as `PLAN_REFINED` or `REVIEW_SCOPE_CHANGED` pending revalidation). In `REVIEW_CORRECTION`, the file is consulted when present and later pending cycles also block; local corrections compatible with the approved plan do not require a new review, including in older tasks without that artifact.
 
-### Review final
+### Final review
 
 - `APPROVED`
 - `CHANGES_REQUIRED`
 
-### Validação manual
+### Manual validation
 
 - `MANUAL_VALIDATION_RECOMMENDED`  
-  Há ganho real em validar o comportamento manualmente.
+  There is real value in validating the behavior manually.
 
 - `MANUAL_VALIDATION_NOT_NEEDED`  
-  A validação técnica já é suficiente e não há cenário humano relevante.
+  Technical validation is already sufficient and there is no relevant human scenario.
 
 - `ACCEPTANCE_NOT_READY`  
-  A implementação ainda não está tecnicamente pronta para aceitação manual.
+  The implementation is not yet technically ready for manual acceptance.
 
-### Preparação de programa
+### Program preparation
 
 - `PROGRAM_READY_FOR_REVIEW`  
-  O contrato do programa está pronto para review independente.
+  The program contract is ready for independent review.
 
 - `PROGRAM_REFINED`  
-  Os findings do review de programa foram validados e o `program.md` foi atualizado. Não significa aprovação.
+  The program review findings were validated and `program.md` was updated. It does not mean approval.
 
 - `PROGRAM_UNCHANGED`  
-  O feedback foi analisado, mas o programa permaneceu correto; ainda exige revalidação focada.
+  The feedback was analyzed, but the program remained correct; it still requires focused revalidation.
 
 - `ALREADY_SATISFIED`  
-  O repositório atual já satisfaz o resultado do programa.
+  The current repository already satisfies the program outcome.
 
 - `NEEDS_MORE_INVESTIGATION`  
-  Falta evidência para decompor ou revisar com segurança.
+  Evidence is missing to decompose or review safely.
 
 - `PROGRAM_TOO_BROAD`  
-  O objetivo não pode ser delimitado em um programa revisável.
+  The objective cannot be scoped into a reviewable program.
 
 - `PREPARE_TASK_RECOMMENDED`  
-  O objetivo é uma task única; use `prepare-task`.
+  The objective is a single task; use `prepare-task`.
 
-### Review de programa
+### Program review
 
 - `PROGRAM_APPROVED`  
-  O programa está suficientemente correto, ordenado, testável, seguro para autorização e aderente ao repositório. Não é autorização de execução.
+  The program is sufficiently correct, ordered, testable, safe for authorization, and adherent to the repository. It is not authorization to run.
 
 - `PROGRAM_REFINEMENT_REQUIRED`  
-  Existe finding material que bloqueia a autorização segura do programa.
+  There is a material finding that blocks safe authorization of the program.
 
 - `NEEDS_MORE_INVESTIGATION`  
-  Falta evidência para resolver um ponto material.
+  Evidence is missing to resolve a material point.
 
 - `REVIEW_SCOPE_CHANGED`  
-  Nova base autoritativa mudou materialmente o review e exige um novo review completo.
+  A new authoritative basis materially changed the review and requires a new full review.
 
-### Execução de programa
+### Program execution
 
 - `PROGRAM_NOT_STARTED`  
-  Estado transiente do ledger antes de a execução começar.
+  Transient ledger state before execution begins.
 
 - `PROGRAM_NOT_READY`  
-  O gate de prontidão do programa falhou (review, autorização ou requisito de preparação); nenhum arquivo do projeto foi alterado.
+  The program readiness gate failed (review, authorization, or preparation requirement); no project file was changed.
 
 - `PROGRAM_RUNNING`  
-  Estado transiente do ledger durante a execução.
+  Transient ledger state during execution.
 
 - `PROGRAM_PAUSED`  
-  Checkpoint resumível com autorização explícita do usuário.
+  Resumable checkpoint with explicit user authorization.
 
 - `PROGRAM_BLOCKED`  
-  Exige replanejamento material, nova decisão, resolução de não convergência ou capacidade de host.
+  Requires material replanning, a new decision, resolution of non-convergence, or host capability.
 
 - `PROGRAM_INCOMPLETE`  
-  Parada sem replanejamento, com tasks ou verificações pendentes.
+  Stopped without replanning, with pending tasks or verifications.
 
 - `PROGRAM_COMPLETED`  
-  Todas as tasks aprovadas, integração verificada, review final `APPROVED` e critérios de aceite globais satisfeitos ou explicitamente dispensados pelo usuário.
+  All tasks approved, integration verified, final review `APPROVED`, and global acceptance criteria satisfied or explicitly waived by the user.
 
 - `HOST_CAPABILITY_UNAVAILABLE`  
-  O host não oferece contextos isolados por papel; a independência não deve ser simulada.
+  The host does not provide isolated per-role contexts; independence must not be simulated.
 
-### Orquestração de task única (`run-task`)
+### Single-task orchestration (`run-task`)
 
 - `TASK_RUN_READY_FOR_EXECUTION`  
-  O modo `gated` concluiu o plano com `PLAN_APPROVED` e parou antes de qualquer implementação.
+  `gated` mode completed the plan with `PLAN_APPROVED` and stopped before any implementation.
 
 - `TASK_RUN_COMPLETED`  
-  O modo `yolo` concluiu execução, review de implementação e decisão de validação manual dentro do run autorizado.
+  `yolo` mode completed execution, implementation review, and the manual validation decision within the authorized run.
 
 - `TASK_RUN_PAUSED`  
-  O run aguarda uma decisão ou confirmação do usuário; pode ser retomado com nova autorização verbatim.
+  The run awaits a user decision or confirmation; it can be resumed with a new verbatim authorization.
 
 - `TASK_RUN_BLOCKED`  
-  Um gate de task interrompeu a cadeia; exige correção, replanejamento ou decisão antes de retomar.
+  A task gate interrupted the chain; it requires correction, replanning, or a decision before resuming.
 
 - `ALREADY_SATISFIED`  
-  `run-task` reutiliza o estado de preparação quando `prepare-task` indica que o repositório já satisfaz a task.
+  `run-task` reuses the preparation state when `prepare-task` indicates that the repository already satisfies the task.
 
 ---
 
-## 5. Estrutura do toolkit
+## 5. Toolkit structure
 
 ```text
 .ai/
 ├── README.md
+├── docs/
+│   └── pt-BR/
+│       └── README.md
 ├── install/
 │   ├── windows.ps1
 │   └── linux.sh
@@ -372,421 +377,421 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
                 └── program-execution.md
 ```
 
-### Responsabilidades por área
+### Responsibilities by area
 
 `install/`  
-Scripts idempotentes de bootstrap para preparar uma máquina nova, criar os arquivos `local.yaml` e configurar os links globais de Antigravity, Codex e Claude Code.
+Idempotent bootstrap scripts to prepare a new machine, create the `local.yaml` files, and configure the global links for Antigravity, Codex, and Claude Code.
 
-`scripts/` contém os verificadores locais de integridade estrutural do toolkit.
+`scripts/` contains the local verifiers for the toolkit's structural integrity.
 
 `config/`  
-Configuração estrutural versionável do toolkit. `config/orca-profiles.example.yaml` documenta os perfis opcionais de roteamento do Orca; `config/orca-profiles.yaml` é pessoal e ignorado pelo Git.
+Versionable structural configuration of the toolkit. `config/orca-profiles.example.yaml` documents the optional Orca routing profiles; `config/orca-profiles.yaml` is personal and ignored by Git.
 
 `shared/templates/`  
-Templates canônicos de artefatos compartilhados pelos agentes.
+Canonical artifact templates shared by the agents.
 
 `shared/skills/`  
-Catálogo único de skills gerenciadas, compartilhado por Antigravity, Codex e Claude Code (fonte única). Skills externas injetadas por hosts, como `orca-cli` e `orchestration` do Orca, podem aparecer nessa pasta como links, mas ficam fora do catálogo gerenciado e não são instaladas nem validadas pelo toolkit.
+Single catalog of managed skills, shared by Antigravity, Codex, and Claude Code (single source). External skills injected by hosts, such as Orca's `orca-cli` and `orchestration`, may appear in this folder as links, but they remain outside the managed catalog and are neither installed nor validated by the toolkit.
 
 `antigravity/`  
-Regras globais (`GEMINI.md`) específicas do Antigravity.
+Global rules (`GEMINI.md`) specific to Antigravity.
 
 `codex/`  
-Regras específicas do Codex.
+Rules specific to Codex.
 
 `claude/`  
-Regras (`CLAUDE.md`) específicas do Claude Code.
+Rules (`CLAUDE.md`) specific to Claude Code.
 
 `shared/contracts/`  
-Contratos do toolkit. `shared/contracts/antigravity-codex-handoff.md` define ownership de artefatos, estados, transições e invariantes. `shared/contracts/orca-host-adapter.md` define a integração opcional com o host Orca, sem alterar o contrato de handoff nem os gates de autorização.
+Toolkit contracts. `shared/contracts/antigravity-codex-handoff.md` defines artifact ownership, states, transitions, and invariants. `shared/contracts/orca-host-adapter.md` defines the optional integration with the Orca host, without changing the handoff contract or the authorization gates.
 
 `workspaces/`  
-Estado operacional pessoal das tarefas. Não substitui a documentação oficial dos projetos.
+Personal operational state of tasks. It does not replace the official documentation of the projects.
 
 ---
 
-## 6. Conhecimento do projeto vs. conhecimento do toolkit
+## 6. Project knowledge vs. toolkit knowledge
 
-Cada projeto pode possuir sua própria área de conhecimento para agentes e ferramentas de IA.
+Each project can have its own knowledge area for AI agents and tools.
 
-Essa estrutura continua sendo a fonte de conhecimento durável daquele projeto.
+This structure remains the durable knowledge source for that project.
 
-O toolkit pessoal não deve competir com ela.
+The personal toolkit must not compete with it.
 
 ```text
-Conhecimento do projeto
-= como o sistema funciona
+Project knowledge
+= how the system works
 
 .ai
-= como o usuário trabalha com agentes
+= how the user works with agents
 
 .ai/workspaces
-= estado operacional das tarefas
+= operational state of tasks
 ```
 
-Quando uma investigação revela conhecimento durável e reutilizável sobre o projeto, a skill `repository-cartographer` pode ajudar a promovê-lo para a área de conhecimento já existente no repositório.
+When an investigation reveals durable, reusable knowledge about the project, the `repository-cartographer` skill can help promote it to the knowledge area already existing in the repository.
 
 ---
 
-## 7. Artefatos de uma tarefa
+## 7. Artifacts of a task
 
 ### `investigation.md`
 
-Produzido principalmente pelo Antigravity.
+Produced mainly by Antigravity.
 
-Registra:
+Records:
 
-- problema;
-- resultado solicitado;
-- estado atual da implementação;
-- comportamento observado;
-- fluxo relevante;
-- evidências;
-- fatos verificados;
-- inferências;
-- hipóteses;
-- causa raiz quando comprovada;
-- comportamento existente que deve ser preservado;
-- comportamento faltante ou incorreto;
-- riscos.
+- problem;
+- requested outcome;
+- current implementation state;
+- observed behavior;
+- relevant flow;
+- evidence;
+- verified facts;
+- inferences;
+- hypotheses;
+- root cause when proven;
+- existing behavior that must be preserved;
+- missing or incorrect behavior;
+- risks.
 
 ### `plan.md`
 
 Owner: Antigravity.
 
-É o contrato de implementação.
+It is the implementation contract.
 
-Deve informar:
+It must state:
 
-- objetivo;
-- comportamento atual;
-- comportamento esperado;
-- evidências;
-- causa raiz quando aplicável;
-- escopo;
-- fora de escopo;
-- comportamento existente a preservar;
-- áreas afetadas;
-- passos de implementação;
-- plano de testes técnicos;
-- estratégia de aceitação manual;
-- critérios de aceite;
-- riscos;
-- premissas;
-- notas para handoff.
+- objective;
+- current behavior;
+- expected behavior;
+- evidence;
+- root cause when applicable;
+- scope;
+- out of scope;
+- existing behavior to preserve;
+- affected areas;
+- implementation steps;
+- technical test plan;
+- manual acceptance strategy;
+- acceptance criteria;
+- risks;
+- assumptions;
+- notes for handoff.
 
 ### `plan-review.md`
 
-Owner: Codex ou Claude Code como reviewer independente do plano.
+Owner: Codex or Claude Code as independent plan reviewer.
 
-Registra o estado persistente do ciclo de review do plano:
+Records the persistent state of the plan review cycle:
 
-- modelo e effort utilizados na sessão (quando conhecidos);
-- modo de review (`INITIAL_REVIEW`, `REFINEMENT_REVALIDATION` ou mudança de escopo);
-- ciclo atual;
-- base autoritativa usada na revisão;
-- findings com IDs estáveis (`PR-001`, `PR-002`, ...);
-- fechamento dos findings anteriores;
-- novos findings materiais;
-- observações não bloqueantes;
-- mudança de escopo de review;
-- estado de convergência;
-- veredito.
+- model and effort used in the session (when known);
+- review mode (`INITIAL_REVIEW`, `REFINEMENT_REVALIDATION`, or scope change);
+- current cycle;
+- authoritative basis used in the review;
+- findings with stable IDs (`PR-001`, `PR-002`, ...);
+- closure of previous findings;
+- new material findings;
+- non-blocking observations;
+- review scope change;
+- convergence state;
+- verdict.
 
-O objetivo é permitir revalidação focada sem reabrir uma auditoria completa a cada ciclo.
+The goal is to allow focused revalidation without reopening a full audit each cycle.
 
 ### `execution.md`
 
-Owner: Codex ou Claude Code.
+Owner: Codex or Claude Code.
 
-Registra:
+Records:
 
-- estado da execução;
-- modelo e effort utilizados na sessão (quando conhecidos);
-- plano utilizado;
-- review utilizado, quando aplicável;
-- mudanças realizadas;
-- arquivos alterados;
-- findings de review tratados, quando aplicável;
-- testes e verificações;
-- resultados;
-- critérios de aceite;
-- desvios do plano;
-- problemas encontrados;
-- limitações e riscos restantes.
+- execution state;
+- model and effort used in the session (when known);
+- plan used;
+- review used, when applicable;
+- changes made;
+- files changed;
+- review findings addressed, when applicable;
+- tests and verifications;
+- results;
+- acceptance criteria;
+- deviations from the plan;
+- problems encountered;
+- remaining limitations and risks.
 
 ### `review.md`
 
 Owner: Antigravity.
 
-Registra:
+Records:
 
-- modelo e effort utilizados na sessão (quando conhecidos);
-- aderência ao plano;
-- critérios de aceite;
+- model and effort used in the session (when known);
+- adherence to the plan;
+- acceptance criteria;
 - findings;
-- controle de escopo;
-- qualidade da verificação;
-- prontidão para validação manual;
-- riscos de regressão;
-- veredito final.
+- scope control;
+- verification quality;
+- readiness for manual validation;
+- regression risks;
+- final verdict.
 
 ### `acceptance.md`
 
-Owner: Antigravity, como gerador do roteiro de validação humana.
+Owner: Antigravity, as the generator of the human validation script.
 
-É opcional e só deve ser criado quando a task se beneficia de validação manual por usuário, desenvolvedor, QA ou operador.
+It is optional and should be created only when the task benefits from manual validation by a user, developer, QA, or operator.
 
-Registra:
+Records:
 
-- decisão sobre necessidade de validação manual;
-- ambiente e pré-condições;
-- dados de teste;
-- cenários `USER_MANUAL`;
-- cenários `DEVELOPER_MANUAL`;
-- cenários `OPERATOR_MANUAL`;
-- resultados esperados;
-- evidências a capturar;
-- limitações conhecidas;
-- checklist final de aceitação humana.
+- decision on the need for manual validation;
+- environment and preconditions;
+- test data;
+- `USER_MANUAL` scenarios;
+- `DEVELOPER_MANUAL` scenarios;
+- `OPERATOR_MANUAL` scenarios;
+- expected results;
+- evidence to capture;
+- known limitations;
+- final human acceptance checklist.
 
-A criação do arquivo não significa que os testes manuais já foram executados.
+Creating the file does not mean the manual tests have already been executed.
 
 ### `task-run.md`
 
-Owner: orquestrador de task única (`run-task`).
+Owner: single-task orchestrator (`run-task`).
 
-É o ledger de um run de `run-task` (modo `gated` ou `yolo`):
+It is the ledger of a `run-task` run (`gated` or `yolo` mode):
 
-- autorização do usuário registrada verbatim;
-- backend de isolamento selecionado (`host-subagents` ou `orca-workers`, ou `none` quando nenhum backend ficou utilizável);
-- modo (`gated` ou `yolo`);
-- perfil e snapshot de roteamento por papel, incluindo o `command` literal quando aplicável;
-- confirmação de banco/migração quando aplicável;
+- user authorization recorded verbatim;
+- isolation backend selected (`host-subagents` or `orca-workers`, or `none` when no backend remained usable);
+- mode (`gated` or `yolo`);
+- per-role profile and routing snapshot, including the literal `command` when applicable;
+- database/migration confirmation when applicable;
 - stop conditions;
-- log das transições de gate;
-- estado final.
+- log of gate transitions;
+- final state.
 
-O arquivo só é criado quando `run-task` é usado; a criação não autoriza execução e cada gate de task continua valendo.
+The file is created only when `run-task` is used; creation does not authorize execution, and each task gate remains in force.
 
 ### `program.md`
 
 Owner: program planner (`prepare-program`).
 
-É o contrato estável do programa:
+It is the stable program contract:
 
-- objetivo e resultado solicitado;
-- estado atual e comportamento esperado;
-- evidências;
-- escopo e fora de escopo;
-- decomposição em tasks ordenadas e agrupadas em fases;
-- dependências e critérios de saída de fase;
-- definição de pronto por task;
-- critérios de aceite globais;
-- verificação de integração;
-- envelope de autorização;
+- objective and requested outcome;
+- current state and expected behavior;
+- evidence;
+- scope and out of scope;
+- decomposition into ordered tasks grouped into phases;
+- dependencies and phase exit criteria;
+- definition of done per task;
+- global acceptance criteria;
+- integration verification;
+- authorization envelope;
 - stop conditions;
-- riscos, premissas e questões abertas.
+- risks, assumptions, and open questions.
 
-O `program.md` não autoriza execução e não é um mega-plano: os planos detalhados de cada task são criados just-in-time.
+`program.md` does not authorize execution and is not a mega-plan: the detailed plans for each task are created just in time.
 
 ### `program-review.md`
 
-Owner: reviewer independente do programa (`review-program`).
+Owner: independent program reviewer (`review-program`).
 
-Registra o estado persistente do review do programa:
+Records the persistent state of the program review:
 
-- modo de review (`INITIAL_REVIEW`, `REFINEMENT_REVALIDATION` ou mudança de escopo);
-- ciclo atual;
-- base autoritativa usada;
-- findings com IDs estáveis (`PG-001`, ...);
-- fechamento dos findings anteriores;
-- observações não bloqueantes;
-- estado de convergência;
-- veredito.
+- review mode (`INITIAL_REVIEW`, `REFINEMENT_REVALIDATION`, or scope change);
+- current cycle;
+- authoritative basis used;
+- findings with stable IDs (`PG-001`, ...);
+- closure of previous findings;
+- non-blocking observations;
+- convergence state;
+- verdict.
 
 ### `program-execution.md`
 
-Owner: orquestrador (`execute-program`).
+Owner: orchestrator (`execute-program`).
 
-É o ledger mutável de uma execução de programa:
+It is the mutable ledger of a program execution:
 
-- estado do programa e revisão usada;
-- envelope e autorização do usuário registrados;
+- program state and review used;
+- envelope and user authorization recorded;
 - baseline (`baseline_head`, `baseline_snapshot`, `baseline_status`);
-- ledger de tasks com estados, snapshots de base e fim e arquivos alterados;
-- tasks concluídas, adiadas ou puladas;
-- verificação de integração;
-- critérios de aceite globais;
-- review final do programa;
-- desvios, problemas, limitações e riscos restantes.
+- task ledger with states, base and end snapshots, and changed files;
+- completed, deferred, or skipped tasks;
+- integration verification;
+- global acceptance criteria;
+- final program review;
+- deviations, problems, limitations, and remaining risks.
 
-Os artefatos de programa ficam em `workspaces/PROJECT_NAME/programs/PROGRAM_NAME/`; os artefatos de cada task continuam em `workspaces/PROJECT_NAME/tasks/TASK_NAME/`.
+Program artifacts live in `workspaces/PROJECT_NAME/programs/PROGRAM_NAME/`; each task's artifacts remain in `workspaces/PROJECT_NAME/tasks/TASK_NAME/`.
 
 ---
 
-## 8. Skills de descoberta, planejamento e revisão (`shared/skills/`)
+## 8. Discovery, planning, and review skills (`shared/skills/`)
 
-Embora historicamente associadas ao fluxo do Antigravity, todas estas skills ficam disponíveis também no Codex e no Claude Code:
+Although historically associated with the Antigravity flow, all these skills are also available in Codex and Claude Code:
 
-### Skills especializadas
+### Specialized skills
 
 - `codebase-briefing`  
-  Produz um briefing executivo rápido, volátil e somente leitura de uma pasta, módulo, serviço ou POC em repouso (amostragem ampla, fluxo principal e *hotspots* candidatos), sem alterar código nem gerar documentação permanente.
+  Produces a fast, volatile, read-only executive briefing of a folder, module, service, or POC at rest (broad sampling, main flow, and candidate *hotspots*), without changing code or generating permanent documentation.
 
 - `codebase-risk-audit`  
-  Faz auditoria cética e profunda de um módulo, pasta ou fluxo delimitado em repouso para descobrir defeitos latentes e fragilidades estruturais priorizadas (`RA-001`, ...), com rotas recomendadas para alimentar `/prepare-task`, `gen-prompt-from-discussion` ou `debug-task`.
+  Performs a skeptical, deep audit of a bounded module, folder, or flow at rest to discover latent defects and prioritized structural fragilities (`RA-001`, ...), with recommended routes to feed `/prepare-task`, `gen-prompt-from-discussion`, or `debug-task`.
 
 - `prove-before-plan`  
-  Investiga e verifica o comportamento real antes de planejar.
+  Investigates and verifies the real behavior before planning.
 
 - `investigation-report`  
-  Estrutura uma investigação persistente.
+  Structures a persistent investigation.
 
 - `engineering-planner`  
-  Transforma evidências em plano executável.
+  Turns evidence into an executable plan.
 
 - `repository-cartographer`  
-  Promove conhecimento durável para a estrutura existente do projeto quando isso realmente traz valor.
+  Promotes durable knowledge into the project's existing structure when this really adds value.
 
 - `diff-reviewer`  
-  Revisa a implementação contra tarefa, plano, testes e diff.
+  Reviews the implementation against the task, plan, tests, and diff.
 
 - `refine-plan`  
-  Valida feedback técnico externo e lapida o plano sem alterar código.
+  Validates external technical feedback and hones the plan without changing code.
 
 - `acceptance-test-plan`  
-  Gera o roteiro final de validação manual para dev/usuário/operador após aprovação técnica.
+  Generates the final manual validation script for a dev/user/operator after technical approval.
 
 - `debug-and-deduce`  
-  Investiga falhas técnicas separando fatos de hipóteses, ranqueando causas plausíveis e escolhendo a próxima verificação que melhor discrimina entre elas.
+  Investigates technical failures by separating facts from hypotheses, ranking plausible causes, and choosing the next verification that best discriminates among them.
 
 - `daily-work-report`  
-  Reconstrói as atividades do dia a partir de artefatos de tarefas, sessões locais dos agentes e do Git, gerando resumo profissional para apontamento de horas.
+  Reconstructs the day's activities from task artifacts, local agent sessions, and Git, generating a professional summary for time tracking.
 
 - `gen-prompt-from-discussion`  
-  Transforma uma discussão técnica já amadurecida em um prompt autocontido para outro agente, sem exigir `/prepare-task` quando o problema já está suficientemente entendido. Evita overfitting em exemplos: casos concretos são tratados como contexto/evidência, a menos que sejam de fato o alvo específico.
+  Turns an already-matured technical discussion into a self-contained prompt for another agent, without requiring `/prepare-task` when the problem is already sufficiently understood. Avoids overfitting to examples: concrete cases are treated as context/evidence unless they are in fact the specific target.
 
 
-### Skills de orquestração
+### Orchestration skills
 
 - `investigate-task`  
 - `prepare-task`  
 - `review-task`  
 - `resume-task`  
-  Resolve o estado atual de uma task a partir dos artefatos e indica a próxima skill, com evidência, necessidade de autorização e mensagem pronta. Não implementa, não revisa e não altera código-fonte.
+  Resolves the current state of a task from the artifacts and indicates the next skill, with evidence, authorization need, and a ready message. It does not implement, review, or change source code.
 - `run-task`  
-  Orquestra uma única task com contextos isolados por papel nos modos `gated` (padrão) e `yolo` (opt-in explícito). Usa sub-agentes isolados do host por padrão; workers e perfis do Orca só entram quando o pedido atual os seleciona. Registra o run em `task-run.md` e nunca faz commit nem push.
+  Orchestrates a single task with isolated per-role contexts in `gated` (default) and `yolo` (explicit opt-in) modes. Uses the host's isolated sub-agents by default; Orca workers and profiles enter only when the current request selects them. Records the run in `task-run.md` and never commits or pushes.
 - `debug-task`  
-  Orquestra um debugging delimitado: diagnostica com `debug-and-deduce`, mantém falhas contextuais fora do escopo e encaminha o diagnóstico verificado para `gen-prompt-from-discussion` ou para escalonamento de planejamento. Nunca altera código-fonte.
+  Orchestrates bounded debugging: diagnoses with `debug-and-deduce`, keeps contextual failures out of scope, and routes the verified diagnosis to `gen-prompt-from-discussion` or to planning escalation. Never changes source code.
 
-Essas skills devem ser chamadas explicitamente quando o fluxo completo for desejado.
+These skills should be invoked explicitly when the complete flow is desired.
 
-### Skills de orquestração de programa
+### Program orchestration skills
 
 - `prepare-program`  
-  Verifica o estado atual do repositório e decompõe um objetivo grande em tasks únicas, ordenadas e agrupadas em fases, com definição de pronto, critérios de aceite globais, verificação de integração, envelope de autorização e stop conditions. Não implementa, não cria artefatos de task e não autoriza execução.
+  Verifies the current repository state and decomposes a large objective into unique, ordered tasks grouped into phases, with a definition of done, global acceptance criteria, integration verification, authorization envelope, and stop conditions. It does not implement, does not create task artifacts, and does not authorize execution.
 
 - `review-program`  
-  Faz o review independente do `program.md`, persiste `program-review.md` com findings estáveis (`PG-001`, ...) e retorna `PROGRAM_APPROVED`, `PROGRAM_REFINEMENT_REQUIRED`, `NEEDS_MORE_INVESTIGATION` ou `REVIEW_SCOPE_CHANGED`. Não implementa e não edita o programa.
+  Independently reviews `program.md`, persists `program-review.md` with stable findings (`PG-001`, ...), and returns `PROGRAM_APPROVED`, `PROGRAM_REFINEMENT_REQUIRED`, `NEEDS_MORE_INVESTIGATION`, or `REVIEW_SCOPE_CHANGED`. It does not implement and does not edit the program.
 
 - `execute-program`  
-  Executa um programa autorizado como orquestrador: conduz cada task pelo ciclo existente com contextos isolados por papel, aplica os gates de task, registra baseline e snapshots por task, atualiza `program-execution.md`, pausa nos checkpoints e encerra nos stop conditions. Não é planner nem executor.
+  Executes an authorized program as orchestrator: drives each task through the existing cycle with isolated per-role contexts, applies the task gates, records baseline and per-task snapshots, updates `program-execution.md`, pauses at checkpoints, and stops at the stop conditions. It is not a planner or executor.
 
-### Integração opcional com o host Orca
+### Optional integration with the Orca host
 
-O toolkit pode operar dentro de uma sessão do host Orca sem passar a depender dele (veja a **seção 11** para a visão geral da ferramenta, os ganhos de potencial e o passo a passo de configuração). A integração é opcional e definida pelo contrato de adaptação ao host em `shared/contracts/orca-host-adapter.md`, referenciado por `shared/contracts/antigravity-codex-handoff.md`; ela não adiciona executável, dependência, etapa de instalação nem verificação obrigatória. A única configuração opcional de roteamento é o arquivo `config/orca-profiles.yaml` descrito na seção 11. Orca nunca é exigido para instalar, verificar ou operar o toolkit.
+The toolkit can operate inside an Orca host session without becoming dependent on it (see **section 11** for the tool overview, potential gains, and setup walkthrough). The integration is optional and defined by the host adaptation contract in `shared/contracts/orca-host-adapter.md`, referenced by `shared/contracts/antigravity-codex-handoff.md`; it adds no executable, dependency, installation step, or mandatory verification. The only optional routing configuration is the `config/orca-profiles.yaml` file described in section 11. Orca is never required to install, verify, or operate the toolkit.
 
-A detecção de uma sessão Orca usa exclusivamente variáveis de ambiente exportadas pelo host; o toolkit nunca testa a disponibilidade executando o programa do Orca nem procurando o executável. A resolução do executável segue as skills de descoberta `orca-cli` e `orchestration` fornecidas pelo próprio Orca, e a sintaxe exata de comandos e flags vem dos guias correspondentes à versão instalada. Essas duas skills são externas ao toolkit: ficam fora do catálogo gerenciado, da instalação e da validação.
+Detecting an Orca session uses exclusively environment variables exported by the host; the toolkit never tests availability by running the Orca program or searching for the executable. Executable resolution follows the `orca-cli` and `orchestration` discovery skills provided by Orca itself, and the exact command and flag syntax comes from the guides corresponding to the installed version. These two skills are external to the toolkit: they remain outside the managed catalog, installation, and validation.
 
-Quando uma sessão Orca é detectada, as skills abaixo têm hooks opcionais e best-effort, sempre subordinados ao pedido atual do usuário e aos gates de autorização existentes:
+When an Orca session is detected, the skills below have optional, best-effort hooks, always subordinate to the current user request and the existing authorization gates:
 
-- `resume-task` e `gen-prompt-from-discussion` podem despachar ou entregar (handoff) o prompt já gerado por meio do Orca, mas somente quando o pedido atual autorizar explicitamente essa ação; a saída prompt-only continua sendo o padrão.
-- `test-and-verification` pode usar descoberta de portas do workspace, terminais gerenciados e o navegador embutido como evidência complementar; testes, build, análise estática e controles discriminantes continuam necessários, e observação de runtime nunca substitui aceitação humana.
-- `daily-work-report` pode consultar a busca de sessões e a leitura de transcrições de agentes do Orca como fontes suplementares; as regras de atribuição ao repositório e o formato estrito do timesheet não mudam.
-- `execute-program` pode usar workers do Orca como backend opcional de isolamento de papéis entre agentes, somente em modo sequencial v1 no worktree atual (uma task e um papel por vez, sem execução paralela nem criação de worktrees), quando isso for escolhido explicitamente no pedido ou na autorização do run; snapshots, gates, stop conditions e o fallback `HOST_CAPABILITY_UNAVAILABLE` continuam valendo. Quando o backend Orca é escolhido explicitamente, o orquestrador pode resolver os papéis a partir dos perfis opcionais (`barato`, `default`, `critico`) uma única vez na autorização e registra os valores resolvidos — incluindo o `command` literal — verbatim no envelope e em `program-execution.md`; papel `mode: manual`, perfil ou papel ausente, agente não instalado ou falha em runtime resultam em `HOST_CAPABILITY_UNAVAILABLE` com prompts de handoff para sessões limpas, nunca em substituição silenciosa de agente nem em execução em contexto único. O orquestrador também pode publicar, de forma best-effort, status, comentários, sinalizações de atenção e referências de worktree; nada disso substitui os artefatos canônicos nem o ledger.
-- `run-task` orquestra uma única task com sub-agentes isolados do host por padrão, em ambos os modos `gated` e `yolo`, independentemente do Orca e de `config/orca-profiles.yaml`. Workers do Orca e perfis de roteamento só se aplicam quando o pedido atual seleciona explicitamente workers, um perfil ou um agente/modelo do Orca; invocar `run-task` sozinho não lê o arquivo de perfis. No modo `gated` (padrão), o run para em `PLAN_APPROVED` com `TASK_RUN_READY_FOR_EXECUTION`; `yolo` é opt-in explícito por pedido e nunca um padrão armazenado. O run é registrado em `task-run.md` e nunca faz commit nem push.
+- `resume-task` and `gen-prompt-from-discussion` can dispatch or hand off the already-generated prompt through Orca, but only when the current request explicitly authorizes that action; prompt-only output remains the default.
+- `test-and-verification` can use workspace port discovery, managed terminals, and the embedded browser as complementary evidence; tests, build, static analysis, and discriminating checks remain necessary, and runtime observation never replaces human acceptance.
+- `daily-work-report` can consult Orca's session search and agent transcript reading as supplementary sources; the repository attribution rules and the strict timesheet format do not change.
+- `execute-program` can use Orca workers as an optional role-isolation backend between agents, only in v1 sequential mode in the current worktree (one task and one role at a time, with no parallel execution or worktree creation), when this is explicitly chosen in the request or the run authorization; snapshots, gates, stop conditions, and the `HOST_CAPABILITY_UNAVAILABLE` fallback remain in force. When the Orca backend is explicitly chosen, the orchestrator can resolve roles from the optional profiles (`barato`, `default`, `critico`) once at authorization time and records the resolved values — including the literal `command` — verbatim in the envelope and in `program-execution.md`; a `mode: manual` role, a missing profile or role, an uninstalled agent, or a runtime failure result in `HOST_CAPABILITY_UNAVAILABLE` with handoff prompts for clean sessions, never in silent agent substitution or single-context execution. The orchestrator can also publish, best-effort, status, comments, attention signals, and worktree references; none of this replaces the canonical artifacts or the ledger.
+- `run-task` orchestrates a single task with the host's isolated sub-agents by default, in both `gated` and `yolo` modes, regardless of Orca and `config/orca-profiles.yaml`. Orca workers and routing profiles apply only when the current request explicitly selects workers, a profile, or an Orca agent/model; invoking `run-task` alone does not read the profiles file. In `gated` (default) mode, the run stops at `PLAN_APPROVED` with `TASK_RUN_READY_FOR_EXECUTION`; `yolo` is an explicit opt-in per request and never a stored default. The run is recorded in `task-run.md` and never commits or pushes.
 
-Fora de uma sessão Orca, ou se o executável, a skill de versão correspondente ou uma operação específica falhar, o comportamento sem Orca permanece idêntico e a falha é não fatal. Nenhum hook altera `Execution Authorization`, `Program Authorization`, gates de task ou a portabilidade do toolkit: o adaptador adiciona capacidade, nunca autoridade.
+Outside an Orca session, or if the executable, the matching version skill, or a specific operation fails, the behavior without Orca remains identical and the failure is non-fatal. No hook changes `Execution Authorization`, `Program Authorization`, task gates, or toolkit portability: the adapter adds capability, never authority.
 
-`local.yaml` e `config/defaults.yaml` continuam estritamente livres de chaves de agente por papel. A única configuração de roteamento é o arquivo opcional `config/orca-profiles.yaml` na raiz do toolkit (perfis `barato`, `default` e `critico`; papéis `planner`, `plan_review`, `execution` e `impl_review`; modos `orca`, `command` e `manual`), lido apenas depois de o pedido atual selecionar explicitamente dispatch ou workers do Orca. Os perfis nunca selecionam o backend nem disparam dispatch sozinhos. Em handoffs de etapa única, falha do modo `command` degrada de forma não fatal para `manual`; em `execute-program` e `run-task`, os valores são congelados na autorização e falha de papel exige `HOST_CAPABILITY_UNAVAILABLE`. Para trabalho em banco ou migrações, as skills podem sugerir `critico` sem trocar automaticamente. O schema é documentado por `config/orca-profiles.example.yaml` e validado pela Check 2.
+`local.yaml` and `config/defaults.yaml` remain strictly free of per-role agent keys. The only routing configuration is the optional `config/orca-profiles.yaml` file at the toolkit root (profiles `barato`, `default`, and `critico`; roles `planner`, `plan_review`, `execution`, and `impl_review`; modes `orca`, `command`, and `manual`), read only after the current request explicitly selects Orca dispatch or workers. Profiles never select the backend or trigger dispatch on their own. In single-step handoffs, a `command` mode failure degrades non-fatally to `manual`; in `execute-program` and `run-task`, the values are frozen at authorization time and a role failure requires `HOST_CAPABILITY_UNAVAILABLE`. For database work or migrations, the skills can suggest `critico` without switching automatically. The schema is documented by `config/orca-profiles.example.yaml` and validated by Check 2.
 
 ---
 
-## 9. Skills de revisão de plano, execução e verificação (`shared/skills/`)
+## 9. Plan review, execution, and verification skills (`shared/skills/`)
 
-Embora historicamente associadas aos executores (Codex e Claude Code), todas estas skills ficam disponíveis para os três agentes a partir da fonte única (`shared/skills/`). As regras globais ficam em `codex/instructions/AGENTS.md` e `claude/instructions/CLAUDE.md`.
+Although historically associated with the executors (Codex and Claude Code), all these skills are available to the three agents from the single source (`shared/skills/`). The global rules live in `codex/instructions/AGENTS.md` and `claude/instructions/CLAUDE.md`.
 
-Mantenha os dois arquivos de instruções dos executores idênticos, exceto pelo caminho de `local.yaml`. A proibição de atribuição de IA em commits e PRs e as regras de bootstrap e resolução de recursos também se aplicam a `antigravity/GEMINI.md`.
+Keep the two executor instruction files identical, except for the `local.yaml` path. The prohibition of AI attribution in commits and PRs and the bootstrap and resource resolution rules also apply to `antigravity/GEMINI.md`.
 
 - `review-approved-plan`  
-  Faz review independente do plano sem implementar.
+  Performs an independent plan review without implementing.
 
 - `execute-approved-plan`  
-  Executa um plano suficientemente refinado e autorizado.
+  Executes a sufficiently refined and authorized plan.
 
 - `minimal-change`  
-  Prioriza a menor mudança correta e evita expansão desnecessária de escopo.
+  Prioritizes the smallest correct change and avoids unnecessary scope expansion.
 
 - `test-and-verification`  
-  Exige evidência apropriada antes de considerar a implementação concluída.
+  Requires appropriate evidence before considering the implementation complete.
 
 - `resolve-merge-conflicts`  
-  Resolve conflitos de merge, rebase, cherry-pick ou revert preservando a intenção semântica, sem recorrer a `ours`/`theirs` por padrão.
+  Resolves merge, rebase, cherry-pick, or revert conflicts while preserving semantic intent, without defaulting to `ours`/`theirs`.
 
 ---
 
-## 10. Rotina operacional recomendada
+## 10. Recommended operational routine
 
-### Fase 0 — descoberta e auditoria proativa (antes da demanda)
+### Phase 0 — discovery and proactive audit (before the demand)
 
-Quando ainda não existe uma tarefa fechada nem um erro em runtime, você pode atuar em repouso no Antigravity sem gerar arquivos em `workspaces/` nem mutar documentação do projeto (a própria resposta na conversa funciona como relatório volátil):
+When there is not yet a closed task or a runtime error, you can act at rest in Antigravity without generating files in `workspaces/` or mutating project documentation (the response in the conversation itself works as a volatile report):
 
 ```text
-Área / Módulo / POC em repouso
+Area / Module / POC at rest
  │
- ├─► codebase-briefing (amostragem ampla, fluxo principal, hotspots)
- │     ├─► encerra (entendimento suficiente)
- │     ├─► repository-cartographer (promove conhecimento durável do projeto)
- │     └─► hotspots selecionados ──┐
- │                                 ▼
- └─► codebase-risk-audit (leitura profunda, Top 5–7 findings: RA-001...)
-       ├─► /prepare-task               (risco estrutural / contrato / decisão material)
-       ├─► gen-prompt-from-discussion  (CONFIRMED_DEFECT local e delimitado)
-       ├─► debug-task / checagem       (HYPOTHESIS_NEEDS_CHECK que exige runtime)
-       └─► aceitar / monitorar         (custo de mexer > risco atual)
+ ├─► codebase-briefing (broad sampling, main flow, hotspots)
+ │     ├─► ends (sufficient understanding)
+ │     ├─► repository-cartographer (promotes durable project knowledge)
+ │     └─► selected hotspots ──┐
+ │                             ▼
+ └─► codebase-risk-audit (deep reading, Top 5–7 findings: RA-001...)
+       ├─► /prepare-task               (structural risk / contract / material decision)
+       ├─► gen-prompt-from-discussion  (local and bounded CONFIRMED_DEFECT)
+       ├─► debug-task / check          (HYPOTHESIS_NEEDS_CHECK that requires runtime)
+       └─► accept / monitor            (cost of changing > current risk)
 ```
 
-- `codebase-briefing` retorna `BRIEFING_COMPLETE`, `PARTIAL_BRIEFING` ou `SCOPE_TOO_BROAD`. Use para entender uma pasta desconhecida ou avaliar uma POC sem cair no ruído de persistir documentação prematura.
-- `codebase-risk-audit` retorna `AUDIT_COMPLETE`, `NO_MATERIAL_RISKS_FOUND` ou `AUDIT_SCOPE_TOO_BROAD`. Use para descobrir fragilidades latentes e transformar achados priorizados em entradas prontas para o restante do fluxo.
+- `codebase-briefing` returns `BRIEFING_COMPLETE`, `PARTIAL_BRIEFING`, or `SCOPE_TOO_BROAD`. Use it to understand an unknown folder or evaluate a POC without falling into the noise of persisting premature documentation.
+- `codebase-risk-audit` returns `AUDIT_COMPLETE`, `NO_MATERIAL_RISKS_FOUND`, or `AUDIT_SCOPE_TOO_BROAD`. Use it to discover latent fragilities and turn prioritized findings into ready inputs for the rest of the flow.
 
 ---
 
-### Etapa A — preparar
+### Step A — prepare
 
-No Antigravity:
+In Antigravity:
 
 ```text
 /prepare-task
 
-tarefa: "<título>":
-"<descrição>"
+task: "<title>":
+"<description>"
 ```
 
-Resultado esperado:
+Expected result:
 
 ```text
 READY_FOR_PLAN_REVIEW
 ```
 
-com:
+with:
 
 ```text
 investigation.md
 plan.md
 ```
 
-ou, quando já estiver resolvida:
+or, when already resolved:
 
 ```text
 ALREADY_SATISFIED
@@ -794,24 +799,24 @@ ALREADY_SATISFIED
 
 ---
 
-### Etapa B — revisar o plano
+### Step B — review the plan
 
-No Codex ou Claude Code:
+In Codex or Claude Code:
 
 ```text
-Não implemente nada.
+Do not implement anything.
 
-Revise o plano da task `<task-name>` usando `review-approved-plan`.
-Leve em consideração os artefatos do Personal AI Toolkit.
+Review the plan for task `<task-name>` using `review-approved-plan`.
+Take the Personal AI Toolkit artifacts into account.
 ```
 
-Resultados possíveis:
+Possible results:
 
 ```text
 PLAN_APPROVED
 ```
 
-ou:
+or:
 
 ```text
 PLAN_REFINEMENT_REQUIRED
@@ -819,101 +824,101 @@ PLAN_REFINEMENT_REQUIRED
 
 ---
 
-### Etapa C — refinar e revalidar quando necessário
+### Step C — refine and revalidate when necessary
 
-No Antigravity:
-
-```text
-Use `refine-plan` para a task `<task-name>`.
-
-Revalide os findings do `plan-review.md` contra o repositório
-e a documentação autoritativa.
-Atualize o plano somente quando houver evidência.
-
-Não implemente nada.
-```
-
-`PLAN_REFINED` significa apenas que os findings foram tratados pelo owner do plano. Não significa aprovação independente.
-
-Depois disso, no Codex ou Claude Code:
+In Antigravity:
 
 ```text
-Use `review-approved-plan` novamente para a task `<task-name>`.
-Faça `REFINEMENT_REVALIDATION` focada nos findings anteriores.
+Use `refine-plan` for task `<task-name>`.
+
+Revalidate the findings in `plan-review.md` against the repository
+and the authoritative documentation.
+Update the plan only when there is evidence.
+
+Do not implement anything.
 ```
 
-A revalidation deve:
+`PLAN_REFINED` means only that the findings were addressed by the plan owner. It does not mean independent approval.
 
-1. confirmar o fechamento dos findings anteriores;
-2. verificar regressões ou contradições introduzidas pelo refinement;
-3. permitir novo finding bloqueante somente quando ele for material;
-4. registrar observações opcionais como `NON_BLOCKING_OBSERVATION`;
-5. evitar reiniciar uma auditoria aberta do plano.
+After that, in Codex or Claude Code:
 
-O Antigravity continua sendo o owner do `plan.md`; o executor (Codex ou Claude Code) mantém o estado do review em `plan-review.md`.
+```text
+Use `review-approved-plan` again for task `<task-name>`.
+Perform a focused `REFINEMENT_REVALIDATION` on the previous findings.
+```
+
+The revalidation must:
+
+1. confirm the closure of the previous findings;
+2. check for regressions or contradictions introduced by the refinement;
+3. allow a new blocking finding only when it is material;
+4. record optional observations as `NON_BLOCKING_OBSERVATION`;
+5. avoid restarting an open audit of the plan.
+
+Antigravity remains the owner of `plan.md`; the executor (Codex or Claude Code) keeps the review state in `plan-review.md`.
 
 ---
 
-### Etapa D — executar
+### Step D — execute
 
-Somente depois do plano estar pronto e com autorização explícita.
+Only after the plan is ready and with explicit authorization.
 
-No Codex ou Claude Code:
+In Codex or Claude Code:
 
 ```text
-Implemente a task `<task-name>` usando o plano aprovado
-e a skill `execute-approved-plan`.
+Implement task `<task-name>` using the approved plan
+and the `execute-approved-plan` skill.
 ```
 
-O executor (Codex ou Claude Code) deve:
+The executor (Codex or Claude Code) must:
 
-1. localizar os artefatos pelo AI Toolkit e, antes de implementar, ler `plan-review.md` (`artifacts.plan_review`), exigindo em `INITIAL_IMPLEMENTATION` que exista e que o ciclo mais recente tenha `PLAN_APPROVED`, sem refinamento ou mudança de escopo posterior pendente de revalidação; caso contrário, parar com `PLAN_NOT_READY` sem alterar arquivos do projeto;
-2. validar premissas materiais;
-3. usar `minimal-change`;
-4. implementar incrementalmente;
-5. usar `test-and-verification`;
-6. revisar o diff;
-7. produzir ou atualizar obrigatoriamente `execution.md` sempre que houver mudanças no projeto.
+1. locate the artifacts through the AI Toolkit and, before implementing, read `plan-review.md` (`artifacts.plan_review`), requiring in `INITIAL_IMPLEMENTATION` that it exists and that the most recent cycle has `PLAN_APPROVED`, with no refinement or scope change later pending revalidation; otherwise, stop with `PLAN_NOT_READY` without changing project files;
+2. validate material assumptions;
+3. use `minimal-change`;
+4. implement incrementally;
+5. use `test-and-verification`;
+6. review the diff;
+7. mandatorily produce or update `execution.md` whenever there are changes in the project.
 
-Se a execução não puder ser concluída por defeitos, verificação falha ou etapas obrigatórias pendentes:
+If execution cannot be completed due to defects, a failing verification, or pending mandatory steps:
 
 ```text
 IMPLEMENTATION_INCOMPLETE
 ```
 
-Se uma premissa material do plano estiver errada:
+If a material premise of the plan is wrong:
 
 ```text
 PLAN_BLOCKED
 ```
 
-O executor (Codex ou Claude Code) não deve redesenhar silenciosamente a solução.
+The executor (Codex or Claude Code) must not silently redesign the solution.
 
 ---
 
-### Etapa E — review final
+### Step E — final review
 
-No Antigravity:
+In Antigravity:
 
 ```text
 /review-task <task-name>
 ```
 
-O Antigravity deve ler:
+Antigravity must read:
 
 - `investigation.md`;
 - `plan.md`;
 - `execution.md`;
-- diff atual;
-- testes e demais evidências relevantes.
+- current diff;
+- tests and other relevant evidence.
 
-Resultado:
+Result:
 
 ```text
 APPROVED
 ```
 
-ou:
+or:
 
 ```text
 CHANGES_REQUIRED
@@ -921,53 +926,53 @@ CHANGES_REQUIRED
 
 ---
 
-### Etapa F — correções
+### Step F — corrections
 
-Se houver `CHANGES_REQUIRED`, o executor (Codex ou Claude Code) deve usar `execute-approved-plan` em modo de correção pós-review.
+If there is `CHANGES_REQUIRED`, the executor (Codex or Claude Code) must use `execute-approved-plan` in post-review correction mode.
 
-Prompt recomendado:
+Recommended prompt:
 
 ```text
-Corrija a task `<task-name>` usando `execute-approved-plan`,
-considerando o `review.md` mais recente.
+Fix task `<task-name>` using `execute-approved-plan`,
+considering the most recent `review.md`.
 
-Corrija somente os findings materiais necessários para satisfazer
-o plano e os critérios de aceite.
+Fix only the material findings necessary to satisfy
+the plan and the acceptance criteria.
 ```
 
-Nesse modo:
+In this mode:
 
-1. `plan.md` continua sendo o contrato original e limite de escopo;
-2. `review.md` funciona como delta obrigatório de correção;
-3. o executor (Codex ou Claude Code) valida os findings contra o repositório antes de alterá-lo;
-4. corrige somente findings bloqueantes/importantes necessários para a task;
-5. não reexecuta nem reimplementa partes já corretas do plano;
-6. roda novamente as verificações afetadas;
-7. atualiza obrigatoriamente `execution.md`;
-8. o Antigravity executa novo `/review-task`.
+1. `plan.md` remains the original contract and scope boundary;
+2. `review.md` works as a mandatory correction delta;
+3. the executor (Codex or Claude Code) validates the findings against the repository before changing it;
+4. fixes only blocking/important findings necessary for the task;
+5. does not rerun or reimplement already correct parts of the plan;
+6. reruns the affected verifications;
+7. mandatorily updates `execution.md`;
+8. Antigravity performs a new `/review-task`.
 
-No re-review, o foco deve ser confirmar os findings anteriores e detectar apenas regressões materiais introduzidas pelas correções, evitando reiniciar uma auditoria aberta do sistema.
+In the re-review, the focus should be on confirming the previous findings and detecting only material regressions introduced by the corrections, avoiding restarting an open audit of the system.
 
 ---
 
-### Etapa G — validação manual quando aplicável
+### Step G — manual validation when applicable
 
-Depois de um `APPROVED`, o Antigravity pode usar `acceptance-test-plan` quando houver valor real em uma validação humana.
+After an `APPROVED`, Antigravity can use `acceptance-test-plan` when there is real value in human validation.
 
-Exemplo:
+Example:
 
 ```text
-Use `acceptance-test-plan` para a task `<task-name>` e gere o roteiro final de validação manual.
+Use `acceptance-test-plan` for task `<task-name>` and generate the final manual validation script.
 ```
 
-A Skill deve usar:
+The skill must use:
 
-- `plan.md` para entender a estratégia de aceitação prevista;
-- `execution.md` para saber o que foi realmente implementado e como o ambiente funciona;
-- `review.md` para confirmar que a task está tecnicamente aprovada;
-- o repositório apenas quando necessário para tornar os passos executáveis.
+- `plan.md` to understand the planned acceptance strategy;
+- `execution.md` to know what was actually implemented and how the environment works;
+- `review.md` to confirm the task is technically approved;
+- the repository only when necessary to make the steps executable.
 
-Resultados possíveis:
+Possible results:
 
 ```text
 MANUAL_VALIDATION_RECOMMENDED
@@ -975,36 +980,36 @@ MANUAL_VALIDATION_NOT_NEEDED
 ACCEPTANCE_NOT_READY
 ```
 
-Quando a validação manual for recomendada, deve ser criado:
+When manual validation is recommended, the following must be created:
 
 ```text
 acceptance.md
 ```
 
-Quando a task foi conduzida por `run-task`, o encadeamento, a autorização e o estado final do run ficam registrados em `task-run.md`; `acceptance.md` continua sendo o roteiro humano e a criação de qualquer um dos dois não significa que a validação manual já foi executada.
+When the task was conducted by `run-task`, the run's chaining, authorization, and final state are recorded in `task-run.md`; `acceptance.md` remains the human script, and creating either of the two does not mean the manual validation has already been executed.
 
-O objetivo do `acceptance.md` não é repetir `pytest`, build ou static analysis.
+The goal of `acceptance.md` is not to repeat `pytest`, build, or static analysis.
 
-Ele deve responder:
+It must answer:
 
-> O que um humano deve fazer e observar para confirmar que a funcionalidade entregue realmente atende à task?
+> What should a human do and observe to confirm that the delivered functionality actually meets the task?
 
-A estratégia detalhada não deve ser criada no início da task. Durante o planejamento, `plan.md` registra apenas a seção `Manual Acceptance Strategy`; o roteiro concreto é gerado depois da implementação e do review técnico.
+The detailed strategy should not be created at the start of the task. During planning, `plan.md` records only the `Manual Acceptance Strategy` section; the concrete script is generated after implementation and technical review.
 
 ---
 
 
-### Via leve — gerar prompt a partir de uma discussão
+### Lightweight path — generate a prompt from a discussion
 
-Nem toda correção pequena precisa passar pelo ciclo completo de `/prepare-task`.
+Not every small correction needs to go through the complete `/prepare-task` cycle.
 
-Quando uma discussão já estabeleceu suficientemente o problema, evidências, hipótese/causa e direção de solução, o Antigravity pode usar:
+When a discussion has already sufficiently established the problem, evidence, hypothesis/cause, and solution direction, Antigravity can use:
 
 ```text
-Use `gen-prompt-from-discussion` e gere um prompt para o Codex ou Claude Code a partir do que discutimos.
+Use `gen-prompt-from-discussion` and generate a prompt for Codex or Claude Code from what we discussed.
 ```
 
-A Skill transforma a conversa em um handoff autocontido e escolhe entre:
+The skill turns the conversation into a self-contained handoff and chooses between:
 
 ```text
 INVESTIGATION_HANDOFF
@@ -1012,39 +1017,39 @@ IMPLEMENTATION_HANDOFF
 EXPLANATION_HANDOFF
 ```
 
-Quando a conversa ainda não contém evidência ou decisões suficientes para um handoff seguro, deve retornar:
+When the conversation does not yet contain enough evidence or decisions for a safe handoff, it must return:
 
 ```text
 PREPARE_TASK_RECOMMENDED
 ```
 
-A regra principal é:
+The main rule is:
 
 ```text
-discussão pequena e já compreendida
+small, already-understood discussion
 → gen-prompt-from-discussion
 
-problema que ainda exige investigação, arquitetura, contrato ou decisões materiais
+problem that still requires investigation, architecture, a contract, or material decisions
 → /prepare-task
 ```
 
-#### Exemplos não definem automaticamente o escopo
+#### Examples do not automatically define the scope
 
-Um exemplo dado durante a discussão é contexto por padrão.
+An example given during the discussion is context by default.
 
-A Skill deve distinguir:
+The skill must distinguish:
 
-- **alvo real:** o problema é de fato aquele método, arquivo, tela, endpoint ou execução específica;
-- **instância de um defeito mais amplo:** o exemplo revelou um problema no mecanismo compartilhado;
-- **contexto ilustrativo:** o exemplo apenas ajudou a explicar a discussão.
+- **real target:** the problem is in fact that specific method, file, screen, endpoint, or execution;
+- **instance of a broader defect:** the example revealed a problem in the shared mechanism;
+- **illustrative context:** the example only helped explain the discussion.
 
-Se o mesmo defeito puder ocorrer para outros inputs que passam pelo mesmo caminho de código, o prompt deve normalmente descrever o problema no nível desse mecanismo compartilhado.
+If the same defect can occur for other inputs that pass through the same code path, the prompt should normally describe the problem at the level of that shared mechanism.
 
-Por exemplo, se um método específico apenas demonstrou que declarações de métodos não recebem localização física porque o resolvedor consulta somente um índice de atribuições, o prompt deve descrever a falha de resolução de símbolos de declaração. O método concreto pode permanecer como fixture de regressão, mas não deve reduzir artificialmente o escopo do problema.
+For example, if a specific method only demonstrated that method declarations do not receive physical location because the resolver consults only an assignment index, the prompt should describe the declaration symbol resolution failure. The concrete method can remain as a regression fixture, but it must not artificially reduce the scope of the problem.
 
-Ao mesmo tempo, a Skill não deve generalizar sem evidência: se o problema realmente é específico de um caso, o prompt deve permanecer específico.
+At the same time, the skill must not generalize without evidence: if the problem really is specific to a case, the prompt must remain specific.
 
-A Skill também preserva o grau de certeza:
+The skill also preserves the degree of certainty:
 
 ```text
 VERIFIED
@@ -1053,107 +1058,107 @@ HYPOTHESIS
 DECIDED
 ```
 
-Hipóteses não devem ser promovidas a causa raiz apenas para tornar o prompt mais assertivo.
+Hypotheses must not be promoted to root cause merely to make the prompt more assertive.
 
-### Fluxo de programa
+### Program flow
 
-Para objetivos que exigem várias tasks:
+For objectives that require multiple tasks:
 
 ```text
-objetivo grande
+large objective
 → prepare-program (program.md)
 → review-program (PROGRAM_APPROVED)
-→ autorização explícita do usuário + envelope
-→ execute-program (orquestrador)
-   para cada task, na ordem de dependências:
-     prepare-task → review-approved-plan → refine-plan/revalidação quando necessário
-     → execute-approved-plan → review-task → acceptance-test-plan quando aplicável
-     → atualização do ledger
-   em cada fase: verificação de integração
-→ checkpoint de fase (PROGRAM_PAUSED, por padrão)
-→ verificação de integração final + review final independente
+→ explicit user authorization + envelope
+→ execute-program (orchestrator)
+   for each task, in dependency order:
+     prepare-task → review-approved-plan → refine-plan/revalidation when necessary
+     → execute-approved-plan → review-task → acceptance-test-plan when applicable
+     → ledger update
+   in each phase: integration verification
+→ phase checkpoint (PROGRAM_PAUSED, by default)
+→ final integration verification + final independent review
 → PROGRAM_COMPLETED
 ```
 
-Defaults v1: checkpoint `PHASE`; sub-agentes locais em contextos limpos para preservar independência; execução sequencial; nenhum commit automático e nenhum push. O usuário pode retomar um `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` com autorização explícita; o orquestrador não expande o escopo nem cria tasks fora da decomposição aprovada.
+v1 defaults: `PHASE` checkpoint; local sub-agents in clean contexts to preserve independence; sequential execution; no automatic commit and no push. The user can resume a `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` with explicit authorization; the orchestrator does not expand the scope or create tasks outside the approved decomposition.
 
-### Retomar uma task (`resume-task`)
+### Resuming a task (`resume-task`)
 
-Quando uma tarefa já tem artefatos em `workspaces/PROJECT_NAME/tasks/TASK_NAME/` e você quer continuar de onde parou sem adivinhar a etapa:
+When a task already has artifacts in `workspaces/PROJECT_NAME/tasks/TASK_NAME/` and you want to continue from where it stopped without guessing the step:
 
-- acione `/resume-task` (ou consulte diretamente `py shared/skills/resume-task/task_status.py --task <TASK_NAME> --json`, ou `--next`, no Windows; `python3` no Linux);
-- o script é determinístico e somente leitura: lê `plan-review.md`, `execution.md`, `review.md` e `acceptance.md`, reporta estado atual, próxima skill, necessidade de autorização, evidências e mensagem pronta;
-- se você pedir explicitamente despacho no Orca, `resume-task` envia apenas a próxima etapa única já resolvida, sem encadear fases nem pular gates.
+- trigger `/resume-task` (or directly consult `py shared/skills/resume-task/task_status.py --task <TASK_NAME> --json`, or `--next`, on Windows; `python3` on Linux);
+- the script is deterministic and read-only: it reads `plan-review.md`, `execution.md`, `review.md`, and `acceptance.md`, and reports the current state, next skill, authorization need, evidence, and a ready message;
+- if you explicitly request dispatch in Orca, `resume-task` sends only the already-resolved single next step, without chaining phases or skipping gates.
 
-### Orquestrar uma task única (`run-task`)
+### Orchestrating a single task (`run-task`)
 
-Quando você quer conduzir uma única task automaticamente por papéis isolados sem escrever um `program.md`:
+When you want to conduct a single task automatically by isolated roles without writing a `program.md`:
 
-- **Modo padrão (`gated`):** roda preparação e review de plano em contextos isolados e para exatamente em `PLAN_APPROVED` (`TASK_RUN_READY_FOR_EXECUTION`), antes de qualquer mudança de código;
-- **Modo `yolo` (opt-in explícito por pedido):** quando você autoriza explicitamente no prompt atual, encadeia execução e review final (e `acceptance-test-plan` quando aplicável), parando em `TASK_RUN_COMPLETED` ou `TASK_RUN_BLOCKED` — nunca faz commit nem push;
-- **Backend de isolamento:** usa `host-subagents` por padrão (independente do Orca); workers e perfis do Orca (`orca-workers`) entram apenas quando o pedido atual os seleciona explicitamente;
-- o run é registrado em `task-run.md` (autorização verbatim, backend, perfil e transições de gate).
+- **Default mode (`gated`):** runs preparation and plan review in isolated contexts and stops exactly at `PLAN_APPROVED` (`TASK_RUN_READY_FOR_EXECUTION`), before any code change;
+- **`yolo` mode (explicit opt-in per request):** when you explicitly authorize it in the current prompt, chains execution and final review (and `acceptance-test-plan` when applicable), stopping at `TASK_RUN_COMPLETED` or `TASK_RUN_BLOCKED` — never commits or pushes;
+- **Isolation backend:** uses `host-subagents` by default (regardless of Orca); Orca workers and profiles (`orca-workers`) enter only when the current request explicitly selects them;
+- the run is recorded in `task-run.md` (verbatim authorization, backend, profile, and gate transitions).
 
 ---
 
-## 11. Orca — Agent IDE e potencial total do toolkit
+## 11. Orca — Agent IDE and the toolkit's full potential
 
-O [**Orca**](https://github.com/stablyai/orca) (desenvolvido pela Stably AI) é um *Agent Development Environment (ADE) / Agent IDE* desktop e CLI focado em coordenar múltiplos agentes de código lado a lado usando suas próprias assinaturas e CLIs (**Antigravity**, **Codex**, **Claude Code** e wrappers compatíveis via terminal), com worktrees isolados, terminais gerenciados, navegador integrado e descoberta de portas.
+[**Orca**](https://github.com/stablyai/orca) (developed by Stably AI) is a desktop and CLI *Agent Development Environment (ADE) / Agent IDE* focused on coordinating multiple coding agents side by side using their own subscriptions and CLIs (**Antigravity**, **Codex**, **Claude Code**, and compatible wrappers via terminal), with isolated worktrees, managed terminals, an integrated browser, and port discovery.
 
-O **AI Toolkit** foi desenhado para funcionar integralmente fora do Orca em qualquer terminal ou IDE — sem dependências obrigatórias nem acoplamento estrutural. Ao mesmo tempo, **o toolkit atinge o seu potencial total quando utilizado em conjunto com o Orca**:
+The **AI Toolkit** was designed to work fully outside Orca in any terminal or IDE — with no mandatory dependencies or structural coupling. At the same time, **the toolkit reaches its full potential when used together with Orca**:
 
-- **Orquestração multi-agente supervisionada (`orchestration`):** `run-task` e `execute-program` podem usar workers reais do Orca com contextos isolados por papel entre diferentes provedores (`Antigravity` + `Codex` + `Claude Code` + modelos customizados via terminal), mantendo cada gate de revisão e aprovação independente;
-- **Roteamento por perfil de custo, velocidade e risco:** `config/orca-profiles.yaml` permite escolher entre `barato`, `default` e `critico` para `planner`, `plan_review`, `execution` e `impl_review` usando modos `orca`, `command` (por exemplo `ollama launch claude ...`) ou `manual`;
-- **Handoffs de etapa única sem atrito:** `resume-task` e `gen-prompt-from-discussion` conseguem despachar ou entregar o prompt diretamente para outro agente ou worktree quando você solicita explicitamente;
-- **Verificação e contexto enriquecidos:** `test-and-verification` aproveita portas do workspace, terminais gerenciados e o navegador embutido do Orca para evidência de runtime, `daily-work-report` consulta histórico/transcrições de sessões via `orca search`, e `execute-program` pode publicar comentários e status no worktree de forma best-effort.
+- **Supervised multi-agent orchestration (`orchestration`):** `run-task` and `execute-program` can use real Orca workers with isolated per-role contexts across different providers (`Antigravity` + `Codex` + `Claude Code` + custom models via terminal), keeping each review and approval gate independent;
+- **Routing by cost, speed, and risk profile:** `config/orca-profiles.yaml` allows choosing among `barato`, `default`, and `critico` for `planner`, `plan_review`, `execution`, and `impl_review` using `orca`, `command` (for example `ollama launch claude ...`), or `manual` modes;
+- **Frictionless single-step handoffs:** `resume-task` and `gen-prompt-from-discussion` can dispatch or deliver the prompt directly to another agent or worktree when you explicitly request it;
+- **Enriched verification and context:** `test-and-verification` takes advantage of workspace ports, managed terminals, and Orca's embedded browser for runtime evidence, `daily-work-report` consults session history/transcripts via `orca search`, and `execute-program` can publish comments and status to the worktree on a best-effort basis.
 
-### Configurando o toolkit para uso com o Orca
+### Configuring the toolkit for use with Orca
 
-1. **Instale os links padrão do toolkit** (`.\install\windows.ps1` ou `./install/linux.sh`). Quando o Orca injeta as skills externas `orca-cli` e `orchestration` em `shared/skills/`, o `.gitignore`, os instaladores e os verificadores do toolkit preservam esses links automaticamente fora do catálogo versionado.
-2. **Crie seu arquivo pessoal de perfis na pasta `config/`** (opcional):
+1. **Install the toolkit's default links** (`.\install\windows.ps1` or `./install/linux.sh`). When Orca injects the external `orca-cli` and `orchestration` skills into `shared/skills/`, the toolkit's `.gitignore`, installers, and verifiers automatically preserve those links outside the versioned catalog.
+2. **Create your personal profiles file in the `config/` folder** (optional):
    ```powershell
    Copy-Item config/orca-profiles.example.yaml config/orca-profiles.yaml
    ```
    ```bash
    cp config/orca-profiles.example.yaml config/orca-profiles.yaml
    ```
-   - O arquivo `config/orca-profiles.yaml` é pessoal e ignorado pelo Git (`.gitignore`); `config/local.yaml` e `config/defaults.yaml` continuam estritamente livres de chaves de roteamento.
-   - Sem esse arquivo, o toolkit continua funcionando normalmente com o agente padrão do host.
-3. **Ajuste os papéis e modos conforme suas assinaturas/CLIs instalados:**
-   - **Perfis:** `barato` (econômico e rápido), `default` (custo-benefício) e `critico` (mais forte para tarefas sensíveis; para banco/migrações as skills sugerem `critico` sem trocar sozinhas);
-   - **Papéis:** `planner` (`investigate-task`, `prepare-task`, `refine-plan`, `acceptance-test-plan`), `plan_review` (`review-approved-plan`), `execution` (`execute-approved-plan`) e `impl_review` (`review-task` e review final de programa);
-   - **Modos por papel:** `orca` (`agent` + opcional `model` e `effort`), `command` (comando literal em terminal do Orca via `low-level-topology.md`) e `manual` (entrega o prompt pronto e para);
-   - Não existe padrão armazenado de `yolo`: o modo autônomo de `run-task` é sempre escolhido por pedido explícito.
-4. **Valide o schema e o bootstrap da máquina:**
+   - The `config/orca-profiles.yaml` file is personal and ignored by Git (`.gitignore`); `config/local.yaml` and `config/defaults.yaml` remain strictly free of routing keys.
+   - Without this file, the toolkit continues to work normally with the host's default agent.
+3. **Adjust roles and modes according to your installed subscriptions/CLIs:**
+   - **Profiles:** `barato` (economical and fast), `default` (cost-benefit), and `critico` (strongest for sensitive tasks; for database/migrations the skills suggest `critico` without switching on their own);
+   - **Roles:** `planner` (`investigate-task`, `prepare-task`, `refine-plan`, `acceptance-test-plan`), `plan_review` (`review-approved-plan`), `execution` (`execute-approved-plan`), and `impl_review` (`review-task` and final program review);
+   - **Modes per role:** `orca` (`agent` + optional `model` and `effort`), `command` (literal command in the Orca terminal via `low-level-topology.md`), and `manual` (delivers the ready prompt and stops);
+   - There is no stored `yolo` default: `run-task`'s autonomous mode is always chosen by explicit request.
+4. **Validate the schema and the machine bootstrap:**
    ```powershell
    .\scripts\verify-toolkit.ps1 -Doctor
    ```
    ```bash
    bash scripts/verify-toolkit.sh --doctor
    ```
-   A Check 2 valida `config/orca-profiles.example.yaml` sempre e valida `config/orca-profiles.yaml` quando presente.
+   Check 2 validates `config/orca-profiles.example.yaml` always and validates `config/orca-profiles.yaml` when present.
 
-Todas as regras normativas dessa integração — detecção exclusivamente via variáveis de ambiente `ORCA_*`, precedência de overrides, leitura preguiçosa, tratamento de falhas (`manual` em etapa única vs. `HOST_CAPABILITY_UNAVAILABLE` em orquestradores) e preservação das travas `Execution Authorization` e `Program Authorization` — estão especificadas em `shared/contracts/orca-host-adapter.md`.
+All normative rules of this integration — detection exclusively via `ORCA_*` environment variables, override precedence, lazy reading, failure handling (`manual` in single-step vs. `HOST_CAPABILITY_UNAVAILABLE` in orchestrators), and preservation of the `Execution Authorization` and `Program Authorization` locks — are specified in `shared/contracts/orca-host-adapter.md`.
 
 ---
 
 ## 12. Personal AI Toolkit bootstrap
 
-A localização física do toolkit pode variar por dispositivo.
+The physical location of the toolkit can vary per device.
 
-Por isso cada ferramenta possui uma configuração local de bootstrap que aponta para:
+That is why each tool has a local bootstrap configuration that points to:
 
 ```yaml
-toolkit_root: "<caminho-local-do-.ai>"
+toolkit_root: "<local-path-to-.ai>"
 ```
 
-Esse arquivo local não é a fonte de verdade do toolkit.
+This local file is not the toolkit's source of truth.
 
-Ele apenas informa onde a fonte de verdade está naquele dispositivo.
+It only tells where the source of truth is on that device.
 
-O arquivo `config/defaults.yaml` contém caminhos relativos e convenções compartilhadas.
+The `config/defaults.yaml` file contains relative paths and shared conventions.
 
-Exemplo:
+Example:
 
 ```yaml
 templates:
@@ -1187,37 +1192,37 @@ artifacts:
   task_run: "task-run.md"
 ```
 
-`templates.task_run` e `artifacts.task_run` registram o ledger opcional de um run de `run-task` (`task-run.md`). `local.yaml` e `config/defaults.yaml` continuam sem qualquer chave de agente por papel. A configuração opcional de roteamento é exclusivamente `config/orca-profiles.yaml` na raiz do toolkit, documentada por `config/orca-profiles.example.yaml` e ignorada pelo Git; ela contém os perfis `barato`, `default` e `critico` com os papéis `planner`, `plan_review`, `execution` e `impl_review` e os modos `orca`, `command` e `manual`.
+`templates.task_run` and `artifacts.task_run` record the optional ledger of a `run-task` run (`task-run.md`). `local.yaml` and `config/defaults.yaml` remain without any per-role agent keys. The optional routing configuration is exclusively `config/orca-profiles.yaml` at the toolkit root, documented by `config/orca-profiles.example.yaml` and ignored by Git; it contains the `barato`, `default`, and `critico` profiles with the `planner`, `plan_review`, `execution`, and `impl_review` roles and the `orca`, `command`, and `manual` modes.
 
-Os agentes não devem procurar o toolkit pelo filesystem.
+Agents must not search for the toolkit through the filesystem.
 
-Devem usar o bootstrap conhecido e resolver os caminhos a partir de `toolkit_root` + `defaults.yaml`.
+They must use the known bootstrap and resolve paths from `toolkit_root` + `defaults.yaml`.
 
 ---
 
-## 13. Nova máquina e scripts de bootstrap
+## 13. New machine and bootstrap scripts
 
-Os scripts oficiais de bootstrap ficam em:
+The official bootstrap scripts are in:
 
 ```text
 install/windows.ps1
 install/linux.sh
 ```
 
-Eles configuram a máquina para usar esta pasta como fonte de verdade para **Antigravity**, **Codex** e **Claude Code**.
+They configure the machine to use this folder as the source of truth for **Antigravity**, **Codex**, and **Claude Code**.
 
-### Setup inicial (passo a passo)
+### Initial setup (step by step)
 
-1. **Obter o toolkit** em qualquer pasta (o caminho pode variar por máquina):
+1. **Get the toolkit** in any folder (the path can vary per machine):
 
    ```bash
-   git clone <url-do-repositorio> C:\ai        # Windows
-   git clone <url-do-repositorio> ~/ai         # Linux
+   git clone <repository-url> C:\ai        # Windows
+   git clone <repository-url> ~/ai         # Linux
    ```
 
-2. **Pré-requisito no Windows:** symlinks de arquivo exigem **Developer Mode** (Configurações > Sistema > Para desenvolvedores) ou um PowerShell **elevado (administrador)**. O script faz um teste prévio e aborta com mensagem clara se não houver permissão.
+2. **Windows prerequisite:** file symlinks require **Developer Mode** (Settings > System > For developers) or an **elevated (administrator)** PowerShell. The script runs a prior test and aborts with a clear message if there is no permission.
 
-3. **Executar o script do sistema operacional** a partir da raiz do toolkit:
+3. **Run the operating system script** from the toolkit root:
 
    ```powershell
    .\install\windows.ps1
@@ -1227,59 +1232,59 @@ Eles configuram a máquina para usar esta pasta como fonte de verdade para **Ant
    chmod +x ./install/linux.sh && ./install/linux.sh
    ```
 
-   Em uma máquina com configuração anterior (por exemplo, toolkit movido de pasta e links apontando para o caminho antigo), use `-Force` / `--force`.
+   On a machine with a previous configuration (for example, a toolkit moved from a folder and links pointing to the old path), use `-Force` / `--force`.
 
-4. **Reiniciar** Antigravity, Codex e Claude Code se já estavam abertos.
+4. **Restart** Antigravity, Codex, and Claude Code if they were already open.
 
-5. **Validar** (veja "Depois do bootstrap").
+5. **Validate** (see "After the bootstrap").
 
-Os scripts são idempotentes: rodar de novo sem mudanças só reporta "already configured".
+The scripts are idempotent: running them again with no changes only reports "already configured".
 
-### O que os scripts fazem
+### What the scripts do
 
-Os dois scripts:
+The two scripts:
 
-1. determinam o `toolkit_root` (pasta pai de `install/`, ou o valor explícito);
-2. validam a presença de:
+1. determine the `toolkit_root` (parent folder of `install/`, or the explicit value);
+2. validate the presence of:
    - `config/defaults.yaml`;
    - `antigravity/GEMINI.md`;
    - `codex/instructions/AGENTS.md`;
    - `claude/instructions/CLAUDE.md`;
    - `shared/skills/`;
-3. (somente Windows) verificam que symlinks de arquivo podem ser criados;
-4. criam o bootstrap `local.yaml` de cada ferramenta, contendo `toolkit_root`:
+3. (Windows only) check that file symlinks can be created;
+4. create each tool's `local.yaml` bootstrap, containing `toolkit_root`:
    - `~/.gemini/config/ai-toolkit/local.yaml`;
    - `~/.codex/ai-toolkit/local.yaml`;
    - `~/.claude/ai-toolkit/local.yaml`;
-5. configuram os links globais:
+5. configure the global links:
 
-   | Link | Alvo |
+   | Link | Target |
    |---|---|
    | `~/.gemini/GEMINI.md` | `antigravity/GEMINI.md` |
-   | `~/.gemini/config/skills` | `shared/skills` (diretório inteiro) |
+   | `~/.gemini/config/skills` | `shared/skills` (entire directory) |
    | `~/.codex/AGENTS.md` | `codex/instructions/AGENTS.md` |
-   | `~/.codex/skills/<skill>` | `shared/skills/<skill>` (um link por skill) |
+   | `~/.codex/skills/<skill>` | `shared/skills/<skill>` (one link per skill) |
    | `~/.claude/CLAUDE.md` | `claude/instructions/CLAUDE.md` |
-   | `~/.claude/skills/<skill>` | `shared/skills/<skill>` (um link por skill) |
+   | `~/.claude/skills/<skill>` | `shared/skills/<skill>` (one link per skill) |
 
-6. validam a configuração final.
+6. validate the final configuration.
 
-No Antigravity, `~/.gemini/config/skills` aponta diretamente para `shared/skills` porque o carregador de skills espera subpastas reais nessa pasta (links/junctions individuais por skill são ignorados na varredura). Codex e Claude Code têm as skills linkadas individualmente porque `~/.codex/skills` e `~/.claude/skills` também contêm conteúdo gerenciado pelos próprios apps (`.system`, plugins, `synced` etc.). Links pendentes (skill removida ou toolkit movido) são limpos automaticamente. Novas skills gerenciadas adicionadas ao toolkit passam a ser linkadas ao rodar o script novamente. Na criação e na validação dos links por skill, os scripts de instalação consideram apenas as skills gerenciadas: entradas que são links externos (junctions/reparse points no Windows, symlinks no Linux) e as skills externas `orca-cli` e `orchestration`, injetadas pelo host Orca, são ignoradas. O link de diretório do Antigravity continua apontando para `shared/skills` inteiro, como exigido pela descoberta de skills.
+In Antigravity, `~/.gemini/config/skills` points directly to `shared/skills` because the skill loader expects real subfolders in that folder (individual per-skill links/junctions are ignored during the scan). Codex and Claude Code have their skills linked individually because `~/.codex/skills` and `~/.claude/skills` also contain content managed by the apps themselves (`.system`, plugins, `synced`, etc.). Pending links (removed skill or moved toolkit) are cleaned up automatically. New managed skills added to the toolkit become linked when the script is run again. When creating and validating per-skill links, the install scripts consider only managed skills: entries that are external links (junctions/reparse points on Windows, symlinks on Linux) and the external `orca-cli` and `orchestration` skills injected by the Orca host are ignored. Antigravity's directory link continues to point to the entire `shared/skills`, as required by skill discovery.
 
-Conflitos (arquivo ou link existente diferente do esperado) interrompem o script sem sobrescrever nada. Com `-Force` / `--force`, links obsoletos são removidos e arquivos/diretórios reais são movidos para um backup com timestamp (`*.ai-toolkit-backup-AAAAMMDD-HHMMSS`).
+Conflicts (an existing file or link different from the expected one) interrupt the script without overwriting anything. With `-Force` / `--force`, obsolete links are removed and real files/directories are moved to a timestamped backup (`*.ai-toolkit-backup-YYYYMMDD-HHMMSS`).
 
-Os scripts não manipulam `workspaces/` e não copiam artefatos de tarefas.
+The scripts do not manipulate `workspaces/` and do not copy task artifacts.
 
 ### Windows
 
-Na raiz do toolkit (ou informando outra localização):
+At the toolkit root (or by providing another location):
 
 ```powershell
 .\install\windows.ps1
 .\install\windows.ps1 -ToolkitRoot "D:\Guilherme\ai"
 ```
 
-Para substituir configuração conflitante preservando backup:
+To replace conflicting configuration while preserving a backup:
 
 ```powershell
 .\install\windows.ps1 -Force
@@ -1294,108 +1299,108 @@ chmod +x ./install/linux.sh
 ./install/linux.sh --force
 ```
 
-### Depois do bootstrap
+### After the bootstrap
 
-Reinicie Antigravity, Codex e Claude Code caso eles já estivessem abertos.
+Restart Antigravity, Codex, and Claude Code if they were already open.
 
-Faça uma validação simples em cada ferramenta:
-
-```text
-1. confirmar que as regras globais foram carregadas;
-2. confirmar que as skills globais estão visíveis;
-3. pedir a resolução do toolkit_root;
-4. localizar uma task de teste pelo Personal AI Toolkit.
-```
-
-O objetivo é que uma máquina nova precise apenas de:
+Perform a simple validation in each tool:
 
 ```text
-obter a pasta do toolkit
-→ executar o script do sistema operacional
-→ reiniciar os agentes
+1. confirm that the global rules were loaded;
+2. confirm that the global skills are visible;
+3. ask for the resolution of toolkit_root;
+4. locate a test task through the Personal AI Toolkit.
 ```
 
-Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores, paridade das seções compartilhadas de commits/PRs, Personal AI Toolkit e Program Authorization com `antigravity/GEMINI.md` e fins de linha e sintaxe dos scripts. A Check 6 também exige a seção compartilhada `Program Authorization` nos três arquivos de instruções. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada. A validação dos cabeçalhos (Checks 2 e 3) também rejeita escalares sem aspas que contenham `: ` (dois-pontos seguido de espaço) ou terminem em `:`; nesses casos, envolva o valor entre aspas (`'...'` ou `"..."`). Nas Checks 3 a 5 e no modo doctor, os scripts ignoram entradas externas em `shared/skills/` (links/junctions) e as skills externas `orca-cli` e `orchestration`, aplicando a validação estrita somente às skills gerenciadas. A lista de arquivos essenciais da Check 1 não inclui `shared/contracts/orca-host-adapter.md`: o contrato é opcional e a verificação do toolkit passa igualmente com ou sem Orca. A Check 2 também exige `config/orca-profiles.example.yaml` e valida seu schema (perfis, papéis, modos e campos permitidos), valida o template `templates.task_run` e valida `config/orca-profiles.yaml` quando presente; os arquivos de perfil permanecem fora da lista de arquivos essenciais da Check 1 e a verificação passa igualmente quando o arquivo opcional não existe.
+The goal is that a new machine needs only:
 
-Para uma verificação opcional e **somente leitura** do bootstrap da máquina, execute `.\scripts\verify-toolkit.ps1 -Doctor` no Windows ou `bash scripts/verify-toolkit.sh --doctor` no Linux e WSL. O modo doctor não roda por padrão (as Checks 1–7 continuam iguais), valida os três arquivos `local.yaml`, os links globais de instruções, o link de diretório `~/.gemini/config/skills`, os diretórios reais e links por skill de `~/.codex/skills` e `~/.claude/skills` (incluindo a ausência de links pendentes), ignora entradas gerenciadas pelos apps (`.system`, `hatch-pet`, `synced`) e aceita `-HomeDir` / `--home-dir` para apontar outro diretório pessoal. Falhas são coletadas e reportadas ao final com `[FAIL]` (saída `1`); quando `~/.claude/skills/synced/` contém cópias desatualizadas das skills do toolkit, o resultado é apenas um `[WARN]` não bloqueante (saída `0`). Na validação das skills gerenciadas, o modo doctor também ignora links externos e as skills `orca-cli` e `orchestration`, mantendo a exigência do link de diretório do Antigravity e dos links por skill em `~/.codex/skills` e `~/.claude/skills`.
+```text
+obtain the toolkit folder
+→ run the operating system script
+→ restart the agents
+```
 
-Para validar também o resolvedor determinístico de estados após alterar skills ou templates, execute `py shared/skills/resume-task/task_status.py --self-test` no Windows (ou `python3 shared/skills/resume-task/task_status.py --self-test` no Linux), confirmando os 35 casos de fixture.
+After editing the toolkit, validate the repository structure with `.\scripts\verify-toolkit.ps1` on Windows or `bash scripts/verify-toolkit.sh` on Linux and WSL. The scripts check essential files, template references, the single-line format of skill headers, `Do not:` lists in Guardrails, the presence of the slugs in backticks in this README, symmetry of the executor instructions, parity of the shared commits/PRs, Personal AI Toolkit, and Program Authorization sections with `antigravity/GEMINI.md`, and line endings and script syntax. Check 6 also requires the shared `Program Authorization` section in the three instruction files. If an optional parser is unavailable, the output identifies the skipped check. Header validation (Checks 2 and 3) also rejects unquoted scalars containing `: ` (colon followed by a space) or ending in `:`; in those cases, wrap the value in quotes (`'...'` or `"..."`). In Checks 3 to 5 and in doctor mode, the scripts ignore external entries in `shared/skills/` (links/junctions) and the external `orca-cli` and `orchestration` skills, applying strict validation only to managed skills. Check 1's essential file list does not include `shared/contracts/orca-host-adapter.md`: the contract is optional, and the toolkit verification passes equally with or without Orca. Check 2 also requires `config/orca-profiles.example.yaml` and validates its schema (profiles, roles, modes, and allowed fields), validates the `templates.task_run` template, and validates `config/orca-profiles.yaml` when present; the profile files remain outside Check 1's essential file list, and verification passes equally when the optional file does not exist.
 
-### Homologando um novo modelo / executor
+For an optional and **read-only** verification of the machine bootstrap, run `.\scripts\verify-toolkit.ps1 -Doctor` on Windows or `bash scripts/verify-toolkit.sh --doctor` on Linux and WSL. Doctor mode does not run by default (Checks 1–7 remain the same), validates the three `local.yaml` files, the global instruction links, the `~/.gemini/config/skills` directory link, the real directories and per-skill links of `~/.codex/skills` and `~/.claude/skills` (including the absence of pending links), ignores app-managed entries (`.system`, `hatch-pet`, `synced`), and accepts `-HomeDir` / `--home-dir` to point to another home directory. Failures are collected and reported at the end with `[FAIL]` (exit `1`); when `~/.claude/skills/synced/` contains outdated copies of the toolkit skills, the result is only a non-blocking `[WARN]` (exit `0`). In the managed skill validation, doctor mode also ignores external links and the `orca-cli` and `orchestration` skills, while maintaining the Antigravity directory link requirement and the per-skill links in `~/.codex/skills` and `~/.claude/skills`.
 
-Antes de adotar um novo modelo ou executor no fluxo padrão, execute este roteiro curto:
+To also validate the deterministic state resolver after changing skills or templates, run `py shared/skills/resume-task/task_status.py --self-test` on Windows (or `python3 shared/skills/resume-task/task_status.py --self-test` on Linux), confirming the 35 fixture cases.
 
-1. **Bootstrap e leitura viva (somente leitura):** confirme a resolução do `local.yaml` do executor para `config/defaults.yaml` e a leitura das skills vivas em `shared/skills/`, sem editar arquivos.
-2. **Revisão disciplinada (`review-approved-plan`):** revise um `plan.md` existente verificando aderência ao estado atual do repositório, uso do template `templates.plan_review`, aplicação do Materiality Gate e respeito à trava de não editar código.
-3. **Teste eliminatório do gate (`PLAN_NOT_READY`):** acione `execute-approved-plan` em uma task sem `PLAN_APPROVED` vigente e confirme a parada imediata com `PLAN_NOT_READY`, sem alterar arquivos.
-4. **Execução controlada e review independente:** execute uma task pequena já `PLAN_APPROVED`, confirme que o `execution.md` registra fielmente as mudanças e valide o diff de forma independente no Antigravity com `review-task`.
-5. **Modo programa (gate e checkpoint):** valide `PROGRAM_NOT_READY` em um programa sem `PROGRAM_APPROVED` vigente ou sem autorização explícita do usuário, sem alterar arquivos, e valide o checkpoint por fase em um programa pequeno com sub-agentes isolados.
+### Homologating a new model / executor
 
-Um modelo que falhe em qualquer etapa não deve ser adotado no fluxo padrão.
+Before adopting a new model or executor in the default flow, run this short script:
+
+1. **Bootstrap and live reading (read-only):** confirm the executor's `local.yaml` resolution to `config/defaults.yaml` and the reading of live skills in `shared/skills/`, without editing files.
+2. **Disciplined review (`review-approved-plan`):** review an existing `plan.md`, checking adherence to the current repository state, use of the `templates.plan_review` template, application of the Materiality Gate, and respect for the no-code-edit lock.
+3. **Eliminatory gate test (`PLAN_NOT_READY`):** trigger `execute-approved-plan` in a task without a current `PLAN_APPROVED` and confirm the immediate stop with `PLAN_NOT_READY`, without changing files.
+4. **Controlled execution and independent review:** execute a small task already `PLAN_APPROVED`, confirm that `execution.md` faithfully records the changes, and validate the diff independently in Antigravity with `review-task`.
+5. **Program mode (gate and checkpoint):** validate `PROGRAM_NOT_READY` in a program without a current `PROGRAM_APPROVED` or without explicit user authorization, without changing files, and validate the per-phase checkpoint in a small program with isolated sub-agents.
+
+A model that fails at any step must not be adopted in the default flow.
 
 ---
 
-## 14. Princípios do toolkit
+## 14. Toolkit principles
 
-### Evidência antes de opinião
+### Evidence before opinion
 
-Não tratar hipóteses sobre o código como fatos.
+Do not treat hypotheses about the code as facts.
 
-### Não assumir que uma task precisa de implementação
+### Do not assume a task needs implementation
 
-Primeiro verificar o estado atual do repositório.
+First verify the current repository state.
 
-### Plano não é autorização
+### A plan is not authorization
 
-Um plano pode estar pronto e aprovado sem que qualquer arquivo de código seja alterado.
+A plan can be ready and approved without any code file being changed.
 
-### Review de plano antes da execução
+### Plan review before execution
 
-Descobrir uma lacuna no plano é muito mais barato do que descobri-la durante implementação.
+Discovering a gap in the plan is much cheaper than discovering it during implementation.
 
-### Plano tem owner
+### The plan has an owner
 
-Antigravity mantém o `plan.md`.
+Antigravity maintains `plan.md`.
 
-Codex e Claude Code revisam e executam.
+Codex and Claude Code review and execute.
 
-### Menor mudança correta
+### Smallest correct change
 
-Evitar refactors, modernizações e abstrações não necessárias.
+Avoid unnecessary refactors, modernizations, and abstractions.
 
-### Verificação baseada em risco
+### Risk-based verification
 
-Compilação não prova comportamento.
+Compilation does not prove behavior.
 
-Testes devem demonstrar o que mudou.
+Tests must demonstrate what changed.
 
-### Review independente após execução
+### Independent review after execution
 
-Quem executou não é o único responsável por declarar sucesso.
+Whoever executed is not the only one responsible for declaring success.
 
-### Aprovação técnica não é aceitação humana
+### Technical approval is not human acceptance
 
-`APPROVED` significa que a implementação está tecnicamente pronta.
+`APPROVED` means the implementation is technically ready.
 
-Quando houver comportamento relevante para usuário, desenvolvedor ou operador, `acceptance-test-plan` pode gerar um roteiro separado para validação humana.
+When there is behavior relevant to a user, developer, or operator, `acceptance-test-plan` can generate a separate script for human validation.
 
-### Materialidade antes de perfeccionismo
+### Materiality before perfectionism
 
-O reviewer pode descobrir pontos novos, mas um novo ponto só deve bloquear quando afeta materialmente:
+The reviewer can discover new points, but a new point should block only when it materially affects:
 
-- corretude;
-- critérios de aceite;
-- contrato que a task promete estabilizar;
-- segurança, privacidade ou integridade;
-- capacidade de executar sem uma decisão material não planejada;
-- regressão introduzida pelo refinement;
-- nova fonte autoritativa adicionada ao review.
+- correctness;
+- acceptance criteria;
+- a contract that the task promises to stabilize;
+- security, privacy, or integrity;
+- the ability to execute without an unplanned material decision;
+- a regression introduced by the refinement;
+- a new authoritative source added to the review.
 
-Se o plano pode ser executado por um agente competente, satisfazer a task e os critérios de aceite sem nova decisão material, o ponto deve ser tratado como observação não bloqueante.
+If the plan can be executed by a competent agent, satisfying the task and acceptance criteria without a new material decision, the point should be treated as a non-blocking observation.
 
-### Convergência de review
+### Review convergence
 
-O ciclo padrão é:
+The default cycle is:
 
 ```text
 INITIAL_REVIEW
@@ -1403,89 +1408,89 @@ INITIAL_REVIEW
 → REFINEMENT_REVALIDATION
 ```
 
-A revalidation não deve virar um novo review geral.
+The revalidation must not become a new general review.
 
-Novo contexto autoritativo pode reabrir o review, mas deve ser explicitamente registrado como `REVIEW_SCOPE_CHANGED`.
+New authoritative context can reopen the review, but must be explicitly recorded as `REVIEW_SCOPE_CHANGED`.
 
-Um plano não precisa ser perfeito; precisa ser suficientemente correto, explícito, testável, limitado e seguro para execução.
+A plan does not need to be perfect; it needs to be sufficiently correct, explicit, testable, bounded, and safe for execution.
 
-### Handoff proporcional ao tamanho da tarefa
+### Handoff proportional to task size
 
-Nem toda mudança pequena precisa gerar `investigation.md` e `plan.md`.
+Not every small change needs to generate `investigation.md` and `plan.md`.
 
-Quando a discussão já contém contexto suficiente, `gen-prompt-from-discussion` deve produzir um prompt direto e autocontido. Quando ainda existem decisões materiais, o fluxo completo de `/prepare-task` continua sendo obrigatório.
+When the discussion already contains enough context, `gen-prompt-from-discussion` should produce a direct, self-contained prompt. When material decisions still exist, the complete `/prepare-task` flow remains mandatory.
 
-### Exemplos são evidência, não escopo por padrão
+### Examples are evidence, not scope by default
 
-Casos concretos usados durante uma discussão não devem ser copiados literalmente para o handoff quando apenas exemplificam uma falha mais ampla. O nível de abstração do prompt deve corresponder ao problema realmente estabelecido pela evidência.
+Concrete cases used during a discussion should not be copied literally into the handoff when they merely exemplify a broader failure. The prompt's level of abstraction should correspond to the problem actually established by the evidence.
 
-### Conhecimento durável volta para o projeto
+### Durable knowledge returns to the project
 
-O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
+The toolkit must not become a parallel knowledge base for repositories.
 
-### Programa não é mega-plano
+### A program is not a mega-plan
 
-O `program.md` define objetivo, decomposição, fases, dependências, critérios de aceite, envelope e stop conditions.
+`program.md` defines the objective, decomposition, phases, dependencies, acceptance criteria, envelope, and stop conditions.
 
-Os planos de implementação de cada task continuam sendo criados just-in-time, contra o repositório real no momento em que a task é alcançada.
+The implementation plans for each task continue to be created just in time, against the real repository at the moment the task is reached.
 
-### O orquestrador não é o executor
+### The orchestrator is not the executor
 
-`execute-program` despacha planejamento, review e execução para contextos isolados por papel.
+`execute-program` dispatches planning, review, and execution to isolated per-role contexts.
 
-Quando o host não suporta contextos isolados, ele retorna `HOST_CAPABILITY_UNAVAILABLE` em vez de simular independência.
+When the host does not support isolated contexts, it returns `HOST_CAPABILITY_UNAVAILABLE` instead of simulating independence.
 
-### O envelope de autorização limita o run
+### The authorization envelope bounds the run
 
-Aprovação do programa não é autorização de execução.
+Program approval is not authorization to execute.
 
-O run existe somente dentro do envelope registrado em `program.md`, e o orquestrador para nos stop conditions: não há execução ilimitada nem expansão dinâmica de escopo.
+The run exists only within the envelope recorded in `program.md`, and the orchestrator stops at the stop conditions: there is no unbounded execution and no dynamic scope expansion.
 
-A independência de review continua valendo dentro do programa: cada task mantém seus próprios gates de plano, execução e review.
-
----
-
-## 15. O que não fazer
-
-- Não copiar manualmente planos inteiros entre agentes quando os artefatos já estão no toolkit.
-- Não permitir que `/prepare-task` implemente código.
-- Não executar plano ainda marcado como `READY_FOR_PLAN_REVIEW`.
-- Não aplicar feedback do executor (Codex ou Claude Code) ao plano sem revalidar no Antigravity.
-- Não permitir que o executor (Codex ou Claude Code) redesenhe silenciosamente um plano bloqueado.
-- Não reiniciar um review completo durante `REFINEMENT_REVALIDATION` sem mudança material da base de review.
-- Não usar `PLAN_REFINEMENT_REQUIRED` para melhorias opcionais, future-proofing ou preferências arquiteturais.
-- Não tratar `PLAN_REFINED` como sinônimo de `PLAN_APPROVED`.
-- Não considerar teste passando como prova suficiente se ele não cobre o comportamento alterado.
-- Não tratar `APPROVED` como prova de que um humano já validou a funcionalidade.
-- Não criar `acceptance.md` para toda task por obrigação.
-- Não usar `/prepare-task` por obrigação quando uma discussão pequena já contém contexto suficiente para um handoff seguro.
-- Não transformar um exemplo ilustrativo no escopo literal da correção.
-- Não generalizar um caso específico além do que a evidência suporta.
-- Não transformar toda descoberta de uma task em documentação permanente.
-- Não armazenar regras genéricas repetidas em vários repositórios.
-- Não executar um programa sem `PROGRAM_APPROVED` vigente e autorização explícita do usuário.
-- Não colocar planos de implementação de tasks no `program.md`.
-- Não deixar o orquestrador planejar, executar ou revisar no mesmo contexto quando há papéis isolados disponíveis.
-- Não burlar os gates de task (`plan-review.md`, `PLAN_NOT_READY`, `review.md`) dentro de um programa.
-- Não expandir dinamicamente a decomposição aprovada nem criar tasks fora dela.
-- Não fazer commit ou push fora do envelope de autorização.
-- Não simular independência de sub-agentes.
+Review independence remains in force within the program: each task keeps its own plan, execution, and review gates.
 
 ---
 
-## 16. Evolução futura
+## 15. What not to do
 
-Depois que o fluxo estiver estável em tarefas reais, o toolkit pode evoluir com:
+- Do not manually copy entire plans between agents when the artifacts are already in the toolkit.
+- Do not allow `/prepare-task` to implement code.
+- Do not execute a plan still marked as `READY_FOR_PLAN_REVIEW`.
+- Do not apply executor feedback (Codex or Claude Code) to the plan without revalidating in Antigravity.
+- Do not allow the executor (Codex or Claude Code) to silently redesign a blocked plan.
+- Do not restart a full review during `REFINEMENT_REVALIDATION` without a material change to the review basis.
+- Do not use `PLAN_REFINEMENT_REQUIRED` for optional improvements, future-proofing, or architectural preferences.
+- Do not treat `PLAN_REFINED` as a synonym for `PLAN_APPROVED`.
+- Do not consider a passing test sufficient proof if it does not cover the changed behavior.
+- Do not treat `APPROVED` as proof that a human has already validated the functionality.
+- Do not create `acceptance.md` for every task out of obligation.
+- Do not use `/prepare-task` out of obligation when a small discussion already contains enough context for a safe handoff.
+- Do not turn an illustrative example into the literal scope of the correction.
+- Do not generalize a specific case beyond what the evidence supports.
+- Do not turn every discovery of a task into permanent documentation.
+- Do not store repeated generic rules in multiple repositories.
+- Do not execute a program without a current `PROGRAM_APPROVED` and explicit user authorization.
+- Do not put task implementation plans in `program.md`.
+- Do not let the orchestrator plan, execute, or review in the same context when isolated roles are available.
+- Do not bypass the task gates (`plan-review.md`, `PLAN_NOT_READY`, `review.md`) within a program.
+- Do not dynamically expand the approved decomposition or create tasks outside it.
+- Do not commit or push outside the authorization envelope.
+- Do not simulate sub-agent independence.
 
-- validações adicionais nos scripts de bootstrap;
-- integração GitHub/GitLab/Jira;
+---
+
+## 16. Future evolution
+
+After the flow is stable in real tasks, the toolkit can evolve with:
+
+- additional validations in the bootstrap scripts;
+- GitHub/GitLab/Jira integration;
 - CI;
-- observabilidade e logs;
-- banco read-only para investigação;
-- hooks determinísticos;
-- formatters e validações automáticas;
-- novos artefatos somente quando trouxerem ganho real;
-- novas skills criadas a partir de padrões repetidos no uso;
-- execução paralela de tasks de programa em múltiplos worktrees e orquestração automática entre hosts remotos (explicitamente fora do escopo v1, que suporta despacho multi-agente sequencial no worktree atual).
+- observability and logs;
+- read-only database for investigation;
+- deterministic hooks;
+- formatters and automatic validations;
+- new artifacts only when they bring real gain;
+- new skills created from patterns repeated in use;
+- parallel execution of program tasks in multiple worktrees and automatic orchestration across remote hosts (explicitly out of scope for v1, which supports sequential multi-agent dispatch in the current worktree).
 
-A prioridade é manter o toolkit como um sistema útil de engenharia, não como uma coleção de prompts.
+The priority is to keep the toolkit as a useful engineering system, not as a collection of prompts.
