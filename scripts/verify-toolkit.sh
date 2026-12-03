@@ -269,10 +269,40 @@ done
 ok 'Guardrails'
 
 check=5
-for skill in "${skills[@]}"; do
-  grep -Fq -- "$(printf '\140%s\140' "${skill##*/}")" README.md || fail "Missing README slug: ${skill##*/}"
+guides='workflows.md artifacts-and-skills.md orca-integration.md bootstrap-and-homologation.md principles-and-antipatterns.md'
+[[ -d docs/en ]] || fail 'Missing directory: docs/en'
+[[ -d docs/pt-BR ]] || fail 'Missing directory: docs/pt-BR'
+[[ -f docs/pt-BR/README.md ]] || fail 'Missing file: docs/pt-BR/README.md'
+for guide in $guides; do
+  [[ -f "docs/en/$guide" ]] || fail "Missing file: docs/en/$guide"
+  [[ -f "docs/pt-BR/$guide" ]] || fail "Missing file: docs/pt-BR/$guide"
 done
-ok 'README skill slugs'
+for entry in docs/en/* docs/pt-BR/*; do
+  if [[ -d "$entry" ]]; then fail "Unexpected directory: $entry"; fi
+  name="${entry##*/}"
+  case "$entry" in
+    docs/pt-BR/README.md) continue ;;
+  esac
+  matched=0
+  for guide in $guides; do
+    if [[ "$name" == "$guide" ]]; then matched=1; break; fi
+  done
+  ((matched == 1)) || fail "Unexpected file: $entry"
+done
+for skill in "${skills[@]}"; do
+  slug="$(printf '\140%s\140' "${skill##*/}")"
+  grep -Fq -- "$slug" docs/en/artifacts-and-skills.md || fail "Missing docs/en slug: ${skill##*/}"
+  grep -Fq -- "$slug" docs/pt-BR/artifacts-and-skills.md || fail "Missing docs/pt-BR slug: ${skill##*/}"
+done
+grep -Fq -- '(docs/pt-BR/README.md)' README.md || fail 'README.md is missing the docs/pt-BR/README.md link'
+grep -Fq -- '(../../README.md)' docs/pt-BR/README.md || fail 'docs/pt-BR/README.md is missing the ../../README.md link'
+for guide in $guides; do
+  grep -Fq -- "(docs/en/$guide)" README.md || fail "README.md is missing the docs/en/$guide link"
+  if ! grep -Fq -- "(./$guide)" docs/pt-BR/README.md && ! grep -Fq -- "($guide)" docs/pt-BR/README.md; then
+    fail "docs/pt-BR/README.md is missing the $guide link"
+  fi
+done
+ok 'Docs structure, parity, and skill slugs'
 
 check=6
 # Preserve trailing newlines through command substitution.

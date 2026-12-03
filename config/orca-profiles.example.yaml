@@ -24,7 +24,7 @@
 # There is no stored "yolo" default: run-task modes are selected per request.
 #
 # Model homologation: deepseek-v4.1-flash:cloud has not completed the 5-step
-# checklist in README.md (section "Homologating a new model / executor").
+# checklist in docs/en/bootstrap-and-homologation.md (section "Homologating a new model / executor").
 # Validate it before relying on it as the default executor.
 profiles:
   barato:

@@ -286,12 +286,47 @@ try {
     Write-CheckOK 'Guardrails'
 
     $check = 5
-    $readme = [IO.File]::ReadAllText((Join-Path $root 'README.md'))
+    $docsEn = Join-Path $root 'docs/en'
+    $docsPt = Join-Path $root 'docs/pt-BR'
+    $guides = @('workflows.md', 'artifacts-and-skills.md', 'orca-integration.md',
+        'bootstrap-and-homologation.md', 'principles-and-antipatterns.md')
+    if (!(Test-Path -LiteralPath $docsEn -PathType Container)) { throw 'Missing directory: docs/en' }
+    if (!(Test-Path -LiteralPath $docsPt -PathType Container)) { throw 'Missing directory: docs/pt-BR' }
+    if (!(Test-Path -LiteralPath (Join-Path $docsPt 'README.md') -PathType Leaf)) { throw 'Missing file: docs/pt-BR/README.md' }
+    foreach ($guide in $guides) {
+        foreach ($pair in @(@{ Dir = $docsEn; Label = 'docs/en' }, @{ Dir = $docsPt; Label = 'docs/pt-BR' })) {
+            $path = Join-Path $pair.Dir $guide
+            if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing file: $($pair.Label)/$guide" }
+        }
+    }
+    foreach ($entry in @(Get-ChildItem -LiteralPath $docsEn -Force)) {
+        if ($entry.PSIsContainer) { throw "Unexpected directory in docs/en: $($entry.Name)" }
+        if ($guides -cnotcontains $entry.Name) { throw "Unexpected file in docs/en: $($entry.Name)" }
+    }
+    foreach ($entry in @(Get-ChildItem -LiteralPath $docsPt -Force)) {
+        if ($entry.PSIsContainer) { throw "Unexpected directory in docs/pt-BR: $($entry.Name)" }
+        if (($guides -cnotcontains $entry.Name) -and ($entry.Name -cne 'README.md')) {
+            throw "Unexpected file in docs/pt-BR: $($entry.Name)"
+        }
+    }
+    $enSkills = [IO.File]::ReadAllText((Join-Path $docsEn 'artifacts-and-skills.md'))
+    $ptSkills = [IO.File]::ReadAllText((Join-Path $docsPt 'artifacts-and-skills.md'))
     foreach ($skill in $skills) {
         $slug = [char]96 + $skill.Name + [char]96
-        if (!$readme.Contains($slug)) { throw "Missing README slug: $($skill.Name)" }
+        if (!$enSkills.Contains($slug)) { throw "Missing docs/en slug: $($skill.Name)" }
+        if (!$ptSkills.Contains($slug)) { throw "Missing docs/pt-BR slug: $($skill.Name)" }
     }
-    Write-CheckOK 'README skill slugs'
+    $readme = [IO.File]::ReadAllText((Join-Path $root 'README.md'))
+    $ptReadme = [IO.File]::ReadAllText((Join-Path $docsPt 'README.md'))
+    if (!$readme.Contains('(docs/pt-BR/README.md)')) { throw 'README.md is missing the docs/pt-BR/README.md link' }
+    if (!$ptReadme.Contains('(../../README.md)')) { throw 'docs/pt-BR/README.md is missing the ../../README.md link' }
+    foreach ($guide in $guides) {
+        if (!$readme.Contains("(docs/en/$guide)")) { throw "README.md is missing the docs/en/$guide link" }
+        if (!$ptReadme.Contains("(./$guide)") -and !$ptReadme.Contains("($guide)")) {
+            throw "docs/pt-BR/README.md is missing the $guide link"
+        }
+    }
+    Write-CheckOK 'Docs structure, parity, and skill slugs'
 
     $check = 6
     $codex = [IO.File]::ReadAllText((Join-Path $root 'codex/instructions/AGENTS.md'))
