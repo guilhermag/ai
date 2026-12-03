@@ -92,6 +92,115 @@ read_mapping() {
   ' "$3"
 }
 
+# Validate the constrained nested YAML used by config/orca-profiles*.yaml.
+validate_orca_profiles() {
+  local file="$1" complete="$2"
+  awk -v complete="$complete" -v label="$file" '
+    function invalid(message) { print label ":" FNR ": " message > "/dev/stderr"; failed=1; exit 1 }
+    function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
+    function scalar(value, key,   first, last) {
+      first = substr(value, 1, 1)
+      last = substr(value, length(value), 1)
+      if (first == "\"" || first == sprintf("%c", 39)) {
+        if (length(value) < 2 || first != last) invalid("unbalanced scalar quotes: " key)
+        value = substr(value, 2, length(value) - 2)
+      } else if (last == "\"" || last == sprintf("%c", 39) || value ~ /^([|>\[\{\]&*!]|-[[:space:]])/) {
+        invalid("unsupported scalar: " key)
+      } else if (value ~ /:[[:space:]]|:$/) {
+        invalid("unquoted colon in scalar (wrap value in quotes): " key)
+      }
+      if (length(value) == 0) invalid("empty scalar: " key)
+      return value
+    }
+    { sub(/\r$/, "") }
+    /^[[:space:]]*(#|$)/ { next }
+    {
+      if (index($0, "\t") > 0) invalid("tab indentation is not allowed")
+      indent = 0
+      if (match($0, /^ */) > 0) indent = RLENGTH
+      content = substr($0, indent + 1)
+      colon = index(content, ":")
+      if (colon < 2) invalid("missing key or : separator")
+      key = trim(substr(content, 1, colon - 1))
+      value = trim(substr(content, colon + 1))
+      if (key !~ /^[A-Za-z0-9_-]+$/) invalid("invalid key: " key)
+      if (indent == 0) {
+        if (key != "profiles" || value != "") invalid("expected profiles: at the top level")
+        if (section) invalid("duplicate profiles section")
+        section = 1
+      } else if (indent == 2) {
+        if (!section) invalid("profile outside the profiles section")
+        if (value != "") invalid("profile " key " must not have a scalar value")
+        if (key !~ /^(barato|default|critico)$/) invalid("unknown profile: " key)
+        if (key in seenp) invalid("duplicate profile: " key)
+        seenp[key] = 1
+        pcount[key] = 0
+        nprofiles++
+        curp = key
+        curr = ""
+      } else if (indent == 4) {
+        if (curp == "") invalid("role outside a profile")
+        if (value != "") invalid("role " key " must not have a scalar value")
+        if (key !~ /^(planner|plan_review|execution|impl_review)$/) invalid("unknown role: " key)
+        rk = curp SUBSEP key
+        if (rk in seenr) invalid("duplicate role: " key)
+        seenr[rk] = 1
+        rcount[rk] = 0
+        pcount[curp]++
+        curr = key
+      } else if (indent == 6) {
+        if (curr == "") invalid("field outside a role")
+        if (key !~ /^(mode|agent|model|effort|command)$/) invalid("unknown field: " key)
+        fk = curp SUBSEP curr SUBSEP key
+        if (fk in fval) invalid("duplicate field: " key)
+        fval[fk] = scalar(value, key)
+        rcount[curp SUBSEP curr]++
+      } else {
+        invalid("invalid indentation")
+      }
+    }
+    END {
+      if (failed) exit 1
+      if (!section) invalid("missing profiles section")
+      if (nprofiles == 0) invalid("missing or empty profiles")
+      for (p in seenp) {
+        if (pcount[p] == 0) invalid("profile " p " has no roles")
+      }
+      for (rk in seenr) {
+        split(rk, parts, SUBSEP)
+        prof = parts[1]
+        role = parts[2]
+        where = "profile " prof ", role " role
+        if (rcount[rk] == 0) invalid(where ": no fields")
+        mkey = rk SUBSEP "mode"
+        if (!(mkey in fval)) invalid(where ": missing mode")
+        mode = fval[mkey]
+        if (mode != "orca" && mode != "command" && mode != "manual") invalid(where ": unsupported mode: " mode)
+        if (mode == "orca") {
+          if (!((rk SUBSEP "agent") in fval)) invalid(where ": mode orca requires agent")
+          if ((rk SUBSEP "command") in fval) invalid(where ": mode orca forbids command")
+          if (((rk SUBSEP "effort") in fval) && !((rk SUBSEP "model") in fval)) invalid(where ": effort requires model")
+        } else if (mode == "command") {
+          if (!((rk SUBSEP "command") in fval)) invalid(where ": mode command requires command")
+          if (((rk SUBSEP "agent") in fval) || ((rk SUBSEP "model") in fval) || ((rk SUBSEP "effort") in fval)) invalid(where ": mode command forbids agent, model, or effort")
+        } else {
+          if (((rk SUBSEP "agent") in fval) || ((rk SUBSEP "model") in fval) || ((rk SUBSEP "effort") in fval) || ((rk SUBSEP "command") in fval)) invalid(where ": mode manual forbids agent, model, effort, or command")
+        }
+      }
+      if (complete == 1) {
+        split("barato default critico", reqp, " ")
+        for (i = 1; i <= 3; i++) if (!(reqp[i] in seenp)) invalid("missing required profile: " reqp[i])
+        split("planner plan_review execution impl_review", reqr, " ")
+        for (i = 1; i <= 3; i++) {
+          for (j = 1; j <= 4; j++) {
+            if (!((reqp[i] SUBSEP reqr[j]) in seenr)) invalid("profile " reqp[i] " is missing required role: " reqr[j])
+          }
+        }
+      }
+    }
+  ' "$file"
+}
+
 check=2
 paths="$(read_mapping templates '' config/defaults.yaml)" || fail 'Invalid templates mapping'
 while IFS= read -r path; do
@@ -102,6 +211,13 @@ while IFS= read -r path; do
     fail "Expected a regular template file inside the toolkit, without links: $path"
 done <<< "$paths"
 ok 'Template files'
+
+[[ -f config/orca-profiles.example.yaml ]] || fail 'Missing file: config/orca-profiles.example.yaml'
+validate_orca_profiles config/orca-profiles.example.yaml 1 || fail 'Invalid config/orca-profiles.example.yaml'
+if [[ -f config/orca-profiles.yaml ]]; then
+  validate_orca_profiles config/orca-profiles.yaml 0 || fail 'Invalid config/orca-profiles.yaml'
+fi
+ok 'Orca profile schema'
 
 is_managed_skill() {
   local skill="${1%/}"

@@ -8,6 +8,7 @@ templates:
   program: "shared/templates/program.md"
   program_review: "shared/templates/program-review.md"
   program_execution: "shared/templates/program-execution.md"
+  task_run: "shared/templates/task-run.md"
 
 workspaces:
   project_root: "workspaces/PROJECT_NAME/"
@@ -25,3 +26,4 @@ artifacts:
   program: "program.md"
   program_review: "program-review.md"
   program_execution: "program-execution.md"
+  task_run: "task-run.md"

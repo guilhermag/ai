@@ -8,7 +8,7 @@ O objetivo deste repositório é manter uma fonte única, portátil e versionáv
 
 ## 1. Modelo mental
 
-As 25 skills gerenciadas vivem em um catálogo único (`shared/skills/`) e ficam disponíveis para **Antigravity**, **Codex** e **Claude Code**. A divisão de papéis abaixo define a convenção do fluxo padrão em dupla (quando você quer independência entre planejamento e execução), mas qualquer ferramenta pode acionar qualquer skill pontualmente ou rodar o ciclo completo no modo solo (usando sessões limpas separadas entre investigação/planejamento, revisão de plano, execução e revisão final para preservar independência).
+As 26 skills gerenciadas vivem em um catálogo único (`shared/skills/`) e ficam disponíveis para **Antigravity**, **Codex** e **Claude Code**. A divisão de papéis abaixo define a convenção do fluxo padrão em dupla (quando você quer independência entre planejamento e execução), mas qualquer ferramenta pode acionar qualquer skill pontualmente ou rodar o ciclo completo no modo solo (usando sessões limpas separadas entre investigação/planejamento, revisão de plano, execução e revisão final para preservar independência).
 
 Um **programa** é uma sequência de tasks sob um contrato estável (`program.md`): o objetivo grande é decomposto em tasks ordenadas e agrupadas em fases, revisado independentemente antes de qualquer execução e só então autorizado como uma execução de programa. A divisão padrão de papéis continua valendo; `execute-program` é um orquestrador, não um planner nem um executor — ele despacha planejamento, review e execução para contextos isolados e mantém o ledger `program-execution.md`.
 
@@ -130,6 +130,8 @@ acceptance-test-plan
     │
     └─ acceptance.md
 ```
+
+Runs de uma única task orquestrados por `run-task` (modos `gated` e `yolo`) registram autorização, backend, perfil, transições de gate e estado final em `task-run.md`; `acceptance.md` continua sendo o roteiro de validação manual quando aplicável.
 
 Fluxo de programa (v1):
 
@@ -298,6 +300,23 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 - `HOST_CAPABILITY_UNAVAILABLE`  
   O host não oferece contextos isolados por papel; a independência não deve ser simulada.
 
+### Orquestração de task única (`run-task`)
+
+- `TASK_RUN_READY_FOR_EXECUTION`  
+  O modo `gated` concluiu o plano com `PLAN_APPROVED` e parou antes de qualquer implementação.
+
+- `TASK_RUN_COMPLETED`  
+  O modo `yolo` concluiu execução, review de implementação e decisão de validação manual dentro do run autorizado.
+
+- `TASK_RUN_PAUSED`  
+  O run aguarda uma decisão ou confirmação do usuário; pode ser retomado com nova autorização verbatim.
+
+- `TASK_RUN_BLOCKED`  
+  Um gate de task interrompeu a cadeia; exige correção, replanejamento ou decisão antes de retomar.
+
+- `ALREADY_SATISFIED`  
+  `run-task` reutiliza o estado de preparação quando `prepare-task` indica que o repositório já satisfaz a task.
+
 ---
 
 ## 5. Estrutura do toolkit
@@ -313,7 +332,8 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 │   └── verify-toolkit.sh
 ├── config/
 │   ├── defaults.yaml
-│   └── local.example.yaml
+│   ├── local.example.yaml
+│   └── orca-profiles.example.yaml
 ├── shared/
 │   ├── contracts/
 │   ├── skills/
@@ -326,7 +346,8 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
 │       ├── acceptance.md
 │       ├── program.md
 │       ├── program-review.md
-│       └── program-execution.md
+│       ├── program-execution.md
+│       └── task-run.md
 ├── antigravity/
 │   └── GEMINI.md
 ├── codex/
@@ -342,7 +363,8 @@ Depois de `PLAN_REFINED`, o caminho normal é uma `REFINEMENT_REVALIDATION` foca
         │       ├── plan-review.md
         │       ├── execution.md
         │       ├── review.md
-        │       └── acceptance.md
+        │       ├── acceptance.md
+        │       └── task-run.md
         └── programs/
             └── PROGRAM_NAME/
                 ├── program.md
@@ -358,7 +380,7 @@ Scripts idempotentes de bootstrap para preparar uma máquina nova, criar os arqu
 `scripts/` contém os verificadores locais de integridade estrutural do toolkit.
 
 `config/`  
-Configuração estrutural versionável do toolkit.
+Configuração estrutural versionável do toolkit. `config/orca-profiles.example.yaml` documenta os perfis opcionais de roteamento do Orca; `config/orca-profiles.yaml` é pessoal e ignorado pelo Git.
 
 `shared/templates/`  
 Templates canônicos de artefatos compartilhados pelos agentes.
@@ -527,6 +549,23 @@ Registra:
 
 A criação do arquivo não significa que os testes manuais já foram executados.
 
+### `task-run.md`
+
+Owner: orquestrador de task única (`run-task`).
+
+É o ledger de um run de `run-task` (modo `gated` ou `yolo`):
+
+- autorização do usuário registrada verbatim;
+- backend de isolamento selecionado (`host-subagents` ou `orca-workers`, ou `none` quando nenhum backend ficou utilizável);
+- modo (`gated` ou `yolo`);
+- perfil e snapshot de roteamento por papel, incluindo o `command` literal quando aplicável;
+- confirmação de banco/migração quando aplicável;
+- stop conditions;
+- log das transições de gate;
+- estado final.
+
+O arquivo só é criado quando `run-task` é usado; a criação não autoriza execução e cada gate de task continua valendo.
+
 ### `program.md`
 
 Owner: program planner (`prepare-program`).
@@ -633,6 +672,8 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
 - `review-task`  
 - `resume-task`  
   Resolve o estado atual de uma task a partir dos artefatos e indica a próxima skill, com evidência, necessidade de autorização e mensagem pronta. Não implementa, não revisa e não altera código-fonte.
+- `run-task`  
+  Orquestra uma única task com contextos isolados por papel nos modos `gated` (padrão) e `yolo` (opt-in explícito). Usa sub-agentes isolados do host por padrão; workers e perfis do Orca só entram quando o pedido atual os seleciona. Registra o run em `task-run.md` e nunca faz commit nem push.
 - `debug-task`  
   Orquestra um debugging delimitado: diagnostica com `debug-and-deduce`, mantém falhas contextuais fora do escopo e encaminha o diagnóstico verificado para `gen-prompt-from-discussion` ou para escalonamento de planejamento. Nunca altera código-fonte.
 
@@ -651,7 +692,7 @@ Essas skills devem ser chamadas explicitamente quando o fluxo completo for desej
 
 ### Integração opcional com o host Orca
 
-O toolkit pode operar dentro de uma sessão do host Orca sem passar a depender dele. A integração é opcional e definida pelo contrato de adaptação ao host em `shared/contracts/orca-host-adapter.md`, referenciado por `shared/contracts/antigravity-codex-handoff.md`; ela não adiciona executável, dependência, chave de configuração, etapa de instalação nem verificação obrigatória. Orca nunca é exigido para instalar, verificar ou operar o toolkit.
+O toolkit pode operar dentro de uma sessão do host Orca sem passar a depender dele. A integração é opcional e definida pelo contrato de adaptação ao host em `shared/contracts/orca-host-adapter.md`, referenciado por `shared/contracts/antigravity-codex-handoff.md`; ela não adiciona executável, dependência, etapa de instalação nem verificação obrigatória. A única configuração opcional de roteamento é o arquivo `config/orca-profiles.yaml` descrito abaixo. Orca nunca é exigido para instalar, verificar ou operar o toolkit.
 
 A detecção de uma sessão Orca usa exclusivamente variáveis de ambiente exportadas pelo host; o toolkit nunca testa a disponibilidade executando o programa do Orca nem procurando o executável. A resolução do executável segue as skills de descoberta `orca-cli` e `orchestration` fornecidas pelo próprio Orca, e a sintaxe exata de comandos e flags vem dos guias correspondentes à versão instalada. Essas duas skills são externas ao toolkit: ficam fora do catálogo gerenciado, da instalação e da validação.
 
@@ -660,9 +701,12 @@ Quando uma sessão Orca é detectada, as skills abaixo têm hooks opcionais e be
 - `resume-task` e `gen-prompt-from-discussion` podem despachar ou entregar (handoff) o prompt já gerado por meio do Orca, mas somente quando o pedido atual autorizar explicitamente essa ação; a saída prompt-only continua sendo o padrão.
 - `test-and-verification` pode usar descoberta de portas do workspace, terminais gerenciados e o navegador embutido como evidência complementar; testes, build, análise estática e controles discriminantes continuam necessários, e observação de runtime nunca substitui aceitação humana.
 - `daily-work-report` pode consultar a busca de sessões e a leitura de transcrições de agentes do Orca como fontes suplementares; as regras de atribuição ao repositório e o formato estrito do timesheet não mudam.
-- `execute-program` pode usar workers do Orca como backend opcional de isolamento de papéis entre agentes, somente em modo sequencial v1 no worktree atual (uma task e um papel por vez, sem execução paralela nem criação de worktrees), quando isso for escolhido explicitamente no pedido ou na autorização do run; snapshots, gates, stop conditions e o fallback `HOST_CAPABILITY_UNAVAILABLE` continuam valendo. O orquestrador também pode publicar, de forma best-effort, status, comentários, sinalizações de atenção e referências de worktree; nada disso substitui os artefatos canônicos nem o ledger.
+- `execute-program` pode usar workers do Orca como backend opcional de isolamento de papéis entre agentes, somente em modo sequencial v1 no worktree atual (uma task e um papel por vez, sem execução paralela nem criação de worktrees), quando isso for escolhido explicitamente no pedido ou na autorização do run; snapshots, gates, stop conditions e o fallback `HOST_CAPABILITY_UNAVAILABLE` continuam valendo. Quando o backend Orca é escolhido explicitamente, o orquestrador pode resolver os papéis a partir dos perfis opcionais (`barato`, `default`, `critico`) uma única vez na autorização e registra os valores resolvidos — incluindo o `command` literal — verbatim no envelope e em `program-execution.md`; papel `mode: manual`, perfil ou papel ausente, agente não instalado ou falha em runtime resultam em `HOST_CAPABILITY_UNAVAILABLE` com prompts de handoff para sessões limpas, nunca em substituição silenciosa de agente nem em execução em contexto único. O orquestrador também pode publicar, de forma best-effort, status, comentários, sinalizações de atenção e referências de worktree; nada disso substitui os artefatos canônicos nem o ledger.
+- `run-task` orquestra uma única task com sub-agentes isolados do host por padrão, em ambos os modos `gated` e `yolo`, independentemente do Orca e de `config/orca-profiles.yaml`. Workers do Orca e perfis de roteamento só se aplicam quando o pedido atual seleciona explicitamente workers, um perfil ou um agente/modelo do Orca; invocar `run-task` sozinho não lê o arquivo de perfis. No modo `gated` (padrão), o run para em `PLAN_APPROVED` com `TASK_RUN_READY_FOR_EXECUTION`; `yolo` é opt-in explícito por pedido e nunca um padrão armazenado. O run é registrado em `task-run.md` e nunca faz commit nem push.
 
-Fora de uma sessão Orca, ou se o executável, a skill de versão correspondente ou uma operação específica falhar, o comportamento sem Orca permanece idêntico e a falha é não fatal. Nenhum hook altera `Execution Authorization`, `Program Authorization`, gates de task ou a portabilidade do toolkit: o adaptador adiciona capacidade, nunca autoridade. As preferências de agente por papel descritas no contrato são convenções não vinculantes; não existem chaves de configuração para elas.
+Fora de uma sessão Orca, ou se o executável, a skill de versão correspondente ou uma operação específica falhar, o comportamento sem Orca permanece idêntico e a falha é não fatal. Nenhum hook altera `Execution Authorization`, `Program Authorization`, gates de task ou a portabilidade do toolkit: o adaptador adiciona capacidade, nunca autoridade.
+
+`local.yaml` e `config/defaults.yaml` continuam estritamente livres de chaves de agente por papel. A única configuração de roteamento é o arquivo opcional `config/orca-profiles.yaml` na raiz do toolkit (perfis `barato`, `default` e `critico`; papéis `planner`, `plan_review`, `execution` e `impl_review`; modos `orca`, `command` e `manual`), lido apenas depois de o pedido atual selecionar explicitamente dispatch ou workers do Orca. Os perfis nunca selecionam o backend nem disparam dispatch sozinhos. Em handoffs de etapa única, falha do modo `command` degrada de forma não fatal para `manual`; em `execute-program` e `run-task`, os valores são congelados na autorização e falha de papel exige `HOST_CAPABILITY_UNAVAILABLE`. Para trabalho em banco ou migrações, as skills podem sugerir `critico` sem trocar automaticamente. O schema é documentado por `config/orca-profiles.example.yaml` e validado pela Check 2.
 
 ---
 
@@ -934,6 +978,8 @@ Quando a validação manual for recomendada, deve ser criado:
 acceptance.md
 ```
 
+Quando a task foi conduzida por `run-task`, o encadeamento, a autorização e o estado final do run ficam registrados em `task-run.md`; `acceptance.md` continua sendo o roteiro humano e a criação de qualquer um dos dois não significa que a validação manual já foi executada.
+
 O objetivo do `acceptance.md` não é repetir `pytest`, build ou static analysis.
 
 Ele deve responder:
@@ -1059,6 +1105,7 @@ templates:
   program: "shared/templates/program.md"
   program_review: "shared/templates/program-review.md"
   program_execution: "shared/templates/program-execution.md"
+  task_run: "shared/templates/task-run.md"
 
 workspaces:
   project_root: "workspaces/PROJECT_NAME/"
@@ -1076,7 +1123,10 @@ artifacts:
   program: "program.md"
   program_review: "program-review.md"
   program_execution: "program-execution.md"
+  task_run: "task-run.md"
 ```
+
+`templates.task_run` e `artifacts.task_run` registram o ledger opcional de um run de `run-task` (`task-run.md`). `local.yaml` e `config/defaults.yaml` continuam sem qualquer chave de agente por papel. A configuração opcional de roteamento é exclusivamente `config/orca-profiles.yaml` na raiz do toolkit, documentada por `config/orca-profiles.example.yaml` e ignorada pelo Git; ela contém os perfis `barato`, `default` e `critico` com os papéis `planner`, `plan_review`, `execution` e `impl_review` e os modos `orca`, `command` e `manual`.
 
 Os agentes não devem procurar o toolkit pelo filesystem.
 
@@ -1204,7 +1254,7 @@ obter a pasta do toolkit
 → reiniciar os agentes
 ```
 
-Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores, paridade das seções compartilhadas de commits/PRs, Personal AI Toolkit e Program Authorization com `antigravity/GEMINI.md` e fins de linha e sintaxe dos scripts. A Check 6 também exige a seção compartilhada `Program Authorization` nos três arquivos de instruções. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada. A validação dos cabeçalhos (Checks 2 e 3) também rejeita escalares sem aspas que contenham `: ` (dois-pontos seguido de espaço) ou terminem em `:`; nesses casos, envolva o valor entre aspas (`'...'` ou `"..."`). Nas Checks 3 a 5 e no modo doctor, os scripts ignoram entradas externas em `shared/skills/` (links/junctions) e as skills externas `orca-cli` e `orchestration`, aplicando a validação estrita somente às skills gerenciadas. A lista de arquivos essenciais da Check 1 não inclui `shared/contracts/orca-host-adapter.md`: o contrato é opcional e a verificação do toolkit passa igualmente com ou sem Orca.
+Após editar o toolkit, valide a estrutura do repositório com `.\scripts\verify-toolkit.ps1` no Windows ou `bash scripts/verify-toolkit.sh` no Linux e WSL. Os scripts conferem arquivos essenciais, referências a templates, o formato de linha única dos cabeçalhos de skills, listas `Do not:` em Guardrails, presença dos slugs entre crases neste README, simetria das instruções dos executores, paridade das seções compartilhadas de commits/PRs, Personal AI Toolkit e Program Authorization com `antigravity/GEMINI.md` e fins de linha e sintaxe dos scripts. A Check 6 também exige a seção compartilhada `Program Authorization` nos três arquivos de instruções. Se um parser opcional estiver indisponível, a saída identifica a checagem pulada. A validação dos cabeçalhos (Checks 2 e 3) também rejeita escalares sem aspas que contenham `: ` (dois-pontos seguido de espaço) ou terminem em `:`; nesses casos, envolva o valor entre aspas (`'...'` ou `"..."`). Nas Checks 3 a 5 e no modo doctor, os scripts ignoram entradas externas em `shared/skills/` (links/junctions) e as skills externas `orca-cli` e `orchestration`, aplicando a validação estrita somente às skills gerenciadas. A lista de arquivos essenciais da Check 1 não inclui `shared/contracts/orca-host-adapter.md`: o contrato é opcional e a verificação do toolkit passa igualmente com ou sem Orca. A Check 2 também exige `config/orca-profiles.example.yaml` e valida seu schema (perfis, papéis, modos e campos permitidos), valida o template `templates.task_run` e valida `config/orca-profiles.yaml` quando presente; os arquivos de perfil permanecem fora da lista de arquivos essenciais da Check 1 e a verificação passa igualmente quando o arquivo opcional não existe.
 
 Para uma verificação opcional e **somente leitura** do bootstrap da máquina, execute `.\scripts\verify-toolkit.ps1 -Doctor` no Windows ou `bash scripts/verify-toolkit.sh --doctor` no Linux e WSL. O modo doctor não roda por padrão (as Checks 1–7 continuam iguais), valida os três arquivos `local.yaml`, os links globais de instruções, o link de diretório `~/.gemini/config/skills`, os diretórios reais e links por skill de `~/.codex/skills` e `~/.claude/skills` (incluindo a ausência de links pendentes), ignora entradas gerenciadas pelos apps (`.system`, `hatch-pet`, `synced`) e aceita `-HomeDir` / `--home-dir` para apontar outro diretório pessoal. Falhas são coletadas e reportadas ao final com `[FAIL]` (saída `1`); quando `~/.claude/skills/synced/` contém cópias desatualizadas das skills do toolkit, o resultado é apenas um `[WARN]` não bloqueante (saída `0`). Na validação das skills gerenciadas, o modo doctor também ignora links externos e as skills `orca-cli` e `orchestration`, mantendo a exigência do link de diretório do Antigravity e dos links por skill em `~/.codex/skills` e `~/.claude/skills`.
 

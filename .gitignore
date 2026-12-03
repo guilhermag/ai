@@ -2,3 +2,4 @@
 /workspaces/*/
 /shared/skills/orca-cli
 /shared/skills/orchestration
+/config/orca-profiles.yaml

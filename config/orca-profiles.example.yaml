@@ -1,0 +1,84 @@
+# Optional Orca agent routing profiles.
+#
+# Copy this file to config/orca-profiles.yaml (gitignored) at the toolkit root
+# to choose the agent, model, effort, or literal command used for each toolkit
+# role. The file is read lazily, only after the user explicitly requests Orca
+# dispatch or Orca workers; without it, the toolkit behaves exactly as before.
+#
+# Roles:
+#   planner      investigate-task, prepare-task, refine-plan, acceptance-test-plan
+#   plan_review  review-approved-plan
+#   execution    execute-approved-plan
+#   impl_review  review-task, execute-program final reviewer
+#
+# Modes:
+#   orca     Orca agent dispatch. Requires agent; model and effort are optional,
+#            and effort requires model. model is an opaque provider model ID
+#            passed through unchanged to Orca.
+#   command  Literal command started in an Orca terminal through the
+#            orchestration low-level terminal topology. Requires command;
+#            agent, model, and effort are forbidden.
+#   manual   No dispatch; the ready-to-send prompt is emitted instead.
+#            agent, model, effort, and command are forbidden.
+#
+# There is no stored "yolo" default: run-task modes are selected per request.
+#
+# Model homologation: deepseek-v4.1-flash:cloud has not completed the 5-step
+# checklist in README.md (section "Homologando um novo modelo / executor").
+# Validate it before relying on it as the default executor.
+profiles:
+  barato:
+    planner:
+      mode: orca
+      agent: antigravity
+      model: gemini-4-hydrogen
+      effort: high
+    plan_review:
+      mode: orca
+      agent: claude
+      model: claude-sonnet-5-5
+      effort: low
+    execution:
+      mode: command
+      command: "ollama launch claude --model deepseek-v4.1-flash:cloud --yes -- --effort high"
+    impl_review:
+      mode: orca
+      agent: antigravity
+      model: gemini-4-hydrogen
+      effort: high
+  default:
+    planner:
+      mode: orca
+      agent: antigravity
+      model: gemini-pro-orchestrator-neon
+    plan_review:
+      mode: orca
+      agent: claude
+      model: claude-opus-5-5
+      effort: medium
+    execution:
+      mode: command
+      command: "ollama launch claude --model deepseek-v4.1-flash:cloud --yes -- --effort high"
+    impl_review:
+      mode: orca
+      agent: antigravity
+      model: gemini-pro-orchestrator-neon
+  critico:
+    planner:
+      mode: orca
+      agent: antigravity
+      model: gemini-pro-orchestrator-neon
+    plan_review:
+      mode: orca
+      agent: claude
+      model: claude-opus-5-5
+      effort: high
+    execution:
+      mode: orca
+      agent: claude
+      model: claude-opus-5-5
+      effort: high
+    impl_review:
+      mode: orca
+      agent: antigravity
+      model: gemini-pro-orchestrator-neon

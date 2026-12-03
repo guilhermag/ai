@@ -6,7 +6,7 @@ All skills live in `shared/skills/` and are installed for every agent. When runn
 
 `README.md` is the narrative. This file is authoritative for artifact ownership and state names. Skills use the state names below verbatim.
 
-Optional Orca host capabilities are specified in `shared/contracts/orca-host-adapter.md`. That contract covers env-var-only session detection, delegation to Orca's version-matched `orca-cli` and `orchestration` skills, non-binding role-to-agent conventions, best-effort worktree signaling, and the non-Orca fallback. It never changes the artifact ownership, state names, transitions, or authorization gates defined here.
+Optional Orca host capabilities are specified in `shared/contracts/orca-host-adapter.md`. That contract covers env-var-only session detection, delegation to Orca's version-matched `orca-cli` and `orchestration` skills, non-binding role-to-agent conventions, optional and explicitly authorized profile-backed routing from `config/orca-profiles.yaml`, best-effort worktree signaling, and the non-Orca fallback. It never changes the artifact ownership, state names, transitions, or authorization gates defined here.
 
 ## Artifacts and ownership
 
@@ -23,6 +23,7 @@ Artifacts live in the task directory resolved from `config/defaults.yaml` (`work
 | `program.md` | program planner (`prepare-program`) | program reviewer, orchestrator, task planners | Stable program contract and decomposition. Not edited during execution. |
 | `program-review.md` | program reviewer (`review-program`) | program planner, orchestrator | Stable `PG-` findings and verdict. |
 | `program-execution.md` | orchestrator (`execute-program`) | user, final reviewer | Mandatory ledger once a run starts. Never record execution state in `program.md`. |
+| `task-run.md` | single-task orchestrator (`run-task`) | user, resumed runs | Run ledger for `run-task`: selected backend, mode, routing snapshot, verbatim authorization, gate transitions, and stop state. Never record run state anywhere else. |
 
 Program artifacts live in the program directory resolved from `workspaces.program_root`, not in the project repository unless the user explicitly requests otherwise. Task artifacts of tasks inside a program remain under `workspaces.task_root`.
 
@@ -41,6 +42,9 @@ Program artifacts live in the program directory resolved from `workspaces.progra
 | Program preparation | program planner (`prepare-program`) | `PROGRAM_READY_FOR_REVIEW`, `PROGRAM_REFINED`, `PROGRAM_UNCHANGED`, `ALREADY_SATISFIED`, `NEEDS_MORE_INVESTIGATION`, `PROGRAM_TOO_BROAD`, `PREPARE_TASK_RECOMMENDED` |
 | Program review | program reviewer (`review-program`) | `PROGRAM_APPROVED`, `PROGRAM_REFINEMENT_REQUIRED`, `NEEDS_MORE_INVESTIGATION`, `REVIEW_SCOPE_CHANGED` |
 | Program execution | orchestrator (`execute-program`) | `PROGRAM_NOT_STARTED` (transient), `PROGRAM_NOT_READY`, `PROGRAM_RUNNING` (transient), `PROGRAM_PAUSED`, `PROGRAM_BLOCKED`, `PROGRAM_INCOMPLETE`, `PROGRAM_COMPLETED`, `HOST_CAPABILITY_UNAVAILABLE` |
+| Single-task orchestration | `run-task` | `TASK_RUN_READY_FOR_EXECUTION`, `TASK_RUN_COMPLETED`, `TASK_RUN_PAUSED`, `TASK_RUN_BLOCKED`, `HOST_CAPABILITY_UNAVAILABLE` |
+
+`run-task` reuses `ALREADY_SATISFIED` from the Preparation row and does not add task-level states beyond the `TASK_RUN_*` values above.
 
 The two manual-acceptance rows are different questions. The first is a review output ("is the diff ready for a human to try"). The second is the decision of whether a manual procedure is worth writing.
 
@@ -75,7 +79,7 @@ Program transitions:
 
 ## Invariants
 
-1. Phase changes require explicit intent in the current user request. Approving, planning or reviewing an artifact never authorizes implementation.
+1. Phase changes require explicit intent in the current user request. Approving, planning or reviewing an artifact never authorizes implementation. A `gated` `run-task` run authorizes no phase change beyond `PLAN_APPROVED` and no implementation. An explicitly authorized `yolo` `run-task` run records the user's authorization verbatim in `task-run.md` and carries it verbatim in each role prompt; it authorizes only the bounded single-task chain, keeps `PLAN_APPROVED` and every task gate mandatory, and never authorizes commit or push.
 2. `PLAN_REFINED` is not `PLAN_APPROVED`. Only the independent plan review approves a plan. Before `INITIAL_IMPLEMENTATION`, `execute-approved-plan` must read `plan-review.md` and return `PLAN_NOT_READY` if it is missing or the latest cycle is not `PLAN_APPROVED`, including an old approval superseded by later refinement or scope change pending revalidation. In `REVIEW_CORRECTION`, read it when present and block later pending cycles; local corrections compatible with the approved plan do not require a new review, including legacy tasks without this artifact.
 3. Neither side applies the other's findings blindly. Antigravity classifies each plan-review finding (`CONFIRMED`, `PARTIALLY_CONFIRMED`, `REJECTED`, `UNDETERMINED`) against the repository before changing the plan. The executor validates each review finding against the repository before changing code.
 4. A new blocking plan finding must pass the materiality gate in `review-approved-plan`; otherwise it is a `NON_BLOCKING_OBSERVATION`.

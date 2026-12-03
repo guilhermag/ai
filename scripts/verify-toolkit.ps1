@@ -36,6 +36,127 @@ function Read-Mapping([string[]]$Lines, [string]$EntryPattern) {
     return $values
 }
 
+# Validate a single-line scalar from an Orca profile file.
+function Read-OrcaScalar([string]$Key, [string]$Value) {
+    if ($Value -cmatch '^["'']') {
+        if ($Value.Length -lt 2 -or $Value[0] -cne $Value[$Value.Length - 1]) {
+            throw "Unbalanced scalar quotes: $Key"
+        }
+        $Value = $Value.Substring(1, $Value.Length - 2)
+    } elseif ($Value -cmatch '["'']$|^([|>\[\{\]&*!]|-\s)') {
+        throw "Unsupported scalar: $Key"
+    } elseif ($Value -cmatch ':\s|:$') {
+        throw "Unquoted colon in scalar (wrap value in quotes): $Key"
+    }
+    if ($Value.Length -eq 0) { throw "Empty scalar: $Key" }
+    return $Value
+}
+
+# Validate the constrained nested YAML used by config/orca-profiles*.yaml.
+function Assert-OrcaProfileFile([string]$Path, [string]$Label, [bool]$RequireComplete) {
+    $allowedProfiles = @('barato', 'default', 'critico')
+    $allowedRoles = @('planner', 'plan_review', 'execution', 'impl_review')
+    $allowedFields = @('mode', 'agent', 'model', 'effort', 'command')
+    $profiles = @{}
+    $profileCount = 0
+    $section = $false
+    $currentProfile = $null
+    $currentRole = $null
+    $lineNumber = 0
+    foreach ($raw in [IO.File]::ReadAllLines($Path)) {
+        $lineNumber++
+        if ($raw -cmatch '^\s*(#|$)') { continue }
+        if ($raw.Contains("`t")) { throw "${Label}:$lineNumber`: tab indentation is not allowed" }
+        $indent = $raw.Length - $raw.TrimStart(' ').Length
+        $content = $raw.Substring($indent)
+        $colon = $content.IndexOf(':')
+        if ($colon -lt 1) { throw "${Label}:$lineNumber`: missing ':' separator" }
+        $key = $content.Substring(0, $colon).Trim()
+        $value = $content.Substring($colon + 1).Trim()
+        if ($key -cnotmatch '^[A-Za-z0-9_-]+$') { throw "${Label}:$lineNumber`: invalid key: $key" }
+        switch ($indent) {
+            0 {
+                if ($key -cne 'profiles' -or $value.Length -ne 0) { throw "${Label}:$lineNumber`: expected 'profiles:' at the top level" }
+                if ($section) { throw "${Label}:$lineNumber`: duplicate profiles section" }
+                $section = $true
+            }
+            2 {
+                if (!$section) { throw "${Label}:$lineNumber`: profile outside the profiles section" }
+                if ($value.Length -ne 0) { throw "${Label}:$lineNumber`: profile '$key' must not have a scalar value" }
+                if ($allowedProfiles -cnotcontains $key) { throw "${Label}:$lineNumber`: unknown profile: $key" }
+                if ($profiles.ContainsKey($key)) { throw "${Label}:$lineNumber`: duplicate profile: $key" }
+                $profiles[$key] = @{}
+                $profileCount++
+                $currentProfile = $key
+                $currentRole = $null
+            }
+            4 {
+                if (!$currentProfile) { throw "${Label}:$lineNumber`: role outside a profile" }
+                if ($value.Length -ne 0) { throw "${Label}:$lineNumber`: role '$key' must not have a scalar value" }
+                if ($allowedRoles -cnotcontains $key) { throw "${Label}:$lineNumber`: unknown role: $key" }
+                if ($profiles[$currentProfile].ContainsKey($key)) { throw "${Label}:$lineNumber`: duplicate role: $key" }
+                $profiles[$currentProfile][$key] = @{}
+                $currentRole = $key
+            }
+            6 {
+                if (!$currentRole) { throw "${Label}:$lineNumber`: field outside a role" }
+                if ($allowedFields -cnotcontains $key) { throw "${Label}:$lineNumber`: unknown field: $key" }
+                if ($profiles[$currentProfile][$currentRole].ContainsKey($key)) { throw "${Label}:$lineNumber`: duplicate field: $key" }
+                $profiles[$currentProfile][$currentRole][$key] = Read-OrcaScalar $key $value
+            }
+            default { throw "${Label}:$lineNumber`: invalid indentation" }
+        }
+    }
+    if (!$section) { throw "${Label}: missing profiles section" }
+    if ($profileCount -eq 0) { throw "${Label}: missing or empty profiles" }
+    foreach ($profileName in @($profiles.Keys)) {
+        $roles = $profiles[$profileName]
+        if ($roles.Count -eq 0) { throw "${Label}: profile '$profileName' has no roles" }
+        foreach ($roleName in @($roles.Keys)) {
+            $fields = $roles[$roleName]
+            $where = "${Label}, profile '$profileName', role '$roleName'"
+            if ($fields.Count -eq 0) { throw "${where}: no fields" }
+            if (!$fields.ContainsKey('mode')) { throw "${where}: missing mode" }
+            $mode = $fields['mode']
+            if (@('orca', 'command', 'manual') -cnotcontains $mode) { throw "${where}: unsupported mode: $mode" }
+            if ($mode -ceq 'orca') {
+                if (!$fields.ContainsKey('agent')) { throw "${where}: mode orca requires agent" }
+                if ($fields.ContainsKey('command')) { throw "${where}: mode orca forbids command" }
+                if ($fields.ContainsKey('effort') -and !$fields.ContainsKey('model')) { throw "${where}: effort requires model" }
+            } elseif ($mode -ceq 'command') {
+                if (!$fields.ContainsKey('command')) { throw "${where}: mode command requires command" }
+                foreach ($forbidden in @('agent', 'model', 'effort')) {
+                    if ($fields.ContainsKey($forbidden)) { throw "${where}: mode command forbids $forbidden" }
+                }
+            } else {
+                foreach ($forbidden in @('agent', 'model', 'effort', 'command')) {
+                    if ($fields.ContainsKey($forbidden)) { throw "${where}: mode manual forbids $forbidden" }
+                }
+            }
+        }
+        if ($RequireComplete) {
+            foreach ($requiredRole in @('planner', 'plan_review', 'execution', 'impl_review')) {
+                if (!$roles.ContainsKey($requiredRole)) { throw "${Label}: profile '$profileName' is missing required role: $requiredRole" }
+            }
+        }
+    }
+    if ($RequireComplete) {
+        foreach ($requiredProfile in @('barato', 'default', 'critico')) {
+            if (!$profiles.ContainsKey($requiredProfile)) { throw "${Label}: missing required profile: $requiredProfile" }
+        }
+    }
+}
+
+function Test-OrcaProfiles([string]$Root) {
+    $example = Join-Path $Root 'config/orca-profiles.example.yaml'
+    if (!(Test-Path -LiteralPath $example -PathType Leaf)) { throw 'Missing file: config/orca-profiles.example.yaml' }
+    Assert-OrcaProfileFile $example 'config/orca-profiles.example.yaml' $true
+    $optional = Join-Path $Root 'config/orca-profiles.yaml'
+    if (Test-Path -LiteralPath $optional -PathType Leaf) {
+        Assert-OrcaProfileFile $optional 'config/orca-profiles.yaml' $false
+    }
+}
+
 function Normalize-WinPath([string]$Path) {
     if ([string]::IsNullOrWhiteSpace($Path)) { return $null }
     try {
@@ -118,6 +239,9 @@ try {
     if (!$templates.Count) { throw 'Missing or empty templates section' }
     foreach ($path in $templates.Values) { Resolve-Template $path }
     Write-CheckOK 'Template files'
+
+    Test-OrcaProfiles $root
+    Write-CheckOK 'Orca profile schema'
 
     $check = 3
     $skills = @(foreach ($directory in @('shared/skills')) {

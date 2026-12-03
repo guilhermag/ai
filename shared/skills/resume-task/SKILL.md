@@ -67,6 +67,10 @@ Inside a detected Orca session (see `shared/contracts/orca-host-adapter.md`), th
 
 Prompt-only output remains the default. A dispatch or handoff happens only when the current user request explicitly authorizes that specific action; Orca session detection alone is not authorization. The normal state report and ready-to-send prompt are still produced; an authorized dispatch or handoff changes only how that prompt is delivered.
 
+When the user explicitly requests Orca dispatch or handoff, the agent for the resolved single step is taken from the optional routing profiles described in `orca-host-adapter.md` (`barato`, `default`, `critico`; modes `orca`, `command`, `manual`). The skill-to-role mapping is: investigation, planning, refinement, and manual acceptance planning (`investigate-task`, `prepare-task`, `refine-plan`, `acceptance-test-plan`) use `planner`; `review-approved-plan` uses `plan_review`; `execute-approved-plan` uses `execution`; `review-task` uses `impl_review`. Ask the user when the file exists but the cited profile or the required role is missing, or when a `mode: orca` agent is not installed. For database or migration work, the skill may suggest `critico` without switching automatically.
+
+A `mode: command` dispatch uses the adapter's low-level terminal-topology capability with the literal command from the profile; if the terminal fails to start, the agent is not recognized or idles out, or prompt delivery fails, degrade non-fatally to prompt-only output (the effective `manual` behavior) and stop. Workflow state and completion states are unchanged.
+
 When an authorized dispatch or handoff is used:
 
 - deliver only the single lifecycle gate and ready-to-send prompt reported by the resolver; do not re-resolve, rewrite, extend, or chain the state;
