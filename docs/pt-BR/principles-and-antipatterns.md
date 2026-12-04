@@ -88,6 +88,10 @@ Casos concretos usados durante uma discussão não devem ser copiados literalmen
 
 O toolkit não deve se tornar uma knowledge base paralela dos repositórios.
 
+`workspaces/` é andaime operacional local, ignorado pelo Git e efêmero, que protege fronteiras de dados e propriedade intelectual entre repositórios pessoais e corporativos. Não é documentação do projeto.
+
+Após a entrega, conhecimento e living specs no estado atual do sistema, em tempo presente, são destilados para a documentação do próprio projeto-alvo versionada no Git, seguindo suas convenções existentes. A consolidação pós-entrega aplica um filtro de materialidade e ignora mudanças triviais. Artefatos brutos de task ou programa e diários cronológicos de mudança nunca são copiados para a documentação durável do projeto.
+
 ### Programa não é mega-plano
 
 O `program.md` define objetivo, decomposição, fases, dependências, critérios de aceite, envelope e stop conditions.
@@ -127,6 +131,8 @@ A independência de review continua valendo dentro do programa: cada task manté
 - Não transformar um exemplo ilustrativo no escopo literal da correção.
 - Não generalizar um caso específico além do que a evidência suporta.
 - Não transformar toda descoberta de uma task em documentação permanente.
+- Não despejar artefatos brutos de task ou diários cronológicos de mudança na documentação durável do projeto-alvo; destilar a verdade atual em tempo presente.
+- Não tratar `workspaces/` como documentação permanente do projeto nem executar `repository-cartographer` automaticamente a partir de `review-task` ou `execute-program` sem autorização explícita do usuário.
 - Não armazenar regras genéricas repetidas em vários repositórios.
 - Não executar um programa sem `PROGRAM_APPROVED` vigente e autorização explícita do usuário.
 - Não colocar planos de implementação de tasks no `program.md`.

@@ -88,6 +88,10 @@ Concrete cases used during a discussion should not be copied literally into the 
 
 The toolkit must not become a parallel knowledge base for repositories.
 
+`workspaces/` is local, gitignored, and ephemeral operational scaffolding that protects data and IP boundaries across personal and corporate repositories. It is not project documentation.
+
+After delivery, present-tense current-state knowledge and living specs are distilled into the target project's own Git-tracked documentation, following its existing conventions. Post-delivery consolidation applies a materiality filter and skips trivial changes. Raw task or program artifacts and chronological change diaries are never copied into durable project documentation.
+
 ### A program is not a mega-plan
 
 `program.md` defines the objective, decomposition, phases, dependencies, acceptance criteria, envelope, and stop conditions.
@@ -127,6 +131,8 @@ Review independence remains in force within the program: each task keeps its own
 - Do not turn an illustrative example into the literal scope of the correction.
 - Do not generalize a specific case beyond what the evidence supports.
 - Do not turn every discovery of a task into permanent documentation.
+- Do not dump raw task artifacts or chronological change diaries into the target project's durable documentation; distill current-state truth in present tense.
+- Do not treat `workspaces/` as permanent project documentation or run `repository-cartographer` automatically from `review-task` or `execute-program` without explicit user authorization.
 - Do not store repeated generic rules in multiple repositories.
 - Do not execute a program without a current `PROGRAM_APPROVED` and explicit user authorization.
 - Do not put task implementation plans in `program.md`.

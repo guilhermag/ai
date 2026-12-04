@@ -88,6 +88,8 @@ acceptance-test-plan
 
 Runs de uma única task orquestrados por `run-task` (modos `gated` e `yolo`) registram autorização, backend, perfil, transições de gate e estado final em `task-run.md`; `acceptance.md` continua sendo o roteiro de validação manual quando aplicável.
 
+Após `APPROVED`, a consolidação opcional de conhecimento pós-entrega via `repository-cartographer` pode ser recomendada junto ao `acceptance-test-plan`; isso não adiciona estado formal novo e exige autorização explícita do usuário.
+
 Fluxo de programa (v1):
 
 ```text
@@ -119,6 +121,7 @@ Em especial:
 - `refine-plan` modifica somente o plano;
 - `review-approved-plan` nunca implementa;
 - `/review-task` nunca corrige o código automaticamente;
+- `repository-cartographer` altera a documentação do repositório-alvo somente com autorização explícita do usuário; recomendações de pós-entrega do `/review-task` e do `execute-program` são estritamente consultivas;
 - `execute-approved-plan` só deve alterar código quando o prompt atual pedir explicitamente implementação ou execução;
 - `PROGRAM_APPROVED` não é autorização de execução do programa: um run exige pedido explícito do usuário e um envelope de autorização registrado em `program.md`;
 - `prepare-program` e `review-program` nunca alteram o código do projeto.
@@ -531,6 +534,19 @@ A estratégia detalhada não deve ser criada no início da task. Durante o plane
 
 ---
 
+### Etapa H — consolidação de conhecimento pós-entrega quando aplicável
+
+Depois de um `APPROVED` técnico ou de um `PROGRAM_COMPLETED`, o `repository-cartographer` pode consolidar conhecimento durável e living specs na documentação do próprio repositório-alvo versionada no Git.
+
+As entradas são os artefatos da task (`plan.md`, `execution.md`, `review.md`) ou do programa (`program.md`, `program-execution.md`, além dos artefatos relevantes das tasks) resolvidos pela configuração do toolkit, junto com o diff final.
+
+Antes de editar, a skill aplica um filtro de materialidade. Bugfixes rotineiros, ajustes cosméticos, refatorações internas puramente locais e mudanças já documentadas com precisão são ignorados. A consolidação se limita a contratos duráveis, regras de domínio, decisões de arquitetura, fronteiras, armadilhas não óbvias e âncoras de verificação.
+
+A saída é a verdade atual do sistema em tempo presente, seguindo as convenções de documentação já existentes no projeto-alvo. Textos brutos de `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `program.md`, `program-review.md` e `program-execution.md`, slugs de task e diários cronológicos de mudança nunca são despejados no repositório.
+
+Esta etapa não adiciona estado formal novo. Ela só roda quando o usuário a autoriza explicitamente em um pedido separado, e nunca modifica o código-fonte do projeto, faz commit ou push.
+
+---
 
 ### Via leve — gerar prompt a partir de uma discussão
 
@@ -614,6 +630,8 @@ objetivo grande
 ```
 
 Defaults v1: checkpoint `PHASE`; sub-agentes locais em contextos limpos para preservar independência; execução sequencial; nenhum commit automático e nenhum push. O usuário pode retomar um `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` com autorização explícita; o orquestrador não expande o escopo nem cria tasks fora da decomposição aprovada.
+
+Depois de `PROGRAM_COMPLETED`, o `execute-program` pode incluir uma recomendação consultiva estritamente somente leitura para executar a consolidação pós-entrega do `repository-cartographer` em uma invocação separada e autorizada.
 
 ### Retomar uma task (`resume-task`)
 

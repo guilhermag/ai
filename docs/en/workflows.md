@@ -88,6 +88,8 @@ acceptance-test-plan
 
 Single-task runs orchestrated by `run-task` (`gated` and `yolo` modes) record authorization, backend, profile, gate transitions, and final state in `task-run.md`; `acceptance.md` remains the manual validation script when applicable.
 
+After `APPROVED`, optional post-delivery knowledge consolidation through `repository-cartographer` may be advised alongside `acceptance-test-plan`; this adds no new formal state and requires explicit user authorization.
+
 Program flow (v1):
 
 ```text
@@ -119,6 +121,7 @@ In particular:
 - `refine-plan` changes only the plan;
 - `review-approved-plan` never implements;
 - `/review-task` never fixes the code automatically;
+- `repository-cartographer` edits target-repository documentation only with explicit user authorization; post-delivery recommendations from `/review-task` and `execute-program` are strictly advisory;
 - `execute-approved-plan` should change code only when the current prompt explicitly requests implementation or execution;
 - `PROGRAM_APPROVED` is not authorization to run the program: a run requires an explicit user request and an authorization envelope recorded in `program.md`;
 - `prepare-program` and `review-program` never change the project code.
@@ -531,6 +534,19 @@ The detailed strategy should not be created at the start of the task. During pla
 
 ---
 
+### Step H — post-delivery knowledge consolidation when applicable
+
+After a technical `APPROVED` or a `PROGRAM_COMPLETED`, `repository-cartographer` can consolidate durable knowledge and living specs into the target project's own Git-tracked documentation.
+
+Inputs are the task artifacts (`plan.md`, `execution.md`, `review.md`) or program artifacts (`program.md`, `program-execution.md`, plus the relevant task artifacts) resolved through the toolkit configuration, together with the final diff.
+
+Before editing, the skill applies a materiality filter. Routine bugfixes, cosmetic tweaks, purely internal local refactors, and changes already documented accurately are skipped. Consolidation is limited to durable contracts, domain rules, architecture decisions, boundaries, non-obvious traps, and verification anchors.
+
+The output is present-tense current-state truth that follows the target project's existing documentation conventions. Raw `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `program.md`, `program-review.md`, and `program-execution.md` text, task slugs, and chronological change diaries are never dumped into the repository.
+
+This step adds no new formal state. It runs only when the user explicitly authorizes it in a separate request, and it never modifies project source code, commits, or pushes.
+
+---
 
 ### Lightweight path — generate a prompt from a discussion
 
@@ -614,6 +630,8 @@ large objective
 ```
 
 v1 defaults: `PHASE` checkpoint; local sub-agents in clean contexts to preserve independence; sequential execution; no automatic commit and no push. The user can resume a `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` with explicit authorization; the orchestrator does not expand the scope or create tasks outside the approved decomposition.
+
+After `PROGRAM_COMPLETED`, `execute-program` may include a strictly read-only advisory recommendation to run `repository-cartographer` post-delivery consolidation in a separate authorized invocation.
 
 ### Resuming a task (`resume-task`)
 

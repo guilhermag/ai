@@ -96,7 +96,7 @@ Regras (`CLAUDE.md`) específicas do Claude Code.
 Contratos do toolkit. `shared/contracts/antigravity-codex-handoff.md` define ownership de artefatos, estados, transições e invariantes. `shared/contracts/orca-host-adapter.md` define a integração opcional com o host Orca, sem alterar o contrato de handoff nem os gates de autorização.
 
 `workspaces/`  
-Estado operacional pessoal das tarefas. Não substitui a documentação oficial dos projetos.
+Estado operacional local, ignorado pelo Git (`/workspaces/*/`) e efêmero das tarefas. Protege fronteiras de dados e propriedade intelectual entre repositórios pessoais e corporativos. Não substitui a documentação oficial dos projetos.
 
 ---
 
@@ -120,6 +120,10 @@ Conhecimento do projeto
 ```
 
 Quando uma investigação revela conhecimento durável e reutilizável sobre o projeto, a skill `repository-cartographer` pode ajudar a promovê-lo para a área de conhecimento já existente no repositório.
+
+A consolidação tem dois gatilhos. Durante a investigação, o `repository-cartographer` pode promover conhecimento durável encontrado no repositório. Após a entrega, a mesma skill pode destilar o estado atual do sistema, incluindo living specs, de uma task ou programa entregue para a documentação já existente no repositório-alvo.
+
+A consolidação pós-entrega escreve a verdade atual do sistema em tempo presente, aplica um filtro de materialidade que ignora mudanças triviais e nunca despeja textos brutos de `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `program.md`, `program-review.md` ou `program-execution.md` no repositório. Ela exige autorização explícita do usuário e nunca é invocada automaticamente.
 
 ---
 
@@ -342,7 +346,7 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
   Transforma evidências em plano executável.
 
 - `repository-cartographer`  
-  Promove conhecimento durável para a estrutura existente do projeto quando isso realmente traz valor.
+  Mapeia áreas recorrentes do repositório e, após a entrega, consolida conhecimento durável e living specs em tempo presente na estrutura existente do projeto quando isso realmente traz valor.
 
 - `diff-reviewer`  
   Revisa a implementação contra tarefa, plano, testes e diff.

@@ -283,6 +283,14 @@ When a final review returns both task-owned and program-owned or unassignable fi
 
 `PROGRAM_COMPLETED` requires `APPROVED`, all global acceptance criteria satisfied or explicitly waived by the user and recorded, and integration verification passing.
 
+### Post-Program Knowledge Consolidation (Advisory)
+
+Only after `PROGRAM_COMPLETED` is established — all tasks approved, the final task snapshot recorded, integration verification passing, the final independent review `APPROVED`, and `program-execution.md` persisted — the orchestrator may include a brief, strictly read-only advisory note in its final report.
+
+When the program materially introduced or changed durable architecture, contracts, domain rules, cross-task invariants, or non-obvious traps, the note may recommend `repository-cartographer` in post-delivery consolidation mode as a separate, explicitly authorized invocation. Skip the recommendation when no durable knowledge value was added.
+
+This advisory note must not mutate the working tree, invoke `repository-cartographer` automatically, edit project documentation inside `execute-program`, alter the temporary-index snapshots (`baseline_snapshot`, `task_base_snapshot`, `task_end_snapshot`), change the `program-execution.md` schema or completion states, or bypass `Program Authorization` or `Execution Authorization`.
+
 ## Completion States
 
 Finish with exactly one of:
@@ -321,4 +329,5 @@ Do not:
 - commit or push outside the envelope;
 - claim human acceptance;
 - run tasks in parallel in v1;
-- trust sub-agent summaries as verification evidence.
+- trust sub-agent summaries as verification evidence;
+- invoke `repository-cartographer` or modify project documentation automatically after `PROGRAM_COMPLETED`;

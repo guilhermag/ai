@@ -96,7 +96,7 @@ Rules (`CLAUDE.md`) specific to Claude Code.
 Toolkit contracts. `shared/contracts/antigravity-codex-handoff.md` defines artifact ownership, states, transitions, and invariants. `shared/contracts/orca-host-adapter.md` defines the optional integration with the Orca host, without changing the handoff contract or the authorization gates.
 
 `workspaces/`  
-Personal operational state of tasks. It does not replace the official documentation of the projects.
+Local, gitignored (`/workspaces/*/`), and ephemeral operational state of tasks. It protects data and IP boundaries across personal and corporate repositories. It does not replace the official documentation of the projects.
 
 ---
 
@@ -120,6 +120,10 @@ Project knowledge
 ```
 
 When an investigation reveals durable, reusable knowledge about the project, the `repository-cartographer` skill can help promote it to the knowledge area already existing in the repository.
+
+Consolidation has two triggers. During investigation, `repository-cartographer` can promote durable knowledge found in the repository. After delivery, the same skill can distill the current state of the system, including living specs, from a delivered task or program into the target repository's existing documentation.
+
+Post-delivery consolidation writes present-tense current-state truth, applies a materiality filter that skips trivial changes, and never dumps raw `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `program.md`, `program-review.md`, or `program-execution.md` text into the repository. It requires explicit user authorization and is never invoked automatically.
 
 ---
 
@@ -342,7 +346,7 @@ Although historically associated with the Antigravity flow, all these skills are
   Turns evidence into an executable plan.
 
 - `repository-cartographer`  
-  Promotes durable knowledge into the project's existing structure when this really adds value.
+  Maps recurring repository areas and, after delivery, consolidates present-tense durable knowledge and living specs into the project's existing structure when this really adds value.
 
 - `diff-reviewer`  
   Reviews the implementation against the task, plan, tests, and diff.

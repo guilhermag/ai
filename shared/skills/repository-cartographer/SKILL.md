@@ -1,17 +1,43 @@
 ---
 name: repository-cartographer
-description: Map a recurring or insufficiently documented area of a software repository into concise, reusable project knowledge based on repository evidence. Use when the same repository area is repeatedly rediscovered or when durable project knowledge must be captured for future tasks.
+description: Map a recurring or insufficiently documented area of a software repository, or consolidate durable knowledge and living specs after a delivered task or program, into concise project knowledge based on repository evidence. Use when the same repository area is repeatedly rediscovered, when durable project knowledge must be captured for future tasks, or when a delivered task or program changed durable system knowledge worth preserving.
 ---
 
 # Repository Cartographer
 
-Use this skill when a recurring area of the repository is poorly documented, repeatedly rediscovered, or difficult for developers or AI agents to understand efficiently.
+Use this skill when a recurring area of the repository is poorly documented, repeatedly rediscovered, or difficult for developers or AI agents to understand efficiently, or when a delivered task or program produced durable knowledge that should become present-tense project documentation.
 
 ## Goal
 
 Produce concise and durable project knowledge that explains how an important part of the system is structured and behaves.
 
 The resulting knowledge should reduce future rediscovery without creating a competing documentation system.
+
+After delivery, the same discipline consolidates the current state of the system, including living specs, into the target project's own Git-tracked documentation instead of leaving that knowledge only in ephemeral task artifacts.
+
+## Modes
+
+### Area Mapping (Default / Proactive Mode)
+
+Use the existing mapping workflow described in this skill when a repository area is recurring or insufficiently documented.
+
+### Post-Delivery Consolidation
+
+Use the post-delivery workflow described in [Post-Delivery Consolidation Mode](#post-delivery-consolidation-mode) when a delivered task or program changed durable system knowledge and the user explicitly requests consolidation.
+
+Both modes share the same principles: follow the project's existing documentation conventions, prefer updates over new files, produce present-tense current-state truth, and avoid a parallel knowledge store.
+
+## Execution Authorization
+
+This skill applies the global `Execution Authorization` rule to both modes: editing target-repository documentation is a write action and requires explicit user authorization in the current request.
+
+Advisory recommendations from `review-task`, `execute-program`, or `codebase-briefing` never authorize edits.
+
+Without explicit authorization, or when asked only for a proposal or dry run, report the materiality assessment and the proposed targets without editing files.
+
+Never modify project source code during knowledge consolidation.
+
+Never commit or push automatically.
 
 ## Preconditions
 
@@ -21,6 +47,10 @@ Before creating or updating project knowledge:
 - understand the conventions already used by that knowledge area;
 - inspect the relevant repository implementation;
 - verify material architectural claims against source code or runtime evidence.
+
+Personal AI Toolkit `workspaces/` is intentionally local, gitignored, and ephemeral operational scaffolding. It protects data and IP boundaries across personal and corporate repositories. Durable knowledge and living specs belong in the target project's Git repository, following its existing conventions.
+
+For Post-Delivery Consolidation mode, normally proceed only after technical `APPROVED` (task) or `PROGRAM_COMPLETED` (program), or when the user explicitly directs consolidation after delivery. If the latest review is `CHANGES_REQUIRED` or delivery is unsettled or incomplete, flag the unsettled state and do not codify unstable or unverified behavior as durable project truth.
 
 Do not create a new parallel knowledge structure when the project already has one.
 
@@ -40,6 +70,8 @@ Before creating or updating durable project knowledge:
 
 5. Create a new document only when no appropriate existing location is available.
 
+Durable knowledge and living specs belong in the target project's Git repository, never in the local, gitignored, ephemeral `workspaces/` directory, which exists only as operational scaffolding that preserves data and IP boundaries.
+
 The Personal AI Toolkit must not become a competing permanent knowledge store for repository-specific architecture, domain rules, or project behavior.
 
 ## When to Use
@@ -51,7 +83,8 @@ Use this skill when one or more of the following are true:
 - project documentation is missing or materially incomplete;
 - relationships between components are not obvious;
 - future tasks are likely to benefit from a reusable map;
-- a task reveals durable architectural or domain knowledge worth preserving.
+- a task reveals durable architectural or domain knowledge worth preserving;
+- a delivered task or program changed durable contracts, domain rules, architecture decisions, boundaries, or non-obvious traps and the user requests post-delivery consolidation.
 
 Do not use this skill merely because a repository area exists.
 
@@ -104,6 +137,64 @@ Relevant elements may include:
 8. Produce or update knowledge using the project's existing documentation conventions.
 
 9. Keep the result concise and focused on reusable understanding.
+
+## Post-Delivery Consolidation Mode
+
+### Inputs and Artifact Resolution
+
+Resolve the Personal AI Toolkit according to the global agent instructions (`GEMINI.md` for Antigravity, `AGENTS.md` for Codex, `CLAUDE.md` for Claude Code), then read `<toolkit_root>/config/defaults.yaml`.
+
+Resolve task or program directories from `workspaces.task_root` and `workspaces.program_root`, replacing `PROJECT_NAME` and `TASK_NAME` or `PROGRAM_NAME`.
+
+Read the available task artifacts configured by `artifacts.*` (`plan.md`, `execution.md`, `review.md`, and optional `investigation.md`) or the available program artifacts (`program.md`, `program-execution.md`, and the relevant task artifacts).
+
+Do not search the filesystem broadly for task or program artifacts.
+
+Always treat the current repository source code, schemas, configuration, and tests as authoritative over task or program artifacts when they conflict.
+
+Alongside those inputs, inspect the final repository state and diff and the project's existing documentation.
+
+### Materiality Filter
+
+Apply this skip gate before editing anything.
+
+Skip consolidation, make no repository edits, and briefly state why, when the delivery is:
+
+- a routine or localized bugfix that restores documented or self-evident behavior;
+- a purely internal local refactor or rename that preserves contracts and boundaries;
+- a trivial copy, formatting, or cosmetic tweak;
+- a change that existing project documentation already describes accurately.
+
+Consolidate only when the delivery introduced or materially changed:
+
+- contracts, APIs, or schemas;
+- domain rules or invariants;
+- architectural decisions, boundaries, or flows;
+- non-obvious traps or constraints;
+- key verification or test anchors.
+
+### Present-Tense Living-Spec Distillation
+
+Write current-state system truth in present tense into the target project's existing documentation conventions.
+
+Prefer updating existing documents, and create a new file only when no fitting location exists.
+
+Include key verification or test anchors where helpful.
+
+Update or remove statements that the delivery directly invalidated without rewriting unrelated documentation.
+
+Never dump raw `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `program.md`, `program-review.md`, or `program-execution.md` text, task slugs, or chronological before/after change diaries into the target repository.
+
+### Consolidation Procedure
+
+1. Confirm explicit user authorization for the current consolidation.
+2. Resolve the task or program artifacts and confirm delivery readiness.
+3. Verify every claim against the final diff and the current repository files.
+4. Apply the Materiality Filter and skip cleanly when the delivery is not material.
+5. Locate the target project's existing knowledge and documentation structure.
+6. Distill concise present-tense updates that follow the project's conventions.
+7. Verify documentation consistency and links, and inspect `git diff` to confirm minimal, accurate, documentation-only edits with zero raw task-artifact leakage.
+8. Report concisely whether consolidation was applied or skipped, which targets changed, what knowledge was distilled, and any remaining drift or open questions, introducing no new formal contract state.
 
 ## Evidence Expectations
 
@@ -189,6 +280,10 @@ Temporary task-specific investigation should remain in task artifacts rather tha
 
 Promote information only when it is likely to help future work.
 
+Post-delivery consolidation promotes delivered current-state truth in present tense into the target project's Git-tracked documentation, never the raw task or program artifacts themselves.
+
+`workspaces/` remains local, gitignored, and ephemeral operational scaffolding and never becomes the permanent knowledge store.
+
 ## Quality Rules
 
 Prefer concise explanations over exhaustive documentation.
@@ -211,4 +306,10 @@ Do not:
 - treat assumptions as architectural facts;
 - copy large portions of source code;
 - turn task-specific details into permanent project knowledge without clear future value;
-- rewrite unrelated project documentation.
+- rewrite unrelated project documentation;
+- dump raw task or program artifacts or chronological change diaries into durable project documentation;
+- edit target-repository documentation without explicit user authorization in the current request;
+- codify unsettled or unverified behavior as durable project truth;
+- modify project source code during knowledge consolidation;
+- invoke this skill automatically from `review-task` or `execute-program` without a separate authorized request;
+- commit or push after consolidation.

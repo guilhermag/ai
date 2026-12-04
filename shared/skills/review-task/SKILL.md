@@ -92,6 +92,16 @@ Technical approval means the implementation is ready for manual acceptance valid
 
 It does not mean a human has already accepted the delivered behavior.
 
+### Post-Approval Knowledge Consolidation (Advisory)
+
+After technical approval, when the delivered change introduced or materially changed durable contracts, domain rules, architecture decisions, operational boundaries, or non-obvious traps, include a brief, strictly advisory plain-prose recommendation in the review response. The recommendation may suggest `repository-cartographer` in post-delivery consolidation mode as an optional follow-up that requires separate explicit authorization.
+
+Skip this recommendation for routine bugfixes, cosmetic tweaks, purely internal local refactors, or changes already reflected in existing project documentation.
+
+This handoff is advisory only. Do not invoke `repository-cartographer`, edit project documentation or source code, modify the structure of `shared/templates/review.md`, or introduce any new formal or all-caps state token.
+
+This recommendation never authorizes repository edits and does not change the completion verdict.
+
 ## Completion
 
 Finish exactly with:
