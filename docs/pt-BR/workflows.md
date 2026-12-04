@@ -122,6 +122,7 @@ Em especial:
 - `review-approved-plan` nunca implementa;
 - `/review-task` nunca corrige o código automaticamente;
 - `repository-cartographer` altera a documentação do repositório-alvo somente com autorização explícita do usuário; recomendações de pós-entrega do `/review-task` e do `execute-program` são estritamente consultivas;
+- `check-docs` é estritamente somente leitura: reporta desvios de documentação em um diff pendente e nunca altera documentação nem código-fonte;
 - `execute-approved-plan` só deve alterar código quando o prompt atual pedir explicitamente implementação ou execução;
 - `PROGRAM_APPROVED` não é autorização de execução do programa: um run exige pedido explícito do usuário e um envelope de autorização registrado em `program.md`;
 - `prepare-program` e `review-program` nunca alteram o código do projeto.
@@ -542,9 +543,21 @@ As entradas são os artefatos da task (`plan.md`, `execution.md`, `review.md`) o
 
 Antes de editar, a skill aplica um filtro de materialidade. Bugfixes rotineiros, ajustes cosméticos, refatorações internas puramente locais e mudanças já documentadas com precisão são ignorados. A consolidação se limita a contratos duráveis, regras de domínio, decisões de arquitetura, fronteiras, armadilhas não óbvias e âncoras de verificação.
 
-A saída é a verdade atual do sistema em tempo presente, seguindo as convenções de documentação já existentes no projeto-alvo. Textos brutos de `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `program.md`, `program-review.md` e `program-execution.md`, slugs de task e diários cronológicos de mudança nunca são despejados no repositório.
+A saída é a verdade atual do sistema em tempo presente, seguindo as convenções de documentação já existentes no projeto-alvo. Quando o projeto já possui seu próprio modelo de documentação para specs, SDD, ADRs, arquitetura ou ciclos de desenvolvimento, a skill o segue; somente quando não existe estrutura equivalente ela recorre ao seu próprio padrão conciso, organizado por módulo, área ou capacidade. Textos brutos de `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `program.md`, `program-review.md` e `program-execution.md`, slugs de task e diários cronológicos de mudança nunca são despejados no repositório.
 
 Esta etapa não adiciona estado formal novo. Ela só roda quando o usuário a autoriza explicitamente em um pedido separado, e nunca modifica o código-fonte do projeto, faz commit ou push.
+
+---
+
+### Verificação de desvio de documentação antes de commit ou PR (`check-docs`)
+
+Antes de um commit ou pull request, o `check-docs` audita um diff pendente (mudanças em stage, a working tree ou um intervalo `<base>..HEAD`) contra a documentação, specs, SDD, ADRs, READMEs e instruções de agentes (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) já existentes no projeto-alvo.
+
+Ele aplica um filtro rápido de materialidade e então reporta, com base em evidências, contradições, afirmações desatualizadas, omissões materiais (como flags de CLI, endpoints, schemas, variáveis de ambiente, fluxos ou armadilhas alterados) e lacunas de paridade bilíngue ou de referências cruzadas. Ele lê a documentação do mesmo snapshot do diff auditado (o índice para mudanças em stage, o commit de destino para um intervalo) e executa as verificações de documentação do projeto somente quando elas comprovadamente não alteram nada e o snapshot auditado é a working tree; caso contrário, reporta-as como ignoradas. Ele nunca deixa o Git executar um filtro clean ou process configurado nem um hook de monitor do sistema de arquivos, e reporta um caminho filtrado alterado como não auditado em vez de atualizado.
+
+O relatório é volátil e fica na conversa. Ele retorna `DOCS_UP_TO_DATE`, `DOCS_UPDATE_RECOMMENDED`, `DOCS_AUDIT_INCOMPLETE`, `NO_DIFF_TO_CHECK` ou `SCOPE_TOO_BROAD`. Nenhum deles é estado formal de handoff, e a skill não cria nada em `workspaces/`.
+
+O `check-docs` nunca altera documentação nem código-fonte. Atualizações estruturais recomendadas ou consolidação de living specs são escritas separadamente pelo `repository-cartographer`, somente com autorização explícita do usuário.
 
 ---
 

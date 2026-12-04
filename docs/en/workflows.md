@@ -122,6 +122,7 @@ In particular:
 - `review-approved-plan` never implements;
 - `/review-task` never fixes the code automatically;
 - `repository-cartographer` edits target-repository documentation only with explicit user authorization; post-delivery recommendations from `/review-task` and `execute-program` are strictly advisory;
+- `check-docs` is strictly read-only: it reports documentation drift in a pending diff and never edits documentation or source code;
 - `execute-approved-plan` should change code only when the current prompt explicitly requests implementation or execution;
 - `PROGRAM_APPROVED` is not authorization to run the program: a run requires an explicit user request and an authorization envelope recorded in `program.md`;
 - `prepare-program` and `review-program` never change the project code.
@@ -542,9 +543,21 @@ Inputs are the task artifacts (`plan.md`, `execution.md`, `review.md`) or progra
 
 Before editing, the skill applies a materiality filter. Routine bugfixes, cosmetic tweaks, purely internal local refactors, and changes already documented accurately are skipped. Consolidation is limited to durable contracts, domain rules, architecture decisions, boundaries, non-obvious traps, and verification anchors.
 
-The output is present-tense current-state truth that follows the target project's existing documentation conventions. Raw `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `program.md`, `program-review.md`, and `program-execution.md` text, task slugs, and chronological change diaries are never dumped into the repository.
+The output is present-tense current-state truth that follows the target project's existing documentation conventions. When the project already has its own documentation model for specs, SDD, ADRs, architecture, or development cycles, the skill follows it; only when no equivalent structure exists does it fall back to its own concise pattern, organized by module, area, or capability. Raw `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `program.md`, `program-review.md`, and `program-execution.md` text, task slugs, and chronological change diaries are never dumped into the repository.
 
 This step adds no new formal state. It runs only when the user explicitly authorizes it in a separate request, and it never modifies project source code, commits, or pushes.
+
+---
+
+### Pre-commit or pre-PR documentation drift check (`check-docs`)
+
+Before a commit or pull request, `check-docs` audits a pending diff (staged changes, the working tree, or a `<base>..HEAD` range) against the target project's existing documentation, specs, SDD, ADRs, READMEs, and agent instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
+
+It applies a quick materiality filter, then reports evidence-based contradictions, stale statements, material omissions (such as changed CLI flags, endpoints, schemas, environment variables, flows, or traps), and bilingual or cross-reference parity gaps. It reads documentation from the same snapshot as the audited diff (the index for staged changes, the target commit for a range), and runs the project's documentation checks only when they are established as non-mutating and the audited snapshot is the working tree; otherwise it reports them as skipped. It never lets Git run a configured clean or process filter or a filesystem monitor hook, and it reports a changed filtered path as not audited instead of up to date.
+
+The report is volatile and stays in the conversation. It returns `DOCS_UP_TO_DATE`, `DOCS_UPDATE_RECOMMENDED`, `DOCS_AUDIT_INCOMPLETE`, `NO_DIFF_TO_CHECK`, or `SCOPE_TOO_BROAD`. None of these is a formal handoff state, and the skill creates nothing in `workspaces/`.
+
+`check-docs` never edits documentation or source code. Recommended structural updates or living-spec consolidation are written separately by `repository-cartographer`, only with explicit user authorization.
 
 ---
 

@@ -10,7 +10,7 @@ The toolkit reaches its full potential when paired with Orca for supervised mult
 
 ## Mental model
 
-The 26 managed skills live in a single catalog (`shared/skills/`) and are available to **Antigravity**, **Codex**, and **Claude Code**. The role division below defines the convention of the default pair flow (when you want independence between planning and execution), but any tool can invoke any skill on a one-off basis or run the full cycle in solo mode (using separate clean sessions between investigation/planning, plan review, execution, and final review to preserve independence).
+The 27 managed skills live in a single catalog (`shared/skills/`) and are available to **Antigravity**, **Codex**, and **Claude Code**. The role division below defines the convention of the default pair flow (when you want independence between planning and execution), but any tool can invoke any skill on a one-off basis or run the full cycle in solo mode (using separate clean sessions between investigation/planning, plan review, execution, and final review to preserve independence).
 
 A **program** is a sequence of tasks under a stable contract (`program.md`): the large objective is decomposed into ordered tasks grouped into phases, independently reviewed before any execution, and only then authorized as a program run. The default role division still applies; `execute-program` is an orchestrator, not a planner or executor — it dispatches planning, review, and execution to isolated contexts and maintains the `program-execution.md` ledger.
 

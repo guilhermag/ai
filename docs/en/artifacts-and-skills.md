@@ -336,6 +336,9 @@ Although historically associated with the Antigravity flow, all these skills are
 - `codebase-risk-audit`  
   Performs a skeptical, deep audit of a bounded module, folder, or flow at rest to discover latent defects and prioritized structural fragilities (`RA-001`, ...), with recommended routes to feed `/prepare-task`, `gen-prompt-from-discussion`, or `debug-task`.
 
+- `check-docs`  
+  Audits a pending diff (staged, working tree, or `<base>..HEAD`) against the project's existing documentation, specs, ADRs, and agent instructions before a commit or PR, reporting contradictions, material omissions, and bilingual or cross-reference parity gaps in a volatile, read-only report (`DOCS_UP_TO_DATE`, `DOCS_UPDATE_RECOMMENDED`, `DOCS_AUDIT_INCOMPLETE`, `NO_DIFF_TO_CHECK`, `SCOPE_TOO_BROAD`). It never edits files; structural updates are handed to `repository-cartographer`.
+
 - `prove-before-plan`  
   Investigates and verifies the real behavior before planning.
 
@@ -346,7 +349,7 @@ Although historically associated with the Antigravity flow, all these skills are
   Turns evidence into an executable plan.
 
 - `repository-cartographer`  
-  Maps recurring repository areas and, after delivery, consolidates present-tense durable knowledge and living specs into the project's existing structure when this really adds value.
+  Maps recurring repository areas and, after delivery, consolidates present-tense durable knowledge and living specs into the project's existing documentation model (falling back to a concise pattern organized by module, area, or capability only when none exists) when this really adds value.
 
 - `diff-reviewer`  
   Reviews the implementation against the task, plan, tests, and diff.

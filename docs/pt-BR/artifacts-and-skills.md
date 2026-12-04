@@ -336,6 +336,9 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
 - `codebase-risk-audit`  
   Faz auditoria cética e profunda de um módulo, pasta ou fluxo delimitado em repouso para descobrir defeitos latentes e fragilidades estruturais priorizadas (`RA-001`, ...), com rotas recomendadas para alimentar `/prepare-task`, `gen-prompt-from-discussion` ou `debug-task`.
 
+- `check-docs`  
+  Audita um diff pendente (stage, working tree ou `<base>..HEAD`) contra a documentação, specs, ADRs e instruções de agentes já existentes no projeto antes de um commit ou PR, reportando contradições, omissões materiais e lacunas de paridade bilíngue ou de referências cruzadas em um relatório volátil e somente leitura (`DOCS_UP_TO_DATE`, `DOCS_UPDATE_RECOMMENDED`, `DOCS_AUDIT_INCOMPLETE`, `NO_DIFF_TO_CHECK`, `SCOPE_TOO_BROAD`). Nunca altera arquivos; atualizações estruturais são encaminhadas ao `repository-cartographer`.
+
 - `prove-before-plan`  
   Investiga e verifica o comportamento real antes de planejar.
 
@@ -346,7 +349,7 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
   Transforma evidências em plano executável.
 
 - `repository-cartographer`  
-  Mapeia áreas recorrentes do repositório e, após a entrega, consolida conhecimento durável e living specs em tempo presente na estrutura existente do projeto quando isso realmente traz valor.
+  Mapeia áreas recorrentes do repositório e, após a entrega, consolida conhecimento durável e living specs em tempo presente no modelo de documentação existente do projeto (recorrendo a um padrão conciso organizado por módulo, área ou capacidade somente quando ele não existe) quando isso realmente traz valor.
 
 - `diff-reviewer`  
   Revisa a implementação contra tarefa, plano, testes e diff.

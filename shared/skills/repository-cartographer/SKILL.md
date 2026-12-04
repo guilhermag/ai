@@ -58,17 +58,25 @@ Do not create a new parallel knowledge structure when the project already has on
 
 This skill does not use a Personal AI Toolkit output template by default.
 
-Before creating or updating durable project knowledge:
+In both Area Mapping and Post-Delivery Consolidation modes, apply this precedence before creating or updating any documentation in the target repository: the project's own documentation model first (steps 1 to 5), and this skill's own pattern only as a fallback (step 6).
 
-1. Identify the repository's existing knowledge or documentation area intended for developers, AI agents, or development tools.
+1. Explicitly check whether the target repository already has its own structure for specs, spec-driven development (SDD), architecture decision records (ADRs), architecture, domain documentation, or development-cycle records, such as directories or conventions established for that purpose, and identify any other existing knowledge or documentation area intended for developers, AI agents, or development tools.
 
 2. Inspect its existing structure, naming conventions, document style, and organization.
 
-3. Follow the project's existing conventions.
+3. When such a structure or area exists, follow its model, format, naming, and organization faithfully, even when they differ from the sections listed in [Output Expectations](#output-expectations).
 
 4. Prefer updating an appropriate existing document over creating a new one when the knowledge naturally belongs there.
 
-5. Create a new document only when no appropriate existing location is available.
+5. Create a new document only when no appropriate existing location is available, shaping it after the project's own model.
+
+6. Only when step 1 finds no such structure or area for durable knowledge or living specs, fall back to this skill's own pattern. A basic top-level `README.md` on its own does not count as an equivalent structure. In the fallback:
+   - write a concise, present-tense document that uses the applicable sections of [Output Expectations](#output-expectations), recording, where applicable, contracts (under Entry Points, Integrations, or Persistence), domain rules and invariants (under Domain Relationships), decisions and constraints (under Known Constraints), non-obvious traps (under Known Traps), and test anchors (under Tests);
+   - organize and name it by module, area, or capability, never by task slug;
+   - place it where the user specifies, or otherwise in an existing `docs/` directory or a lean location consistent with the repository layout, without imposing a rigid parallel taxonomy;
+   - state the chosen location in the report or, for a proposal or dry run, in the proposed targets.
+
+The project's own model governs location, format, naming, organization, and update conventions, for example superseding an accepted ADR with a new record instead of editing it. It never relaxes the other rules of this skill: explicit authorization; the post-delivery Materiality Filter; the ban on dumping raw task or program artifact text, task slugs, or chronological change diaries; the `workspaces/` boundary; and distilled current-state content verified against the repository.
 
 Durable knowledge and living specs belong in the target project's Git repository, never in the local, gitignored, ephemeral `workspaces/` directory, which exists only as operational scaffolding that preserves data and IP boundaries.
 
@@ -91,6 +99,8 @@ Do not use this skill merely because a repository area exists.
 For quick, volatile, read-only understanding of an unfamiliar area, module, or POC without creating or updating permanent project documentation, use `codebase-briefing` instead.
 
 When a `codebase-briefing` uncovers durable architectural or domain knowledge worth preserving, `repository-cartographer` may use it as starting context to promote that knowledge into the project's existing documentation area.
+
+To audit a pending diff for documentation drift before a commit or pull request without editing any file, use `check-docs`; `repository-cartographer` then writes the recommended structural updates only when the user explicitly authorizes them.
 
 ## Mapping Scope
 
@@ -134,7 +144,7 @@ Relevant elements may include:
 
 7. Determine which findings are durable enough to be useful in future tasks.
 
-8. Produce or update knowledge using the project's existing documentation conventions.
+8. Produce or update knowledge following the precedence in [Project Knowledge Format](#project-knowledge-format): the project's own documentation model first, and this skill's own pattern only as a fallback.
 
 9. Keep the result concise and focused on reusable understanding.
 
@@ -175,7 +185,7 @@ Consolidate only when the delivery introduced or materially changed:
 
 ### Present-Tense Living-Spec Distillation
 
-Write current-state system truth in present tense into the target project's existing documentation conventions.
+Write current-state system truth in present tense following the precedence in [Project Knowledge Format](#project-knowledge-format): the target project's own documentation model first, and this skill's own pattern only when the project has no equivalent structure.
 
 Prefer updating existing documents, and create a new file only when no fitting location exists.
 
@@ -192,7 +202,7 @@ Never dump raw `plan.md`, `plan-review.md`, `execution.md`, `review.md`, `progra
 3. Verify every claim against the final diff and the current repository files.
 4. Apply the Materiality Filter and skip cleanly when the delivery is not material.
 5. Locate the target project's existing knowledge and documentation structure.
-6. Distill concise present-tense updates that follow the project's conventions.
+6. Distill concise present-tense updates that follow the precedence in [Project Knowledge Format](#project-knowledge-format).
 7. Verify documentation consistency and links, and inspect `git diff` to confirm minimal, accurate, documentation-only edits with zero raw task-artifact leakage.
 8. Report concisely whether consolidation was applied or skipped, which targets changed, what knowledge was distilled, and any remaining drift or open questions, introducing no new formal contract state.
 
@@ -217,6 +227,8 @@ Do not invent architecture to make the map appear complete.
 If an important relationship cannot be verified, state that explicitly.
 
 ## Output Expectations
+
+These sections are this skill's own fallback pattern. When the target project already has its own documentation model, follow that model's format, naming, and organization instead, as described in [Project Knowledge Format](#project-knowledge-format).
 
 A useful repository map may include:
 
@@ -301,6 +313,7 @@ If documentation and implementation conflict, describe the implementation as the
 Do not:
 
 - create a parallel AI knowledge base when the project already has one;
+- impose this skill's fallback pattern over the target project's own documentation model, or impose a rigid parallel documentation taxonomy that the user did not request;
 - document every class or file;
 - generate documentation only for completeness;
 - treat assumptions as architectural facts;
