@@ -49,6 +49,12 @@ For the full flow diagrams, the phase-change rule, the state catalog, and the op
 
 ---
 
+## Case studies
+
+- [The README that a clean `git status` hid](docs/case-studies/plugin-manifest-and-scaffold.en.md) — an independent review found an out-of-scope change by rebuilding the Git snapshot.
+- [A passing suite and a failed model response](docs/case-studies/semantic-classification-contract.en.md) — live acceptance exposed a model output contract failure.
+- [A script order caught in plan review](docs/case-studies/script-load-order.en.md) — a second review corrected the load order before approving the plan.
+
 ## Quickstart
 
 ```bash

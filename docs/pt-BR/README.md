@@ -49,6 +49,12 @@ Para os diagramas de fluxo, a regra de mudança de fase, o catálogo de estados 
 
 ---
 
+## Estudos de caso
+
+- [O README que um `git status` limpo escondeu](../case-studies/plugin-manifest-and-scaffold.pt-BR.md) — a revisão independente encontrou uma mudança fora do escopo ao reconstruir o snapshot do Git.
+- [A suíte passou, mas a resposta do modelo falhou](../case-studies/semantic-classification-contract.pt-BR.md) — o aceite com um modelo real revelou uma falha no contrato de saída.
+- [A ordem dos scripts que mudou na revisão do plano](../case-studies/script-load-order.pt-BR.md) — a segunda revisão corrigiu a ordem de carregamento antes de aprovar o plano.
+
 ## Início rápido
 
 ```bash
