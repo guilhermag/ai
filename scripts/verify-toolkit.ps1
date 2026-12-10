@@ -83,7 +83,7 @@ function Assert-OrcaProfileFile([string]$Path, [string]$Label, [bool]$RequireCom
             2 {
                 if (!$section) { throw "${Label}:$lineNumber`: profile outside the profiles section" }
                 if ($value.Length -ne 0) { throw "${Label}:$lineNumber`: profile '$key' must not have a scalar value" }
-                if ($allowedProfiles -cnotcontains $key) { throw "${Label}:$lineNumber`: unknown profile: $key" }
+                if ($RequireComplete -and ($allowedProfiles -cnotcontains $key)) { throw "${Label}:$lineNumber`: unknown profile: $key" }
                 if ($profiles.ContainsKey($key)) { throw "${Label}:$lineNumber`: duplicate profile: $key" }
                 $profiles[$key] = @{}
                 $profileCount++

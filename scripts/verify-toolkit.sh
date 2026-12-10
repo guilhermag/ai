@@ -131,7 +131,7 @@ validate_orca_profiles() {
       } else if (indent == 2) {
         if (!section) invalid("profile outside the profiles section")
         if (value != "") invalid("profile " key " must not have a scalar value")
-        if (key !~ /^(barato|default|critico)$/) invalid("unknown profile: " key)
+        if (complete == 1 && key !~ /^(barato|default|critico)$/) invalid("unknown profile: " key)
         if (key in seenp) invalid("duplicate profile: " key)
         seenp[key] = 1
         pcount[key] = 0
