@@ -157,6 +157,6 @@ Depois que o fluxo estiver estável em tarefas reais, o toolkit pode evoluir com
 - formatters e validações automáticas;
 - novos artefatos somente quando trouxerem ganho real;
 - novas skills criadas a partir de padrões repetidos no uso;
-- execução paralela de tasks de programa em múltiplos worktrees e orquestração automática entre hosts remotos (explicitamente fora do escopo v1, que suporta despacho multi-agente sequencial no worktree atual).
+- orquestração automática entre hosts remotos.
 
 A prioridade é manter o toolkit como um sistema útil de engenharia, não como uma coleção de prompts.

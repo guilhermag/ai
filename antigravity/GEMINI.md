@@ -104,5 +104,5 @@ The orchestrator must include the recorded program-run authorization and the env
 
 The orchestrator must not plan, execute, or review task work in the same context when the host supports isolated sub-agents. When the host cannot provide isolated role contexts, it must report `HOST_CAPABILITY_UNAVAILABLE` instead of simulating independence.
 
-Program execution is sequential in v1. The orchestrator must not push, and may commit only when the envelope explicitly allows it.
+Sequential execution is the default. Parallel execution requires an approved `PARALLEL_CANDIDATE` phase, explicit `Enable parallel phases: true` in the confirmed run envelope, distinct per-task worktrees with isolated roles, and a passed batch eligibility gate. The orchestrator must not push, and may commit only when the envelope explicitly allows it.
 

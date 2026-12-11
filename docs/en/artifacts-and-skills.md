@@ -264,6 +264,7 @@ It is the ledger of a `run-task` run (`gated` or `yolo` mode):
 - database/migration confirmation when applicable;
 - stop conditions;
 - log of gate transitions;
+- write-ahead dispatch ledger with role, idempotency key, intent and reconciled host result;
 - final state.
 
 The file is created only when `run-task` is used; creation does not authorize execution, and each task gate remains in force.
@@ -279,11 +280,13 @@ It is the stable program contract:
 - evidence;
 - scope and out of scope;
 - decomposition into ordered tasks grouped into phases;
+- phase execution mode (`SEQUENTIAL` by default or `PARALLEL_CANDIDATE` with proportionality justification and planned independence);
 - dependencies and phase exit criteria;
 - definition of done per task;
 - global acceptance criteria;
 - integration verification;
 - authorization envelope;
+- `Enable parallel phases` in the envelope, with default `false`;
 - stop conditions;
 - risks, assumptions, and open questions.
 
@@ -313,7 +316,9 @@ It is the mutable ledger of a program execution:
 - program state and review used;
 - envelope and user authorization recorded;
 - baseline (`baseline_head`, `baseline_snapshot`, `baseline_status`);
+- write-ahead dispatch ledger, declared and effective phase modes, eligibility matrix, and worktree map;
 - task ledger with states, base and end snapshots, and changed files;
+- integration ledger and events, including dependency release, and close-out cleanup listing;
 - completed, deferred, or skipped tasks;
 - integration verification;
 - global acceptance criteria;

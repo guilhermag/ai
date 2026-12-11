@@ -90,7 +90,7 @@ Single-task runs orchestrated by `run-task` (`gated` and `yolo` modes) record au
 
 After `APPROVED`, optional post-delivery knowledge consolidation through `repository-cartographer` may be advised alongside `acceptance-test-plan`; this adds no new formal state and requires explicit user authorization.
 
-Program flow (v1):
+Program flow:
 
 ```text
 large objective
@@ -632,7 +632,7 @@ large objective
 → review-program (PROGRAM_APPROVED)
 → explicit user authorization + envelope
 → execute-program (orchestrator)
-   for each task, in dependency order:
+   sequential path, in dependency order:
      prepare-task → review-approved-plan → refine-plan/revalidation when necessary
      → execute-approved-plan → review-task → acceptance-test-plan when applicable
      → ledger update
@@ -642,7 +642,11 @@ large objective
 → PROGRAM_COMPLETED
 ```
 
-v1 defaults: `PHASE` checkpoint; local sub-agents in clean contexts to preserve independence; sequential execution; no automatic commit and no push. The user can resume a `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` with explicit authorization; the orchestrator does not expand the scope or create tasks outside the approved decomposition.
+The defaults are checkpoint `PHASE`, local sub-agents in clean contexts, sequential execution, and commit policy `NONE`. The orchestrator never pushes.
+
+Sequential execution is the default. Parallel execution requires an approved `PARALLEL_CANDIDATE` phase, explicit `Enable parallel phases: true` in the confirmed run envelope, distinct per-task worktrees with isolated roles, and a passed batch eligibility gate. A `TASK` checkpoint uses the sequential path. For a parallel candidate, verify a common base in each worktree and require current `PLAN_APPROVED` for all execution candidates before the batch eligibility gate. The gate combines mechanical checks and an isolated semantic cross-check. The ledger records the effective mode and the reason. Under `NONE`, the orchestrator integrates deltas between recorded task trees through a temporary index, verifies tree identity, and creates no commits. Dependencies are released only after applicable integration checks pass.
+
+The user can resume a `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` with explicit authorization; the orchestrator does not expand the scope or create tasks outside the approved decomposition.
 
 After `PROGRAM_COMPLETED`, `execute-program` may include a strictly read-only advisory recommendation to run `repository-cartographer` post-delivery consolidation in a separate authorized invocation.
 

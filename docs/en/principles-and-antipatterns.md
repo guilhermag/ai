@@ -157,6 +157,6 @@ After the flow is stable in real tasks, the toolkit can evolve with:
 - formatters and automatic validations;
 - new artifacts only when they bring real gain;
 - new skills created from patterns repeated in use;
-- parallel execution of program tasks in multiple worktrees and automatic orchestration across remote hosts (explicitly out of scope for v1, which supports sequential multi-agent dispatch in the current worktree).
+- automatic orchestration across remote hosts.
 
 The priority is to keep the toolkit as a useful engineering system, not as a collection of prompts.

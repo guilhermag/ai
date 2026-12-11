@@ -30,6 +30,14 @@ templates:
   program_review: "shared/templates/program-review.md"
   program_execution: "shared/templates/program-execution.md"
   task_run: "shared/templates/task-run.md"
+  dispatch_planner: "shared/templates/dispatch-planner.md"
+  dispatch_plan_review: "shared/templates/dispatch-plan-review.md"
+  dispatch_refinement: "shared/templates/dispatch-refinement.md"
+  dispatch_refinement_revalidation: "shared/templates/dispatch-refinement-revalidation.md"
+  dispatch_execution: "shared/templates/dispatch-execution.md"
+  dispatch_impl_review: "shared/templates/dispatch-impl-review.md"
+  dispatch_eligibility_cross_check: "shared/templates/dispatch-eligibility-cross-check.md"
+  dispatch_final_program_review: "shared/templates/dispatch-final-program-review.md"
 
 workspaces:
   project_root: "workspaces/PROJECT_NAME/"

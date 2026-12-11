@@ -96,7 +96,7 @@ Program transitions:
 4. Program tasks use the existing project task namespace. A program cannot silently reuse or overwrite an existing task.
 5. The orchestrator does not plan, execute, or review task work. Role isolation is required for `execute-program`; when the host cannot provide it, `HOST_CAPABILITY_UNAVAILABLE` is returned and the run does not proceed.
 6. Task-level gates and states remain authoritative inside a program. The program cannot bypass `plan-review.md`, `review.md`, or `PLAN_NOT_READY`.
-7. v1 is sequential: no parallel task execution and no worktrees.
+7. Sequential execution is the default. Parallel execution requires an approved `PARALLEL_CANDIDATE` phase, explicit `Enable parallel phases: true` in the confirmed run envelope, distinct per-task worktrees with isolated roles, and a passed batch eligibility gate.
 8. Stop conditions are mandatory: no unbounded run, no dynamic expansion, and no automatic push.
 9. With commit policy `NONE`, task diff boundaries are the recorded `baseline_snapshot` and per-task tree snapshots created with a temporary index. The snapshots include tracked and untracked, non-ignored changes, and the orchestrator must not run without them or with a missing snapshot.
 10. A re-approved program revision after `PROGRAM_BLOCKED` uses `REPLAN_RESUME_RUN` and records the previous and new revisions in the ledger.

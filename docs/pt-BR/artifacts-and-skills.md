@@ -264,6 +264,7 @@ Owner: orquestrador de task única (`run-task`).
 - confirmação de banco/migração quando aplicável;
 - stop conditions;
 - log das transições de gate;
+- ledger de despacho gravado antecipadamente, com papel, chave de idempotência, intenção e resultado reconciliado do host;
 - estado final.
 
 O arquivo só é criado quando `run-task` é usado; a criação não autoriza execução e cada gate de task continua valendo.
@@ -279,11 +280,13 @@ Owner: program planner (`prepare-program`).
 - evidências;
 - escopo e fora de escopo;
 - decomposição em tasks ordenadas e agrupadas em fases;
+- modo de execução da fase (`SEQUENTIAL` por padrão ou `PARALLEL_CANDIDATE` com justificativa de proporcionalidade e independência planejada);
 - dependências e critérios de saída de fase;
 - definição de pronto por task;
 - critérios de aceite globais;
 - verificação de integração;
 - envelope de autorização;
+- `Enable parallel phases` no envelope, com padrão `false`;
 - stop conditions;
 - riscos, premissas e questões abertas.
 
@@ -313,7 +316,9 @@ Owner: orquestrador (`execute-program`).
 - estado do programa e revisão usada;
 - envelope e autorização do usuário registrados;
 - baseline (`baseline_head`, `baseline_snapshot`, `baseline_status`);
+- ledger de despacho gravado antecipadamente, modos de fase declarado e efetivo, matriz de elegibilidade e mapa de worktrees;
 - ledger de tasks com estados, snapshots de base e fim e arquivos alterados;
+- ledger e eventos de integração, incluindo liberação de dependências, e lista de limpeza no encerramento;
 - tasks concluídas, adiadas ou puladas;
 - verificação de integração;
 - critérios de aceite globais;

@@ -90,7 +90,7 @@ Runs de uma única task orquestrados por `run-task` (modos `gated` e `yolo`) reg
 
 Após `APPROVED`, a consolidação opcional de conhecimento pós-entrega via `repository-cartographer` pode ser recomendada junto ao `acceptance-test-plan`; isso não adiciona estado formal novo e exige autorização explícita do usuário.
 
-Fluxo de programa (v1):
+Fluxo de programa:
 
 ```text
 objetivo grande
@@ -632,7 +632,7 @@ objetivo grande
 → review-program (PROGRAM_APPROVED)
 → autorização explícita do usuário + envelope
 → execute-program (orquestrador)
-   para cada task, na ordem de dependências:
+   caminho sequencial, na ordem de dependências:
      prepare-task → review-approved-plan → refine-plan/revalidação quando necessário
      → execute-approved-plan → review-task → acceptance-test-plan quando aplicável
      → atualização do ledger
@@ -642,7 +642,11 @@ objetivo grande
 → PROGRAM_COMPLETED
 ```
 
-Defaults v1: checkpoint `PHASE`; sub-agentes locais em contextos limpos para preservar independência; execução sequencial; nenhum commit automático e nenhum push. O usuário pode retomar um `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` com autorização explícita; o orquestrador não expande o escopo nem cria tasks fora da decomposição aprovada.
+Os padrões são checkpoint `PHASE`, sub-agentes locais em contextos limpos, execução sequencial e política de commit `NONE`. O orquestrador nunca faz push.
+
+A execução sequencial é o padrão. A execução paralela exige uma fase `PARALLEL_CANDIDATE` aprovada, `Enable parallel phases: true` explícito no envelope confirmado do run, worktrees distintos por task com papéis isolados e aprovação no gate de elegibilidade do lote. O checkpoint `TASK` usa o caminho sequencial. Em uma fase candidata, verifique a base comum em cada worktree e exija `PLAN_APPROVED` vigente para todas as tasks candidatas à execução antes do gate de elegibilidade do lote. O gate combina checagens mecânicas e uma revisão semântica isolada. O ledger registra o modo efetivo e o motivo. Com `NONE`, o orquestrador integra os deltas entre as árvores registradas das tasks com um índice temporário, verifica a identidade da árvore e não cria commits. As dependências só são liberadas após as verificações de integração aplicáveis.
+
+O usuário pode retomar um `PROGRAM_PAUSED`/`PROGRAM_INCOMPLETE` com autorização explícita; o orquestrador não expande o escopo nem cria tasks fora da decomposição aprovada.
 
 Depois de `PROGRAM_COMPLETED`, o `execute-program` pode incluir uma recomendação consultiva estritamente somente leitura para executar a consolidação pós-entrega do `repository-cartographer` em uma invocação separada e autorizada.
 
