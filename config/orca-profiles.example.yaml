@@ -7,7 +7,7 @@
 #
 # Roles:
 #   planner      investigate-task, prepare-task, refine-plan, acceptance-test-plan
-#   plan_review  review-approved-plan
+#   plan_review  review-approved-plan, execute-program eligibility cross-check reviewer
 #   execution    execute-approved-plan
 #   impl_review  review-task, execute-program final reviewer
 #

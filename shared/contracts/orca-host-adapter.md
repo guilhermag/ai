@@ -55,7 +55,7 @@ The only configuration a workflow may consult for role routing is the optional, 
 - Roles: `planner`, `plan_review`, `execution`, `impl_review`.
 - Skill-to-role mapping:
   - `planner`: `investigate-task`, `prepare-task`, `refine-plan`, and `acceptance-test-plan` (the manual-test planner uses the same agent as the planner).
-  - `plan_review`: `review-approved-plan`.
+  - `plan_review`: `review-approved-plan` and `execute-program`'s eligibility cross-check reviewer. An explicit per-role override in the run authorization wins over profile routing.
   - `execution`: `execute-approved-plan`.
   - `impl_review`: `review-task` and `execute-program`'s final reviewer.
   - `execute-program` and `run-task` are not themselves profile-routed; their individual task roles are routed per this mapping.
@@ -124,6 +124,10 @@ When `run-task` or `execute-program` uses Orca workers and checks or resumes an 
 - Idempotent retry capability: when the version-matched `orchestration` guide provides an idempotent retry or request-deduplication capability for a failed or unconfirmed dispatch call, obtain the exact mechanism and flags solely from that guide; never invent or hardcode retry flags in toolkit files.
 - Ambiguity and failure handling: if live-host reconciliation finds multiple candidates, cannot inspect the spec content or idempotency key, fails or is unavailable, or conflicts with persisted artifacts, leave the open row unreconciled, do not guess, and do not re-dispatch. Escalate to the user under the consuming skill's pause contract (`TASK_RUN_PAUSED` in `run-task`, `PROGRAM_PAUSED` in `execute-program`).
 - Evidence boundary (unchanged): live-host reconciliation determines worker liveness and prevents duplicate dispatch only; it never substitutes for persisted artifacts, verification output, or `task_status.py --json` when confirming a gate transition, and never supplies user authorization.
+
+### Per-task worktree provision
+
+When an authorized candidate phase requires independent task worktrees, use the version-matched worktree and dispatch capabilities to provision distinct local worktrees of the same repository, report their stable identity, path, checkout reference and starting tree, and target each isolated role at its assigned worktree. The consuming skill verifies and materializes the recorded base and owns the worktree map. If the selected backend lacks worktree provision, report that capability limitation so the consuming skill can record sequential fallback while retaining role isolation.
 
 ### Worktree signaling (best effort)
 
