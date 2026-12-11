@@ -72,6 +72,10 @@ What should change.
 
 What must not be changed as part of the task.
 
+### Existing Behavior to Preserve
+
+Behavior outside the requested change that must keep working as it does today. For every contract the change consumes or modifies, record the semantics that must still hold, not only its names and types: the success and failure outcomes (such as resolve versus reject, or a return value versus a raised error), the error shape, and the side effects.
+
 ### Files Likely Affected
 
 Known or likely areas of the repository involved.
@@ -158,6 +162,7 @@ Base every item on repository evidence. Do not rely on memory or on naming intui
 2. Confirm that the selected tests currently pass on the unmodified repository, or record which ones already fail so the executor and reviewers can tell pre-existing failures apart.
 3. Fill `Verification Mapping` with one row per acceptance criterion: the criterion, the verification item (test, command, or observation), and whether it is demonstrable in the executor's environment (`YES`, or `NO` with the reason: missing service, data, credential, runtime, or access).
 4. A criterion that is not demonstrable in the executor's environment must be rewritten, split, or explicitly marked as requiring verification by someone with access. Do not leave it as an automated criterion.
+5. By default, gate every suite run on zero failures as the runner reports them (such as exit code 0, an `ok` result, or `fail 0` and `cancelled 0` in the summary) or, when item 2 recorded pre-existing failures, on no failures beyond those; do not gate on a fixed total test count, because counts change legitimately when tests are added, removed, or skipped. Record the observed count as context only; assert a specific count only when the count itself is the behavior under test.
 
 ### Implicit failure modes
 

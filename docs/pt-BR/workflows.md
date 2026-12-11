@@ -118,7 +118,7 @@ Em especial:
 
 - `/prepare-task` nunca deve alterar o código do projeto;
 - aprovação automática de artefato não significa autorização para implementar;
-- `refine-plan` modifica somente o plano;
+- `refine-plan` modifica somente o plano e apenas acrescenta registros de fechamento dos findings ao `plan-review.md`;
 - `review-approved-plan` nunca implementa;
 - `/review-task` nunca corrige o código automaticamente;
 - `repository-cartographer` altera a documentação do repositório-alvo somente com autorização explícita do usuário; recomendações de pós-entrega do `/review-task` e do `execute-program` são estritamente consultivas;

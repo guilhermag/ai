@@ -118,7 +118,7 @@ In particular:
 
 - `/prepare-task` must never change the project code;
 - automatic artifact approval does not mean authorization to implement;
-- `refine-plan` changes only the plan;
+- `refine-plan` changes only the plan and only appends finding closure records to `plan-review.md`;
 - `review-approved-plan` never implements;
 - `/review-task` never fixes the code automatically;
 - `repository-cartographer` edits target-repository documentation only with explicit user authorization; post-delivery recommendations from `/review-task` and `execute-program` are strictly advisory;

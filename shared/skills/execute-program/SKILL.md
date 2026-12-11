@@ -132,7 +132,7 @@ Follow the adapter's environment-variable-only detection; never probe Orca avail
 - Orchestrator: reads artifacts, enforces gates, dispatches roles, records the baseline and per-task snapshots, and updates only `program-execution.md`. It does not plan, execute, or review task work.
 - Planner: runs `prepare-task` for one task. It may create or update `investigation.md` and `plan.md`; no code edits.
 - Plan reviewer: runs `review-approved-plan`. It may create or update `plan-review.md`; no plan or code edits.
-- Planner refinement: runs `refine-plan` for a task plan when required. It may update that task's `plan.md`; no code edits and no program-level refinement inside a run.
+- Planner refinement: runs `refine-plan` for a task plan when required. It may update that task's `plan.md` and append the finding closure records `refine-plan` requires to that task's `plan-review.md` (append-only; never edit or remove prior findings, cycles, or verdicts); no code edits and no program-level refinement inside a run.
 - Executor: runs `execute-approved-plan`. It may edit code and `execution.md`; no `plan.md` or `plan-review.md` edits.
 - Implementation reviewer: runs `review-task`. It may create or update `review.md`; no code edits.
 - Verifier: runs verification commands and reports evidence. It is read-only with respect to source.
