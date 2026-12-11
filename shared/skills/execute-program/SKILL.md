@@ -138,16 +138,17 @@ Follow the adapter's environment-variable-only detection; never probe Orca avail
 - Verifier: runs verification commands and reports evidence. It is read-only with respect to source.
 - Final reviewer: reviews the whole program diff, from `baseline_snapshot` to the final task end tree and excluding user-approved baseline exclusions, together with all artifacts against `program.md`. It returns the verdict and findings to the orchestrator, which records them in `program-execution.md`. The final reviewer does not write the ledger.
 
-Each sub-agent prompt must include:
+Instead of writing ad-hoc hand-written role prompts, build each role dispatch spec from the canonical template registered in `config/defaults.yaml` (resolved from `toolkit_root`):
 
-- the role;
-- the task or program slug;
-- the task's program seed and scope;
-- the artifact paths;
-- the skill to read;
-- the authorization envelope;
-- the task's diff boundary (`task_base_snapshot` and the prior-task changed-file set; the implementation reviewer additionally receives `task_end_snapshot`);
-- the expected completion state.
+- Planner (`prepare-task`, and `acceptance-test-plan` when indicated): `templates.dispatch_planner`
+- Plan reviewer (`INITIAL_REVIEW`, and full re-review after `REVIEW_SCOPE_CHANGED`): `templates.dispatch_plan_review`
+- Planner refinement (`refine-plan`, including the append-only closure and final state record in `plan-review.md`): `templates.dispatch_refinement`
+- Plan reviewer (`REFINEMENT_REVALIDATION`): `templates.dispatch_refinement_revalidation`
+- Executor (`INITIAL_IMPLEMENTATION` and `REVIEW_CORRECTION`): `templates.dispatch_execution`
+- Implementation reviewer (`review-task`): `templates.dispatch_impl_review`
+- Final reviewer (`Final Program Review`): `templates.dispatch_final_program_review`
+
+Every populated dispatch spec must preserve all required fields from its template: the role, the idempotency key `(scope_slug, role, cycle)` in content (`scope_slug` is the task slug for task roles and the program slug for the final program review), the task's program seed and scope, the governing toolkit and target artifact paths, the skill and mode to read, the role's allowed writes, the authorization envelope, the diff boundary (`task_base_snapshot` and the prior-task changed-file set; the implementation reviewer additionally receives `task_end_snapshot`; the final reviewer receives `baseline_snapshot`, the final task end tree, and user-approved baseline exclusions), the expected completion state, and the worker-mail rule.
 
 For executor and planner-refinement prompts, the orchestrator must also include the user's recorded program-run authorization and the envelope verbatim. Within the approved decomposition and envelope, this recorded authorization is the explicit current-request authorization required by the task skills and the contract's phase-change invariant. The authorization for a task inside an authorized program is the user's recorded program-run authorization and the envelope, carried verbatim in the orchestrator's task-role prompt — not the sub-agent's own request alone. It does not authorize tasks outside the decomposition, does not bypass task gates, and does not extend to scope changes.
 
@@ -260,7 +261,7 @@ Do not treat compilation or sub-agent reports as proof.
 
 ## Final Program Review
 
-Spawn an independent final reviewer with:
+Spawn an independent final reviewer using `templates.dispatch_final_program_review` with:
 
 - `program.md`;
 - `program-review.md`;

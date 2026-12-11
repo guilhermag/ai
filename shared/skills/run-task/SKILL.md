@@ -59,6 +59,19 @@ When the request selects Orca workers or a routing profile:
 - Ask the user when the file exists but a cited profile or a required role is missing. Never fall back silently.
 - Record the selected backend (`host-subagents` or `orca-workers`), the profile name, and the resolved per-role snapshot - including any literal `command` - in `task-run.md` before the first mutating step.
 
+## Role Dispatch Specs
+
+Instead of writing ad-hoc hand-written role prompts, build each role dispatch prompt (and any clean-session handoff prompt emitted on `HOST_CAPABILITY_UNAVAILABLE`) from the canonical template registered in `config/defaults.yaml` (resolved from `toolkit_root`):
+
+- `prepare-task`, and `acceptance-test-plan` in `yolo` when indicated: `templates.dispatch_planner`
+- `review-approved-plan` (`INITIAL_REVIEW`, or full re-review after `REVIEW_SCOPE_CHANGED`): `templates.dispatch_plan_review`
+- `refine-plan` (including the append-only closure and final state record in `plan-review.md`): `templates.dispatch_refinement`
+- `review-approved-plan` (`REFINEMENT_REVALIDATION`): `templates.dispatch_refinement_revalidation`
+- `execute-approved-plan` (`INITIAL_IMPLEMENTATION` and `REVIEW_CORRECTION`, `yolo` only): `templates.dispatch_execution`
+- `review-task` (`yolo` only): `templates.dispatch_impl_review`
+
+Every populated dispatch spec must carry the idempotency key `(scope_slug, role, cycle)` in content (`scope_slug` is `TASK_NAME`), the role's allowed writes, the authorization envelope (carrying the verbatim user authorization recorded in `task-run.md` in executor and planner-refinement prompts as required by the selected mode, and never authorizing execution or source edits in `gated`), the repository baseline / diff boundary, the expected completion state, and the worker-mail rule. Resolving dispatch templates uses `config/defaults.yaml` only and never reads `config/orca-profiles.yaml`.
+
 ## Persistence (`task-run.md`)
 
 Resolve the task directory from `config/defaults.yaml` (`workspaces.task_root`, `artifacts.task_run`) and persist `task-run.md` from `templates.task_run` before dispatching any mutating step.
