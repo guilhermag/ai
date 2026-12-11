@@ -47,7 +47,7 @@ Use the script path relative to this skill directory:
 
 `<skill_dir>/task_status.py`
 
-Try `python3` first and then `python`. If neither interpreter is available, report `TOOL_UNAVAILABLE` and ask the user to run the script in an environment with Python.
+Try the interpreter candidates in this order: `python3`, `py -3`, `python`. A candidate is usable only after it is verified to be a real Python 3 interpreter: run it with the arguments `-c "import sys; print(sys.version_info[0])"` and accept it only if that command exits 0 and prints `3`; otherwise try the next candidate. Finding a candidate on the path is not verification, and its install location is not evidence either way: on Windows, `python` and `python3` can resolve to the Microsoft Store App Execution Alias stub, which does not run scripts, while the working `py` launcher can also be an App Execution Alias. Never run a candidate without arguments. Run the resolver with the first verified candidate, keeping a launcher argument such as `-3`. If no candidate passes the verification, report `TOOL_UNAVAILABLE` and ask the user to run the script in an environment with Python.
 
 The script is read-only. It resolves the toolkit root from its installed location or `--toolkit-root`, reads only the canonical task artifacts, and does not print artifact content.
 
@@ -69,7 +69,7 @@ Prompt-only output remains the default. A dispatch or handoff happens only when 
 
 When the user explicitly requests Orca dispatch or handoff, the agent for the resolved single step is taken from the optional routing profiles described in `orca-host-adapter.md` (`barato`, `default`, `critico`; modes `orca`, `command`, `manual`). The skill-to-role mapping is: investigation, planning, refinement, and manual acceptance planning (`investigate-task`, `prepare-task`, `refine-plan`, `acceptance-test-plan`) use `planner`; `review-approved-plan` uses `plan_review`; `execute-approved-plan` uses `execution`; `review-task` uses `impl_review`. Ask the user when the file exists but the cited profile or the required role is missing, or when a `mode: orca` agent is not installed. For database or migration work, the skill may suggest `critico` without switching automatically.
 
-A `mode: command` dispatch uses the adapter's low-level terminal-topology capability with the literal command from the profile; if the terminal fails to start, the agent is not recognized or idles out, or prompt delivery fails, degrade non-fatally to prompt-only output (the effective `manual` behavior) and stop. Workflow state and completion states are unchanged.
+A `mode: command` dispatch uses the adapter's low-level terminal-topology capability with the literal command from the profile; if it fails in any way that the adapter's single-step handoff rule lists for `mode: command` (including a failed pre-attach preflight), degrade non-fatally to prompt-only output (the effective `manual` behavior) and stop. Workflow state and completion states are unchanged.
 
 When an authorized dispatch or handoff is used:
 

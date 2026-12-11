@@ -650,7 +650,7 @@ After `PROGRAM_COMPLETED`, `execute-program` may include a strictly read-only ad
 
 When a task already has artifacts in `workspaces/PROJECT_NAME/tasks/TASK_NAME/` and you want to continue from where it stopped without guessing the step:
 
-- trigger `/resume-task` (or directly consult `py shared/skills/resume-task/task_status.py --task <TASK_NAME> --json`, or `--next`, on Windows; `python3` on Linux);
+- trigger `/resume-task` (or directly consult `py -3 shared/skills/resume-task/task_status.py --task <TASK_NAME> --json`, or `--next`, on Windows; `python3` on Linux);
 - the script is deterministic and read-only: it reads `plan-review.md`, `execution.md`, `review.md`, and `acceptance.md`, and reports the current state, next skill, authorization need, evidence, and a ready message;
 - if you explicitly request dispatch in Orca, `resume-task` sends only the already-resolved single next step, without chaining phases or skipping gates.
 

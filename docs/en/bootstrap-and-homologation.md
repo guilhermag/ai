@@ -182,7 +182,7 @@ After editing the toolkit, validate the repository structure with `.\scripts\ver
 
 For an optional and **read-only** verification of the machine bootstrap, run `.\scripts\verify-toolkit.ps1 -Doctor` on Windows or `bash scripts/verify-toolkit.sh --doctor` on Linux and WSL. Doctor mode does not run by default (Checks 1–7 remain the same), validates the three `local.yaml` files, the global instruction links, the `~/.gemini/config/skills` directory link, the real directories and per-skill links of `~/.codex/skills` and `~/.claude/skills` (including the absence of pending links), ignores app-managed entries (`.system`, `hatch-pet`, `synced`), and accepts `-HomeDir` / `--home-dir` to point to another home directory. Failures are collected and reported at the end with `[FAIL]` (exit `1`); when `~/.claude/skills/synced/` contains outdated copies of the toolkit skills, the result is only a non-blocking `[WARN]` (exit `0`). In the managed skill validation, doctor mode also ignores external links and the `orca-cli` and `orchestration` skills, while maintaining the Antigravity directory link requirement and the per-skill links in `~/.codex/skills` and `~/.claude/skills`.
 
-To also validate the deterministic state resolver after changing skills or templates, run `py shared/skills/resume-task/task_status.py --self-test` on Windows (or `python3 shared/skills/resume-task/task_status.py --self-test` on Linux), confirming the 35 fixture cases.
+To also validate the deterministic state resolver after changing skills or templates, run `py -3 shared/skills/resume-task/task_status.py --self-test` on Windows (or `python3 shared/skills/resume-task/task_status.py --self-test` on Linux), confirming the 35 fixture cases.
 
 ### Homologating a new model / executor
 

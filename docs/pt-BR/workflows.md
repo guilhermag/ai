@@ -650,7 +650,7 @@ Depois de `PROGRAM_COMPLETED`, o `execute-program` pode incluir uma recomendaç�
 
 Quando uma tarefa já tem artefatos em `workspaces/PROJECT_NAME/tasks/TASK_NAME/` e você quer continuar de onde parou sem adivinhar a etapa:
 
-- acione `/resume-task` (ou consulte diretamente `py shared/skills/resume-task/task_status.py --task <TASK_NAME> --json`, ou `--next`, no Windows; `python3` no Linux);
+- acione `/resume-task` (ou consulte diretamente `py -3 shared/skills/resume-task/task_status.py --task <TASK_NAME> --json`, ou `--next`, no Windows; `python3` no Linux);
 - o script é determinístico e somente leitura: lê `plan-review.md`, `execution.md`, `review.md` e `acceptance.md`, reporta estado atual, próxima skill, necessidade de autorização, evidências e mensagem pronta;
 - se você pedir explicitamente despacho no Orca, `resume-task` envia apenas a próxima etapa única já resolvida, sem encadear fases nem pular gates.
 
