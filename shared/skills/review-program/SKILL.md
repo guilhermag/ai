@@ -94,6 +94,9 @@ Evaluate at least:
 - task independence and ordering;
 - dependency acyclicity;
 - phase coherence and phase exit criteria;
+- phase execution mode (`SEQUENTIAL` or `PARALLEL_CANDIDATE`), treating omitted modes as `SEQUENTIAL` and accepting legacy contracts without candidate fields;
+- for each candidate phase, whether its qualitative justification shows that expected overlap and planned independence outweigh coordination and integration cost, without applying a numeric threshold;
+- for every task in a candidate phase, whether its planned independence claim is present and credible against repository evidence and sibling scopes, including expected changes, shared contracts or verification, and stated sibling assumptions. Distinguish a hard dependency on code or a new or changed contract from a stated assumption that an existing contract will be preserved. For a hard dependency involving a candidate phase task, verify that the consumer is in a later phase than the producer. Review of planned claims does not replace the later eligibility review;
 - task slug uniqueness and collision handling;
 - program-name and program-directory collision handling;
 - scope and out-of-scope;
@@ -101,7 +104,7 @@ Evaluate at least:
 - per-task definitions of done;
 - global acceptance criteria;
 - integration verification;
-- authorization envelope, including baseline requirements and the baseline exclusion policy;
+- authorization envelope, including baseline requirements, the baseline exclusion policy, and whether the parallel opt-in defaults to `false` when absent or is explicitly `true`. Candidates with the opt-in off are valid and remain sequential. Approval of the contract alone does not authorize parallel execution;
 - feasibility of the per-task diff boundary under the selected commit policy;
 - stop conditions;
 - risks, assumptions, and open questions.

@@ -79,7 +79,7 @@ Do not search the filesystem broadly for toolkit or program resources.
 
 4. Decompose the requested outcome into tasks.
 
-5. Group tasks into phases, define the phase order and phase exit criteria, and define the dependency graph.
+5. Group tasks into phases, define the phase order and phase exit criteria, and define the dependency graph. Use the template's execution mode and planned independence fields for proposed parallel phases. Record the parallel opt-in separately in the authorization envelope.
 
 6. Define each task's definition of done and verification strategy.
 
@@ -111,6 +111,10 @@ In addition:
 
 - dependencies must be acyclic;
 - every phase must have exit criteria;
+- the execution mode is `SEQUENTIAL` when omitted and must be `SEQUENTIAL` or `PARALLEL_CANDIDATE` when provided;
+- a `PARALLEL_CANDIDATE` phase must explain qualitatively why the expected overlapping work and degree of independence justify the coordination and integration cost, without a numeric threshold;
+- for every task in a candidate phase, state why it can proceed from the phase base independently of siblings. Describe expected changes, shared contracts or verification, and assumptions about siblings as applicable. These claims are preliminary and subject to later eligibility review;
+- when a task requires code or a new or changed contract produced by another task and either task is in a candidate phase, place the consumer in a later phase than the producer. Distinguish this hard dependency from an assumption that an existing contract will be preserved, and record the latter explicitly;
 - tasks must be executable when reached, against the then-current repository state;
 - the decomposition must not include work that is already implemented correctly;
 - the decomposition must not silently reuse or overwrite an existing task;
@@ -139,6 +143,7 @@ When the user has not decided otherwise, define:
 
 - checkpoint policy `PHASE`;
 - commit policy `NONE`;
+- enable parallel phases `false` (omission also means `false`). Only explicit `true` in the confirmed run envelope opts in. Phase candidacy and program approval do not supply that consent;
 - never push;
 - maximum plan-review cycles per task `2`;
 - maximum implementation-review correction cycles per task `2`;
