@@ -115,6 +115,16 @@ These capabilities are available only inside a detected Orca session, only throu
 - Choosing Orca workers as a role-isolation backend, and assigning an agent to each role, is opt-in through the user's explicit request or run authorization; it is never implicit. Once requested, profiles from `config/orca-profiles.yaml` may supply the per-role values under the rules above.
 - The adapter provides capability, not authorization. The toolkit's authorization gates decide whether a dispatch may happen.
 
+### Dispatch reconciliation
+
+When `run-task` or `execute-program` uses Orca workers and checks or resumes an open dispatch ledger row (`DISPATCHED` or `INTENT_UNCONFIRMED`), the adapter exposes live-host reconciliation and idempotent retry strictly as capabilities taken from the version-matched `orchestration` guide (never hardcoded commands, flags, or output schemas):
+
+- Live-worker lookup (`DISPATCHED`): query the host's live worker listing and status capability for the recorded `Dispatch ID` (and `Host task ID` when present) to determine whether the worker is still running, settled, or missing, without re-dispatching an open gate.
+- Unconfirmed-intent matching (`INTENT_UNCONFIRMED`): when a write-ahead intent row has no confirmed `Dispatch ID` (for example after an interruption in the crash window before receipt recording), inspect the host's live and recently settled workers and match candidates primarily by the canonical idempotency key `(scope_slug, role, cycle)` carried verbatim in the dispatch spec content. Treat worktree, agent/role, and timestamp only as supporting signals, because they are ambiguous when multiple workers share a worktree or start close together.
+- Idempotent retry capability: when the version-matched `orchestration` guide provides an idempotent retry or request-deduplication capability for a failed or unconfirmed dispatch call, obtain the exact mechanism and flags solely from that guide; never invent or hardcode retry flags in toolkit files.
+- Ambiguity and failure handling: if live-host reconciliation finds multiple candidates, cannot inspect the spec content or idempotency key, fails or is unavailable, or conflicts with persisted artifacts, leave the open row unreconciled, do not guess, and do not re-dispatch. Escalate to the user under the consuming skill's pause contract (`TASK_RUN_PAUSED` in `run-task`, `PROGRAM_PAUSED` in `execute-program`).
+- Evidence boundary (unchanged): live-host reconciliation determines worker liveness and prevents duplicate dispatch only; it never substitutes for persisted artifacts, verification output, or `task_status.py --json` when confirming a gate transition, and never supplies user authorization.
+
 ### Worktree signaling (best effort)
 
 Optional sidebar/UI metadata for human visibility:

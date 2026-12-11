@@ -16,6 +16,11 @@
 
 ## Program Review Used
 
+## Dispatches
+
+| Idempotency key | Role | Cycle | Worktree | Dispatch ID | Host task ID | State | Timestamp | Notes |
+|---|---|---|---|---|---|---|---|---|
+
 ## Task Ledger
 
 | Task slug | Phase | Dependencies | Task state | Plan review state | Execution state | Implementation review state | Acceptance state | task_base_snapshot | task_end_snapshot | Changed files | Unrelated-change check | Evidence | Notes |
