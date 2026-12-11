@@ -200,7 +200,9 @@ The next independent review should use `REVIEW_SCOPE_CHANGED` / a new full revie
 
 ## Output
 
-Finish with exactly one refinement state:
+Finish with exactly one refinement state.
+
+When `plan-review.md` exists, record the final refinement state (`PLAN_REFINED`, `PLAN_UNCHANGED`, or `NEEDS_MORE_INVESTIGATION`) in `plan-review.md` at the end of the append-only finding closure update (preserving prior independent review findings, cycles, and verdicts): append a `Convergence Status` heading (`##` or `###`) after any per-finding closure records, with the canonical state token alone on its own line and no subsequent cycle or closure heading, so the task-status resolver reads it directly.
 
 ### PLAN_REFINED
 
