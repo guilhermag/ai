@@ -75,7 +75,7 @@ In this mode:
 1. Identify the affected tasks. Reconcile open dispatches and recorded per-worktree snapshots under `## Phase Execution` before correcting a task from a parallel phase.
 2. Run `execute-approved-plan` in `REVIEW_CORRECTION` for each affected task in its recorded worktree and against its recorded diff boundary when mapped.
 3. Re-run `review-task` for each corrected task.
-4. Re-integrate an already integrated task's corrected delta before re-running phase and program integration verification. Keep its original task base, capture the corrected end tree, and retain the prior integrated end tree as reconciliation evidence.
+4. Re-integrate an already integrated task's corrected delta under `## Phase Integration` before re-running phase and program integration verification. Keep its original task base, capture the corrected end tree, and retain the prior integrated end tree as reconciliation evidence.
 5. Update the ledger.
 6. Do not restart the whole program.
 
@@ -137,7 +137,7 @@ Follow the adapter's environment-variable-only detection; never probe Orca avail
 - Implementation reviewer: runs `review-task`. It may create or update `review.md`; no code edits.
 - Eligibility cross-check reviewer: performs the isolated, read-only semantic portion of the post-`PLAN_APPROVED` batch gate. Returns the structured report from the dispatch spec. The orchestrator verifies the cited evidence and records the disposition in `program-execution.md`. The reviewer writes no artifacts.
 - Verifier: runs verification commands and reports evidence. It is read-only with respect to source.
-- Final reviewer: reviews the whole program diff, from `baseline_snapshot` to the final task end tree and excluding user-approved baseline exclusions, together with all artifacts against `program.md`. It returns the verdict and findings to the orchestrator, which records them in `program-execution.md`. The final reviewer does not write the ledger.
+- Final reviewer: reviews the whole program diff, from `baseline_snapshot` to the final verified program tree and excluding user-approved baseline exclusions, together with all artifacts against `program.md`. It returns the verdict and findings to the orchestrator, which records them in `program-execution.md`. The final reviewer does not write the ledger.
 
 Instead of writing ad-hoc hand-written role prompts, build each role dispatch spec from the canonical template registered in `config/defaults.yaml` (resolved from `toolkit_root`):
 
@@ -150,7 +150,7 @@ Instead of writing ad-hoc hand-written role prompts, build each role dispatch sp
 - Eligibility cross-check reviewer: `templates.dispatch_eligibility_cross_check`
 - Final reviewer (`Final Program Review`): `templates.dispatch_final_program_review`
 
-Every populated dispatch spec must preserve all required fields from its template: the role, the idempotency key `(scope_slug, role, cycle)` in content (`scope_slug` is the task slug for task roles, the phase ID for `eligibility_cross_check`, and the program slug for the final program review), the task's program seed and scope, the governing toolkit and target artifact paths, the skill and mode to read, the role's allowed writes, the authorization envelope, the diff boundary (`task_base_snapshot` and the prior-task changed-file set; the implementation reviewer additionally receives `task_end_snapshot`; the eligibility cross-check reviewer receives `phase_base_snapshot`, exclusions, and the candidate plans and mechanical evidence; the final reviewer receives `baseline_snapshot`, the final task end tree, and user-approved baseline exclusions), the expected completion state, and the worker-mail rule.
+Every populated dispatch spec must preserve all required fields from its template: the role, the idempotency key `(scope_slug, role, cycle)` in content (`scope_slug` is the task slug for task roles, the phase ID for `eligibility_cross_check`, and the program slug for the final program review), the task's program seed and scope, the governing toolkit and target artifact paths, the skill and mode to read, the role's allowed writes, the authorization envelope, the diff boundary (`task_base_snapshot` and the prior-task changed-file set; the implementation reviewer additionally receives `task_end_snapshot`; the eligibility cross-check reviewer receives `phase_base_snapshot`, exclusions, and the candidate plans and mechanical evidence; the final reviewer receives `baseline_snapshot`, the final verified program tree, and user-approved baseline exclusions), the expected completion state, and the worker-mail rule.
 
 For executor and planner-refinement prompts, the orchestrator must also include the user's recorded program-run authorization and the envelope verbatim. Within the approved decomposition and envelope, this recorded authorization is the explicit current-request authorization required by the task skills and the contract's phase-change invariant. The authorization for a task inside an authorized program is the user's recorded program-run authorization and the envelope, carried verbatim in the orchestrator's task-role prompt — not the sub-agent's own request alone. It does not authorize tasks outside the decomposition, does not bypass task gates, and does not extend to scope changes.
 
@@ -207,7 +207,7 @@ After each task it creates a tree snapshot with a temporary index:
 
 This captures tracked and untracked changes while honoring `.gitignore`, without modifying the real index, the stash list, `HEAD`, or the working tree.
 
-`task_base_snapshot` is the previous task's end tree in the sequential loop, or `baseline_snapshot` for the first task. For tasks executing in parallel it is the verified `phase_base_snapshot`. For serialized candidate tasks it is the verified sequential base used for execution.
+`task_base_snapshot` is the previous task's end tree in the sequential loop, the verified integrated tip for the first task after a parallel phase, or `baseline_snapshot` for the first task of the program. For tasks executing in parallel it is the verified `phase_base_snapshot`. For serialized candidate tasks it is the verified sequential base used for execution.
 
 The task delta is `git diff <task_base_snapshot> <task_end_snapshot>`; the changed-file set is the same command with `--name-only`. Use `--binary` when producing a delta for phase integration, so binary, mode, and empty-file changes survive.
 
@@ -226,7 +226,7 @@ Before `RESUME_RUN`, `CORRECTION_RUN`, or `REPLAN_RESUME_RUN`, verify every reco
 Read the checkpoint policy from `program.md`. The default is `PHASE`.
 
 - `TASK`: pause with `PROGRAM_PAUSED` after each task.
-- `PHASE`: continue through the phase, run phase integration verification, update the ledger, then pause with `PROGRAM_PAUSED` at the phase boundary.
+- `PHASE`: continue through the phase, complete phase integration and verification when applicable, update the ledger, then pause with `PROGRAM_PAUSED` at the phase boundary.
 - `NONE`: continue until a stop condition or program completion.
 
 A pause is resumable with explicit user authorization; it is not a failure.
@@ -237,7 +237,9 @@ Read the commit policy from `program.md`. The default is `NONE`.
 
 When `PER_TASK` or `PER_PHASE` is explicitly authorized, commit only the program's changes with the user's requested message policy; never push.
 
-When the policy is `NONE`, do not stage, commit, or push.
+For phase integration, `PER_TASK` commits each verified nonempty step in integration order and `PER_PHASE` commits the verified nonempty phase tip after combined verification. Commit only in the integration worktree with the recorded parent and exact verified tree, staging only changes authorized by the selected policy. Persist commit intent with parent and target before committing, record the commit and verify its parent and tree before proceeding. On resume reconcile an existing matching commit or retry from the recorded parent only when the checkout and authorized staged content agree. Other results block. Record an empty change without creating a commit. For an authorized correction preserve existing commit history: after replay and affected verification, record a forward commit from the current authorized HEAD to the verified corrected integration tip if its tree differs. Retain the original commit and tree evidence in superseded rows. Do not rewrite prior integration commits.
+
+When the policy is `NONE`, do not stage, commit, merge, or push. Use temporary indexes for phase integration, leaving the real index, HEAD, and stash untouched.
 
 ## Phase Execution
 
@@ -269,6 +271,28 @@ On `RESUME_RUN` or `CORRECTION_RUN`, verify all recorded tree objects. Resolve o
 
 On a stop while siblings are active, persist their worktree and dispatch state, open no new gates, and leave them for live-host reconciliation. Any correction to an already integrated task requires re-integration and verification before further dependent execution. Hand off task base/end snapshots and changed-file sets to phase integration. Commit policy `NONE` leaves task execution commit-free.
 
+## Phase Integration
+
+Use these rules for a phase that passed through parallel execution, including any serialized remainder. Retain the existing sequential loop and checkpoints for phases that took sequential fallback. The run worktree is the integration worktree. Start from the verified `phase_base_snapshot` and record its checkout identity and base commit. Record integration order before applying any delta: use approved program order for independent siblings (never worker completion order), then the recorded serialization order. Complete each integration step before taking the next. A serialized task executes on the preceding verified integrated tree and follows the revalidation gate in this skill's phase execution section.
+
+1. Reconcile dispatches and verify worktree snapshots as required by this skill's phase execution section. Require persisted implementation review `APPROVED` for the recorded task end. Before applying any parallel sibling, rederive all siblings' changed paths from their exact base and end trees with `git diff --name-only -z --no-renames <base> <end>` and check against approved scope and each other. Treat renames as deletion plus addition. Apply the batch gate's Unicode case folding and slash-boundary prefix comparison on all hosts, including when `core.ignorecase=true`. An unexpected path, overlap or prefix collision stops with `PROGRAM_BLOCKED` before application. The serialized remainder may touch earlier paths when covered by its revalidated plan and its base equals the verified predecessor. An actual-diff collision in previously parallel work cannot take the pre-execution serialization path.
+2. For each step, produce `git diff --binary --full-index --no-renames <task_base_snapshot> <task_end_snapshot>` as raw bytes. Compute the expected target independently: in a temporary index initialized from the preceding integrated tree, remove every affected old entry, then overlay the corresponding entries from the reviewed end tree, preserving Git object IDs and modes. Write the target tree. For a serialized task require the target to equal its reviewed end tree. Persist a pending Integration Ledger row with the predecessor, task base and end, actual paths and expected target before updating the working tree.
+3. In a fresh temporary index initialized from the predecessor, apply those bytes with `git apply --cached` and write the result tree. A verified empty delta uses the predecessor directly. Require the result tree to equal the independently computed target. Materialize that tree in the integration worktree with the temporary-index two-tree checkout from this skill's worktree preparation section and take a fresh snapshot. Require equality with the expected target. When the authorized serialized task ran directly in the integration worktree, its already-present reviewed end tree is the target to verify after index replay. Never overwrite an unexpected checkout or working tree. Clean up temporary indexes and patches on failure as well as success. Any apply, materialization or tree-identity failure stops with `PROGRAM_BLOCKED`.
+4. Run and record the step's applicable approved verification against the materialized tree, including commands, outputs and exit status. Snapshot again to check that verification did not change the tree. Mark the step `INTEGRATED` only after verification and any required `PER_TASK` commit have been reconciled. Run phase and completion verification and final program review against the verified integrated tree, including the scope diff from `baseline_snapshot` through the final integrated tree. The verified phase tip becomes the next phase's base.
+
+### Integration resume and correction
+
+On resume, reconcile the per-task worktrees and open dispatches first, then verify the recorded integration chain and current integration worktree. Replay confirmed ledger steps from their recorded trees in temporary indexes to verify the prefix when needed. For a pending row, a match to its predecessor allows retry, and a match to its target allows verification to resume without materializing again. For a serialized task, recognize its reviewed end already present only if the worktree map, artifacts and task boundary agree. Any other tree or inconsistent ledger history stops with `PROGRAM_BLOCKED`. Record completed steps and events against their tree IDs so resume does not apply or release them twice.
+
+When an integrated task receives an approved correction, preserve the prior rows as history and supersede the affected suffix, its verification and releases. Start replay from the recorded phase base using the latest reviewed task ends and the recorded order. Recheck actual scope and collisions using the corrected full delta from the original task base. Replay already-integrated later steps only when their review basis remains valid. If a serialized or later-phase task's recorded base differs from its rebuilt predecessor, use the existing review and execution gates to re-establish its basis under the approved scope before replay or further dependent execution. Block if the basis cannot be re-established under the approved contract. Compute the rebuilt tree chain with temporary indexes before changing the integration worktree. Persist the current verified tree as the correction's materialization source and record each rebuilt step and target before updating files. On interruption, reconcile the recorded materialization source and target using the pending-row rule. Rerun affected step and combined verification on the rebuilt trees before reissuing releases. If the program has already recorded delivery, verify the delivered refs and obtain a user decision before rebuilding a delivered revision.
+
+### Release and close-out
+
+- For a hard dependency on parallel work, append `DEPENDENCY_RELEASED` for the producer and dependent only after the producer is `INTEGRATED` and any applicable assumption checks for that release pass. Dispatch the dependent only after its required releases and the applicable phase checkpoint, with the verified integrated tree as its base. A hard dependency requiring new code belongs in a later phase.
+- As soon as the eligibility disposition accepts a contract-preservation assumption, record it as `PENDING_INTEGRATION_CHECK` with its producer, consumer and agreed verification. Isolated implementation review may approve without waiting for the sibling. Once both tasks are integrated, run the combined check in the integrated tree and retain the test there or retain the reproducible verification step and its result in the ledger. Append `ASSUMPTION_VERIFIED` only on success, with the verified tree ID. An absent or failed check leaves release and final review gated. Record a failed check as a pending behavior decision and stop with `PROGRAM_BLOCKED` for the user to resolve through the applicable approved gates.
+- After `PROGRAM_COMPLETED` and persisted evidence, list only precise program-owned cleanup candidates and their disposition. Use the optional host adapter listing capability when available. Release cleanup only with explicit user approval for the listed items, after checking no worker, resume, or evidence depends on them.
+- Append a `delivery` event only after separately user-authorized delivery has actually occurred. Record verbatim authorization, target ref, resulting commit and observed remote ref if pushed. On resume verify the recorded local and applicable remote refs before relying on the event. Delivery is owned outside this workflow and adds no orchestrator state or authority to merge or push.
+
 ## Stop Conditions and State Mapping
 
 Enforce all of the following:
@@ -293,7 +317,7 @@ Persist the ledger before finishing in every stop state.
 
 ## Integration Verification
 
-After each phase and at program completion, run the program's integration verification commands in the real repository and record the commands, outputs, and results.
+After each phase and at program completion, run the program's integration verification commands in the real repository and record the commands, outputs, and results. Use the verified integrated tip for a parallel phase and the existing sequential end tree otherwise. Resolve pending assumption checks before passing the integration gate or opening final program review.
 
 Use `test-and-verification` semantics.
 
@@ -311,7 +335,7 @@ Following `## Write-Ahead Dispatch Ledger`, spawn an independent final reviewer 
 - `program-review.md`;
 - `program-execution.md`;
 - all task artifacts;
-- the diff from `baseline_snapshot` to the final task end tree, excluding user-approved baseline exclusions;
+- the diff from `baseline_snapshot` to the final verified program tree, excluding user-approved baseline exclusions;
 - the integration evidence.
 
 The reviewer returns `APPROVED` or `CHANGES_REQUIRED` to the orchestrator, which records the verdict and findings in `program-execution.md`.
@@ -330,7 +354,7 @@ When a final review returns both task-owned and program-owned or unassignable fi
 
 ### Post-Program Knowledge Consolidation (Advisory)
 
-Only after `PROGRAM_COMPLETED` is established — all tasks approved, the final task snapshot recorded, integration verification passing, the final independent review `APPROVED`, and `program-execution.md` persisted — the orchestrator may include a brief, strictly read-only advisory note in its final report.
+Only after `PROGRAM_COMPLETED` is established — all tasks approved, the final verified program tree recorded, integration verification passing, the final independent review `APPROVED`, and `program-execution.md` persisted — the orchestrator may include a brief, strictly read-only advisory note in its final report.
 
 When the program materially introduced or changed durable architecture, contracts, domain rules, cross-task invariants, or non-obvious traps, the note may recommend `repository-cartographer` in post-delivery consolidation mode as a separate, explicitly authorized invocation. Skip the recommendation when no durable knowledge value was added.
 

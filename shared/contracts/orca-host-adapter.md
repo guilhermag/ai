@@ -129,6 +129,10 @@ When `run-task` or `execute-program` uses Orca workers and checks or resumes an 
 
 When an authorized candidate phase requires independent task worktrees, use the version-matched worktree and dispatch capabilities to provision distinct local worktrees of the same repository, report their stable identity, path, checkout reference and starting tree, and target each isolated role at its assigned worktree. The consuming skill verifies and materializes the recorded base and owns the worktree map. If the selected backend lacks worktree provision, report that capability limitation so the consuming skill can record sequential fallback while retaining role isolation.
 
+### Close-out cleanup listing
+
+At program close-out, the optional host can list program-owned worktrees, workers and terminals using the version-matched guides. Supply stable identities and active-use information for the proposed cleanup list. Listing is advisory and does not release any action. Release cleanup only with the user's explicit approval of the recorded items and after the consuming skill confirms they are no longer needed for live work, resume or evidence.
+
 ### Worktree signaling (best effort)
 
 Optional sidebar/UI metadata for human visibility:

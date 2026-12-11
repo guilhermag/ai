@@ -41,6 +41,21 @@
 | Task slug | Phase | Dependencies | Task state | Plan review state | Execution state | Implementation review state | Acceptance state | task_base_snapshot | task_end_snapshot | Changed files | Unrelated-change check | Evidence | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
+## Integration Ledger
+
+| Phase ID | Order | Integration worktree and base commit | phase_base_snapshot | Task slug | task_base_snapshot | task_end_snapshot | Actual paths and disjointness evidence | Predecessor tree | Expected target tree | Applied and observed trees | Step verification | Commit intent and verified commit (if authorized) | State (pending, INTEGRATED, or superseded) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
+## Integration Events
+
+| Event (DEPENDENCY_RELEASED, PENDING_INTEGRATION_CHECK, ASSUMPTION_VERIFIED, or delivery) | Producer and dependent or delivery target | Tree ID and evidence | Pending decision or supersession | Verbatim delivery authorization, resulting commit and remote ref if pushed | Timestamp |
+|---|---|---|---|---|---|
+
+## Close-Out Cleanup
+
+| Program-owned resource and identity | Evidence and proposed disposition | User approval and outcome |
+|---|---|---|
+
 ## Tasks Completed
 
 ## Tasks Deferred Or Skipped
