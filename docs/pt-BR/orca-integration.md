@@ -43,7 +43,7 @@ Fora de uma sessão Orca, ou se o executável, a skill de versão correspondente
    - Sem esse arquivo, o toolkit continua funcionando normalmente com o agente padrão do host.
 3. **Ajuste os papéis e modos conforme suas assinaturas/CLIs instalados:**
    - **Perfis:** `barato` (econômico e rápido), `default` (custo-benefício) e `critico` (mais forte para tarefas sensíveis; para banco/migrações as skills sugerem `critico` sem trocar sozinhas);
-   - **Papéis:** `planner` (`investigate-task`, `prepare-task`, `refine-plan`, `acceptance-test-plan`), `plan_review` (`review-approved-plan`), `execution` (`execute-approved-plan`) e `impl_review` (`review-task` e review final de programa);
+   - **Papéis:** `planner` (`investigate-task`, `prepare-task`, `refine-plan`, `acceptance-test-plan`), `plan_review` (`review-approved-plan` e o reviewer da verificação cruzada de elegibilidade do `execute-program`), `execution` (`execute-approved-plan`) e `impl_review` (`review-task` e review final de programa);
    - **Modos por papel:** `orca` (`agent` + opcional `model` e `effort`), `command` (comando literal em terminal do Orca via `low-level-topology.md`) e `manual` (entrega o prompt pronto e para);
    - Não existe padrão armazenado de `yolo`: o modo autônomo de `run-task` é sempre escolhido por pedido explícito.
 4. **Valide o schema e o bootstrap da máquina:**

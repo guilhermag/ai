@@ -42,7 +42,15 @@
 │       ├── program.md
 │       ├── program-review.md
 │       ├── program-execution.md
-│       └── task-run.md
+│       ├── task-run.md
+│       ├── dispatch-planner.md
+│       ├── dispatch-plan-review.md
+│       ├── dispatch-refinement.md
+│       ├── dispatch-refinement-revalidation.md
+│       ├── dispatch-execution.md
+│       ├── dispatch-impl-review.md
+│       ├── dispatch-eligibility-cross-check.md
+│       └── dispatch-final-program-review.md
 ├── antigravity/
 │   └── GEMINI.md
 ├── codex/

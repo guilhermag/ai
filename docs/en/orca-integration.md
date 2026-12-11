@@ -43,7 +43,7 @@ Outside an Orca session, or if the executable, the matching version skill, or a 
    - Without this file, the toolkit continues to work normally with the host's default agent.
 3. **Adjust roles and modes according to your installed subscriptions/CLIs:**
    - **Profiles:** `barato` (economical and fast), `default` (cost-benefit), and `critico` (strongest for sensitive tasks; for database/migrations the skills suggest `critico` without switching on their own);
-   - **Roles:** `planner` (`investigate-task`, `prepare-task`, `refine-plan`, `acceptance-test-plan`), `plan_review` (`review-approved-plan`), `execution` (`execute-approved-plan`), and `impl_review` (`review-task` and final program review);
+   - **Roles:** `planner` (`investigate-task`, `prepare-task`, `refine-plan`, `acceptance-test-plan`), `plan_review` (`review-approved-plan` and the `execute-program` eligibility cross-check reviewer), `execution` (`execute-approved-plan`), and `impl_review` (`review-task` and final program review);
    - **Modes per role:** `orca` (`agent` + optional `model` and `effort`), `command` (literal command in the Orca terminal via `low-level-topology.md`), and `manual` (delivers the ready prompt and stops);
    - There is no stored `yolo` default: `run-task`'s autonomous mode is always chosen by explicit request.
 4. **Validate the schema and the machine bootstrap:**
