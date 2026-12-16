@@ -23,7 +23,7 @@
 #
 # There is no stored "yolo" default: run-task modes are selected per request.
 #
-# Model homologation: deepseek-v4.1-flash:cloud has not completed the 5-step
+# Model homologation: deepseek-v4.1-flash:1214-cloud has not completed the 5-step
 # checklist in docs/en/bootstrap-and-homologation.md (section "Homologating a new model / executor").
 # Validate it before relying on it as the default executor.
 profiles:
@@ -40,7 +40,7 @@ profiles:
       effort: low
     execution:
       mode: command
-      command: "ollama launch claude --model deepseek-v4.1-flash:cloud --yes -- --effort high"
+      command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"
     impl_review:
       mode: orca
       agent: antigravity
@@ -58,7 +58,7 @@ profiles:
       effort: medium
     execution:
       mode: command
-      command: "ollama launch claude --model deepseek-v4.1-flash:cloud --yes -- --effort high"
+      command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"
     impl_review:
       mode: orca
       agent: antigravity
