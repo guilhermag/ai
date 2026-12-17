@@ -364,6 +364,9 @@ Although historically associated with the Antigravity flow, all these skills are
 - `repository-cartographer`  
   Maps recurring repository areas and, after delivery, consolidates present-tense durable knowledge and living specs into the project's existing documentation model (falling back to a concise pattern organized by module, area, or capability only when none exists) when this really adds value.
 
+- `product-anatomy`  
+  Creates, reaudits, and validates self-contained anatomy packages in Spec v1 (`mapa.md`, `anatomia.md`, optional platform `ficha`, and `anexo`), with its own spec, deterministic validator, and fixtures, for a single repository or a repository family. Generated artifacts default to pt-BR or the target project's documentation language. Unlike `codebase-briefing` (quick, volatile, read-only orientation that can serve as input) and `repository-cartographer` (durable knowledge in the target project's own documentation model), it owns standardized operational packages designed for on-demand AI consumption, requires explicit write authorization, and its folder is self-contained and portable outside the toolkit.
+
 - `diff-reviewer`  
   Reviews the implementation against the task, plan, tests, and diff.
 

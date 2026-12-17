@@ -364,6 +364,9 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
 - `repository-cartographer`  
   Mapeia áreas recorrentes do repositório e, após a entrega, consolida conhecimento durável e living specs em tempo presente no modelo de documentação existente do projeto (recorrendo a um padrão conciso organizado por módulo, área ou capacidade somente quando ele não existe) quando isso realmente traz valor.
 
+- `product-anatomy`  
+  Cria, reaudita e valida pacotes de anatomia autocontidos no Spec v1 (`mapa.md`, `anatomia.md`, `ficha` de plataforma e `anexo` opcionais), com especificação, validador determinístico e fixtures próprios, para um repositório único ou uma família de repositórios. Os artefatos gerados usam pt-BR por padrão ou o idioma de documentação do projeto-alvo. Diferentemente do `codebase-briefing` (orientação rápida, volátil e somente leitura, que pode servir de entrada) e do `repository-cartographer` (conhecimento durável no modelo de documentação do próprio repositório-alvo), a skill `product-anatomy` é responsável por pacotes operacionais padronizados para consumo sob demanda por IA, exige autorização explícita de escrita e sua pasta é autocontida e portável fora do toolkit.
+
 - `diff-reviewer`  
   Revisa a implementação contra tarefa, plano, testes e diff.
 
