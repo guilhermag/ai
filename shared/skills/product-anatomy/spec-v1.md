@@ -195,7 +195,7 @@ Activate only modules that add operational value beyond the core. Record active 
 
 | Slug | Owns |
 |---|---|
-| `ui-componentes` | Components, templates, bindings, grids, canvases, modals, LOVs, and UI widget contracts. |
+| `ui-componentes` | Components, templates, bindings, grids, layouts and screen regions, modals, option lists and lookups, and UI widget contracts. |
 | `backend-contratos-dados` | Endpoints, request/response contracts, persistence mappings, transactions, and data conversion at backend boundaries. |
 | `migracao-gerador` | Generator behavior, source→target mappings, generated artifacts, and migration parity nuances. |
 | `biblioteca-sdk` | Public library/SDK surface, exports, versioning, consumers, and compatibility rules. |
