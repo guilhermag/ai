@@ -9,8 +9,10 @@ verificado_em: 2026-12-16
 fontes:
   - repo: gerador-exemplo
     ref: "revisão 42 (sem git)"
-  - repo: telas-exemplo
-    ref: "Tela A 1a2b3c4; Tela B 5d6e7f8"
+  - repo: tela-exemplo-a
+    ref: "1a2b3c4 (Tela A)"
+  - repo: tela-exemplo-b
+    ref: "5d6e7f8 (Tela B)"
 relacionados:
   mapa: ../mapa.md
   anatomia: ../anatomia.md

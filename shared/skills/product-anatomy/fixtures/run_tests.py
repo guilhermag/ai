@@ -34,6 +34,11 @@ VALID_CASES = {
         "anatomia.md",
         "mapa.md",
     ),
+    # Regression: mapa.md has no line cap; only the byte budget applies.
+    "valid/mapa-longo": (
+        "anatomia.md",
+        "mapa.md",
+    ),
 }
 
 WARNING_CASES = (
@@ -50,7 +55,6 @@ INVALID_CASES = (
     ("invalid/missing-mapa-field", {"MISSING_FIELD": 1}),
     ("invalid/missing-anatomia-field", {"MISSING_FIELD": 1}),
     ("invalid/unknown-module", {"INVALID_FIELD": 1}),
-    ("invalid/mapa-over-lines", {"MAPA_OVER_LINES": 1}),
     ("invalid/mapa-over-bytes", {"MAPA_OVER_BYTES": 1}),
     ("invalid/nav-anatomia-missing-index", {"NAV_INDEX_MISSING": 1}),
     ("invalid/nav-ficha-missing-coverage", {"NAV_COVERAGE_MISSING": 1}),
@@ -204,6 +208,16 @@ def check_case(
             raise CheckFailure("codes=%r, expected %r" % (counts, expected_codes))
     else:
         raise CheckFailure("unknown case kind: %s" % kind)
+
+
+def check_long_mapa_fixture() -> None:
+    mapa = FIXTURES_DIR / "valid" / "mapa-longo" / "mapa.md"
+    raw = mapa.read_bytes()
+    lines = len(raw.decode("utf-8").splitlines())
+    if lines <= 65:
+        raise CheckFailure("mapa-longo must exceed the former 65-line cap, has %d lines" % lines)
+    if len(raw) > 5120:
+        raise CheckFailure("mapa-longo must stay within the 5120-byte budget, has %d bytes" % len(raw))
 
 
 def check_fixture_completeness() -> None:
@@ -368,6 +382,7 @@ def main(argv: list[str] | None = None) -> int:
             ),
         )
 
+    run_check("long mapa fixture shape", check_long_mapa_fixture)
     run_check("fixture inventory", check_fixture_completeness)
     run_check("human output", check_human_output)
     run_check("--reference-root option", check_reference_root_option)

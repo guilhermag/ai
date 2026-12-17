@@ -27,7 +27,6 @@ from typing import Any
 
 SCHEMA_VERSION = 1
 
-MAPA_MAX_LINES = 65
 MAPA_MAX_BYTES = 5120
 ANATOMIA_WARN_LINES = 300
 ANATOMIA_WARN_BYTES = 30 * 1024
@@ -1082,13 +1081,6 @@ def _validate_budget(candidate: Candidate, tipo: str, report: Report) -> None:
     lines = candidate.line_count
     size = candidate.byte_count
     if tipo == "mapa":
-        if lines > MAPA_MAX_LINES:
-            report.error(
-                "MAPA_OVER_LINES",
-                candidate.rel,
-                "mapa.md has %d lines; hard limit is %d"
-                % (lines, MAPA_MAX_LINES),
-            )
         if size > MAPA_MAX_BYTES:
             report.error(
                 "MAPA_OVER_BYTES",
@@ -1191,7 +1183,7 @@ def _validate_navigation_and_gate(
             report.error(
                 "GATE_FAMILY_SAMPLES",
                 candidate.rel,
-                "status: ativa with escopo familia-repositorios requires at least 2 distinct repos in fontes (two samples or a sample plus a shared library)",
+                "status: ativa with escopo familia-repositorios requires at least 2 distinct repos in fontes (structural floor; the input contract requires at least 2 member repositories, and a declared single-repository family stays in rascunho)",
             )
 
 

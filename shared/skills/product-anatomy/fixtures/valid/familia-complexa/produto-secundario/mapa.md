@@ -13,8 +13,10 @@ aplicavel_quando:
   excluir_quando:
     - "painéis escritos à mão ou sem lib-compartilhada"
 fontes:
-  - repo: telas-exemplo
-    ref: "2 amostras: Tela C 9a8b7c6; Tela D 6f5e4d3"
+  - repo: tela-exemplo-c
+    ref: "9a8b7c6 (Tela C)"
+  - repo: tela-exemplo-d
+    ref: "6f5e4d3 (Tela D)"
   - repo: lib-compartilhada
     ref: "v2.3.0 (9f8e7d6)"
 relacionados:

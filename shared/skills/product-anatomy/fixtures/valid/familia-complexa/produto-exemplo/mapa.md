@@ -13,8 +13,10 @@ aplicavel_quando:
   excluir_quando:
     - "telas escritas à mão, sem especificação declarativa ou sem lib-compartilhada"
 fontes:
-  - repo: telas-exemplo
-    ref: "2 amostras: Tela A 1a2b3c4; Tela B 5d6e7f8"
+  - repo: tela-exemplo-a
+    ref: "1a2b3c4 (Tela A)"
+  - repo: tela-exemplo-b
+    ref: "5d6e7f8 (Tela B)"
   - repo: lib-compartilhada
     ref: "v2.3.0 (9f8e7d6)"
   - repo: plataforma-exemplo

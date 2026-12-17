@@ -47,8 +47,8 @@ Rules:
 
 | Layer | File | Required | Purpose | Budget |
 |---|---|---|---|---|
-| 0 | `mapa.md` | Yes | 80/20 router: when to apply, where things live, critical invariants, on-demand references | **≤ 65 lines and ≤ 5,120 UTF-8 bytes** (hard error) |
-| 1 | `anatomia.md` | Yes for non-trivial repos | Operational anatomy: founder principle, structure, units, state/flows, boundaries, conventions, traps, limits, optional modules | Target **120–300 lines / ~10–27 KB**; warning above 300 lines or 30 KB (30,720 bytes) |
+| 0 | `mapa.md` | Yes | 80/20 router: when to apply, where things live, critical invariants, on-demand references | **≤ 5,120 UTF-8 bytes** (hard error); no line cap |
+| 1 | `anatomia.md` | Yes for non-trivial repos | Operational anatomy: founder principle, structure, units, state/flows, boundaries, conventions, traps, limits, optional modules | Typical **120–300 lines / ~10–27 KB** (not a minimum); warning above 300 lines or 30 KB (30,720 bytes) |
 | 2 | `_plataformas/<nome>.md` (`ficha`) | No | Shared platform semantics, contracts, and conventions with N:M relation to products | No line cap; >100 lines needs index and coverage table |
 | Annex | `anexos/<nome>.md` | No, rare | Extensive table or catalog with no consultable authoritative source in the target | No line cap; not a dumping ground |
 
@@ -57,7 +57,9 @@ Navigation rule: every `anatomia` or `ficha` with **more than 100 lines** MUST c
 1. an index table with a **`Quando ler`** column (English label `When to read` is accepted by the validator);
 2. a coverage table with **`Seção`** and **`Estado`** columns (English `Section` and `Status`/`State` accepted; state value `pronta` or `ready` accepted).
 
-The `mapa.md` budget is measured on the whole file, including frontmatter. Lines are counted with `splitlines()`; bytes with the raw UTF-8 file size. Do not exceed the budget by wrapping prose — delete or move detail to `anatomia.md`, a `ficha`, or an `anexo`.
+The `mapa.md` budget is measured on the whole file, including frontmatter, as the raw UTF-8 file size. There is no line cap: these artifacts are consumed mainly by AI agents, so the budget limits content (bytes), not layout. When the budget is tight, delete or move detail to `anatomia.md`, a `ficha`, or an `anexo`.
+
+**No padding.** Budgets and typical sizes are ceilings, never targets. Every line of every artifact must carry information an agent uses (a route, an applicability signal, a location, an invariant, a rule, or evidence). Do not add filler comments, placeholder rows, decorative or redundant blank lines, restatements of content that already has a canonical home, generic advice not tied to the target, or prose that paraphrases an adjacent table. A small product gets a short package.
 
 ---
 
@@ -76,7 +78,7 @@ Every anatomy artifact MUST start with a YAML frontmatter block delimited by `--
 | `escopo` | `repositorio-unico` \| `familia-repositorios` \| `plataforma-transversal` | Scope of the description. Use `plataforma-transversal` for a `ficha` shared by several products. |
 | `status` | `rascunho` \| `ativa` \| `desatualizada` | Lifecycle state; see Section 8. |
 | `verificado_em` | `YYYY-MM-DD` | Date of the last real verification. Do not change it without verifying. |
-| `fontes` | non-empty list of mappings `{ repo, ref }` | `repo` names the repository/source; `ref` records commit, tag, version, or audit snapshot. Keep this list compact; it is provenance, not a findings section. |
+| `fontes` | non-empty list of mappings `{ repo, ref }` | `repo` names the repository/source; `ref` records commit, tag, version, or audit snapshot. Do not list a repository only because it hosts the package (host repository, Section 8). Keep this list compact; it is provenance, not a findings section. |
 | `relacionados` | mapping | Relative links to related anatomy artifacts. Values may be strings or lists of strings. All links MUST resolve to files inside the reference root. |
 
 ### 3.2 Type-specific fields
@@ -237,7 +239,7 @@ Required shape:
 - `fontes` in the mapa MUST stay compact (repo + ref). Do not inflate it with details that belong in `anatomia.md`.
 - Include 3–7 critical invariants. Each invariant should be short; its full mechanism belongs in `anatomia.md` or a `ficha`.
 - The "Referências sob demanda" table is the router: link `anatomia.md`, active `ficha`s, and `anexo`s with clear "when to open" triggers.
-- Respect the hard budget: ≤ 65 lines and ≤ 5,120 bytes.
+- Respect the hard budget: ≤ 5,120 bytes (no line cap). Do not pad the mapa to fill the budget (Section 2, "No padding").
 
 ### 6.2 `_plataformas/<nome>.md` (Layer 2 — `ficha`)
 
@@ -274,31 +276,41 @@ An annex has frontmatter with `tipo: anexo`, a clear purpose, the table(s), and 
 
 | Status | Meaning |
 |---|---|
-| `rascunho` | Incomplete or unverified draft. Coverage may be `parcial`; missing family samples are allowed. |
+| `rascunho` | Incomplete or unverified draft. Coverage may be `parcial`; a family package under the declared single-repository exception remains in this state. |
 | `ativa` | Verified operational reference that passes the quality gate. |
 | `desatualizada` | Known or suspected drift from the current source; reaudit required. |
+
+For `escopo: familia-repositorios`:
+
+- A **member repository** (sample) is one distinct version-control repository of the product family that the anatomy describes; only member repositories count toward the minimum family sample count. Several modules, packages, screens, or services inside the same repository count as **one** member, however many of them are sampled. When each screen or module lives in its own repository, each of those repositories is a separate member.
+- In the anatomy's `fontes`, each member repository is its own `repo` entry. Do not group several repositories under one entry, and do not split one repository into several entries by module, version, or label: the validator counts distinct `repo` values.
+- An **extra source** is a shared library, API, backend, or generator repository inspected to ground shared contracts and platform semantics; it is recorded in `fontes` as provenance but does not count as a member repository.
+
+For any scope, a **host repository** is the version-control repository where the anatomy package is written and from which it is consumed (the repository that contains the reference root, when the reference root lives inside one); a reference root outside any version-control repository has no host repository. Hosting a package does not make a repository a source: by default a host repository MUST NOT be recorded in `fontes` and never counts toward the family minimum. The only exception is when the anatomy describes the host repository's own code; then the repository is classified by that real role, not by hosting. In `repositorio-unico`, it is simply the described repository (the common case of a package stored inside the repository it documents). In `familia-repositorios`, it is a member repository or an extra source and counts, or not, as such. Documents already present in the host repository (curated references, prior audits) are existing context, not provenance, and MUST be verified against the code.
 
 **Quality gate for `status: ativa` on `tipo: anatomia`:**
 
 1. The coverage table exists and sections **1, 2, 4, and 5** are `pronta` (`ready`).
-2. When `escopo: familia-repositorios`, the `fontes` list names **at least 2 distinct repositories** — either at least two sampled repositories, or one sampled repository plus the shared library repository. The validator counts distinct `repo` values in the anatomy's `fontes`.
+2. When `escopo: familia-repositorios`, the `fontes` list names **at least 2 distinct member repositories** (samples). Shared library, API, backend, and generator repositories are extra sources and do not replace them; hosting the package alone does not make a repository a member. The validator mechanically enforces the structural floor of at least 2 distinct `repo` values in the anatomy's `fontes`; the member-versus-extra-versus-host distinction is an input-contract obligation of the skill.
 
-Other statuses are not restricted by this gate. If `escopo: familia-repositorios` and only one repository is accessible at creation time, keep `status: rascunho`, do not claim the gate is satisfied, and offer a read-only static audit prompt for the remaining `[a-confirmar]` items.
+Other statuses are not restricted by this gate. The skill writes a `familia-repositorios` package with only one member repository only when the user explicitly declares that the family has a single repository; that package MUST use `status: rascunho` (no new frontmatter field), MUST NOT claim the gate is satisfied, and offers a read-only static audit prompt for the remaining `[a-confirmar]` items. Without that declaration, creating a family package with fewer than 2 member repositories is refused with `INSUFFICIENT_SAMPLES`; an existing draft may still be reaudited but cannot be promoted until the gate is met.
 
-Only reaudit may promote `rascunho` → `ativa`, and only after verifying the evidence and satisfying both gate conditions. A file with known drift must not remain `ativa` without re-verification.
+Only reaudit may promote `rascunho` → `ativa`, and only after verifying the evidence and satisfying both gate conditions. A file with known drift must not remain `ativa` without re-verification. An `ativa` anatomy that no longer satisfies the current gate when reaudited (for example, a family package created under an earlier rule that accepted one sample plus a shared library, or whose samples are modules of a single repository) is demoted to `rascunho`, and the blockers are reported; a passing validator alone does not keep it `ativa`.
 
 ---
 
 ## 9. Editorial rules
 
 1. **Single canonical home.** Each comparative table, catalog, or technical rule has one canonical place. Other sections reference it by link/section/ID; they do not repeat it.
-2. **Anti-bloat.** Keep `mapa.md` a router; keep `fontes` compact; do not copy volatile catalogs when an authoritative source exists in the target (`.d.ts`, OpenAPI, schemas, DDL, manifests). An annex is the exception only when no consultable source exists.
+2. **Anti-bloat.** No padding: sizes are ceilings, not targets, and every line must carry information an agent uses (Section 2). Keep `mapa.md` a router; keep `fontes` compact; do not copy volatile catalogs when an authoritative source exists in the target (`.d.ts`, OpenAPI, schemas, DDL, manifests). An annex is the exception only when no consultable source exists.
 3. **Anti-over-hedging.** Do not mark `[a-confirmar]` merely because an illustrative cell did not cite every sample; reserve it for real uncertainty (unexecuted runtime, inaccessible dependency, open divergence).
 4. **Scoped claims.** Say what was observed (sample names, versions, refs) and keep universal claims only when supported.
 5. **Present tense, current state.** Describe how the product works now; do not include a change diary or task history.
 6. **Zero leakage.** Never write local absolute paths (`C:/Users/...`, `C:\Users\...`, `C:/dev/...`, `/Users/...`, `/home/...`), temporary-folder UUIDs, or names of skills, workflows, or harnesses inside anatomy artifacts. Use repo-relative paths, repository names, commits, tags, and versions instead.
 7. **Execution authorization.** Writing anatomy artifacts is a write action and requires explicit user authorization for the destination. Never edit production source code. Never commit or push.
 8. **Language.** `SKILL.md` and this specification are in English. Generated anatomy artifacts default to **pt-BR** or the target project's dominant documentation language. Section labels in templates are pt-BR; the validator accepts the English equivalents listed in Section 2.
+9. **Family package genericity.** In `escopo: familia-repositorios` packages, write member-dependent names as placeholders (for example `<membro>`, `<modulo>`, `src/<membro>/<artefato>.ts`). Real names appear only as scoped examples (for example, `observado em X` in pt-BR artifacts or `observed in X` in English artifacts); never turn one member's real name into a general rule.
+10. **No member-only anatomy (v1).** The skill does not produce a `familia-repositorios` anatomy package for an isolated member repository of a family. To cover a screen or service from a family, declare `escopo: familia-repositorios` and supply at least 2 member repositories (or the explicit single-repository family declaration in Section 8); extra sources do not count toward that minimum. A `repositorio-unico` package is not re-scoped by family-like signals.
 
 ---
 
@@ -326,7 +338,7 @@ Exit codes:
 | Input reading | `READ_ERROR` |
 | Schema and required fields | `MISSING_FIELD`, `INVALID_FIELD` |
 | Package and layer placement | `NO_ANATOMY_FILES`, `MISSING_MAPA`, `INVALID_FILE_LOCATION` |
-| Layer budgets | `MAPA_OVER_LINES`, `MAPA_OVER_BYTES`; warnings `ANATOMIA_OVER_LINES`, `ANATOMIA_OVER_BYTES` |
+| Layer budgets | `MAPA_OVER_BYTES`; warnings `ANATOMIA_OVER_LINES`, `ANATOMIA_OVER_BYTES` |
 | Navigability (>100 lines) and coverage table | `NAV_INDEX_MISSING`, `NAV_COVERAGE_MISSING`, `DUPLICATE_COVERAGE_ROW` |
 | Active quality gate | `GATE_COVERAGE_MISSING`, `GATE_SECTION_MISSING`, `GATE_SECTION_NOT_READY`, `GATE_FAMILY_SAMPLES` |
 | Relative links in `relacionados` | `LINK_INVALID`, `LINK_NOT_FOUND`, `LINK_ESCAPES_ROOT` |
