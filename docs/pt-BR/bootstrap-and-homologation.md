@@ -165,6 +165,30 @@ chmod +x ./install/linux.sh
 ./install/linux.sh --force
 ```
 
+#### Servidor sem clone (home server, VM)
+
+Execute com o usuário que roda os agentes (sem `sudo`: tudo é gravado em `$HOME`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/guilhermag/ai/main/install/linux.sh | bash -s -- --tools claude
+```
+
+Quando o script roda fora de um checkout (via pipe ou copiado sozinho), ele clona o repositório em `~/ai` (ou em `--toolkit-root`) e configura a máquina. Requer `git` e `curl`. Um toolkit já presente no destino é reaproveitado **sem** atualização, e um diretório não vazio que não seja um toolkit interrompe a execução. `--repo-url` aponta para outro repositório (por exemplo, um fork).
+
+`--tools` recebe uma lista separada por vírgulas de `antigravity`, `codex` e `claude` (padrão: os três). A opção não remove nada configurado antes. Passe a mesma lista ao modo doctor:
+
+```bash
+bash ~/ai/scripts/verify-toolkit.sh --doctor --tools claude
+```
+
+Para atualizar o servidor depois, faça o pull e rode o script novamente (a nova execução cria os links das skills adicionadas):
+
+```bash
+git -C ~/ai pull --ff-only && ~/ai/install/linux.sh --tools claude
+```
+
+O script não instala as CLIs dos agentes. O `resume-task` também precisa de `python3`. Conteúdo ignorado pelo Git, como `workspaces/*/` e `config/orca-profiles.yaml`, não vem junto no clone.
+
 ### Depois do bootstrap
 
 Reinicie Antigravity, Codex e Claude Code caso eles já estivessem abertos.

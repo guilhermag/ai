@@ -3,15 +3,23 @@ set -euo pipefail
 
 FORCE=0
 TOOLKIT_ROOT=""
+TOOLS="antigravity,codex,claude"
+REPO_URL="https://github.com/guilhermag/ai.git"
 
 usage() {
   cat <<'EOF'
 Usage:
-  ./linux.sh [--toolkit-root /path/to/.ai] [--force]
+  ./linux.sh [--toolkit-root /path/to/.ai] [--tools LIST] [--force]
+  curl -fsSL <raw-url>/install/linux.sh | bash -s -- [options]
 
 Options:
   --toolkit-root PATH  Explicit toolkit root. By default, uses the parent
-                       directory of this install script.
+                       directory of this install script. When the script runs
+                       outside a checkout (piped or copied alone), this is where
+                       the toolkit is cloned; default: ~/ai.
+  --tools LIST         Comma-separated agents to configure. Default:
+                       antigravity,codex,claude
+  --repo-url URL       Repository to clone when running outside a checkout.
   --force              Back up conflicting existing files/links and replace them.
   -h, --help           Show this help.
 EOF
@@ -21,8 +29,18 @@ log() {
   printf '[ai-toolkit] %s\n' "$1"
 }
 
+parse_args() {
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --tools|--repo-url)
+      if [[ $# -lt 2 || -z "$2" ]]; then
+        echo "Missing value for $1" >&2
+        usage >&2
+        exit 2
+      fi
+      if [[ "$1" == --tools ]]; then TOOLS="$2"; else REPO_URL="$2"; fi
+      shift 2
+      ;;
     --toolkit-root)
       if [[ $# -lt 2 ]]; then
         echo "Missing value for --toolkit-root" >&2
@@ -48,13 +66,23 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+local tool
+local -a selected
+IFS=',' read -r -a selected <<< "$TOOLS"
+for tool in "${selected[@]}"; do
+  case "$tool" in
+    antigravity|codex|claude) ;;
+    *)
+      echo "Unknown tool in --tools: '$tool' (expected antigravity, codex, claude)" >&2
+      exit 2
+      ;;
+  esac
+done
+}
 
-if [[ -n "$TOOLKIT_ROOT" ]]; then
-  TOOLKIT_ROOT="$(cd -- "$TOOLKIT_ROOT" && pwd -P)"
-else
-  TOOLKIT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
-fi
+has_tool() {
+  [[ ",$TOOLS," == *",$1,"* ]]
+}
 
 required=(
   "config/defaults.yaml"
@@ -64,12 +92,57 @@ required=(
   "shared/skills"
 )
 
-for relative in "${required[@]}"; do
-  if [[ ! -e "$TOOLKIT_ROOT/$relative" ]]; then
-    echo "Required toolkit resource not found: $TOOLKIT_ROOT/$relative" >&2
-    exit 1
+is_toolkit() {
+  local relative
+  for relative in "${required[@]}"; do
+    [[ -e "$1/$relative" ]] || return 1
+  done
+}
+
+resolve_toolkit_root() {
+  # BASH_SOURCE is empty when the script is piped into bash.
+  local source="${BASH_SOURCE[0]:-}"
+  local checkout=""
+  if [[ -n "$source" && -f "$source" ]]; then
+    checkout="$(cd -- "$(dirname -- "$source")/.." && pwd -P)"
+    [[ -f "$checkout/config/defaults.yaml" ]] || checkout=""
   fi
-done
+
+  if [[ -n "$checkout" ]]; then
+    TOOLKIT_ROOT="$(cd -- "${TOOLKIT_ROOT:-$checkout}" && pwd -P)"
+  else
+    clone_toolkit "${TOOLKIT_ROOT:-$HOME/ai}"
+  fi
+
+  local relative
+  for relative in "${required[@]}"; do
+    if [[ ! -e "$TOOLKIT_ROOT/$relative" ]]; then
+      echo "Required toolkit resource not found: $TOOLKIT_ROOT/$relative" >&2
+      exit 1
+    fi
+  done
+}
+
+clone_toolkit() {
+  local dir="$1"
+
+  if is_toolkit "$dir"; then
+    log "Using existing toolkit (not updated). To update: git -C \"$dir\" pull --ff-only"
+  else
+    if [[ -e "$dir" && ( ! -d "$dir" || -n "$(ls -A -- "$dir")" ) ]]; then
+      echo "Target exists and is not a toolkit checkout: $dir" >&2
+      exit 1
+    fi
+    if ! command -v git >/dev/null; then
+      echo "git is required to clone the toolkit. Install it and re-run." >&2
+      exit 1
+    fi
+    log "Cloning $REPO_URL into $dir"
+    git clone -- "$REPO_URL" "$dir"
+  fi
+
+  TOOLKIT_ROOT="$(cd -- "$dir" && pwd -P)"
+}
 
 backup_existing() {
   local path="$1"
@@ -195,72 +268,80 @@ write_local_yaml() {
   log "Wrote bootstrap: $path"
 }
 
-log "Toolkit root: $TOOLKIT_ROOT"
+main() {
+  parse_args "$@"
+  resolve_toolkit_root
 
-write_local_yaml "$HOME/.gemini/config/ai-toolkit/local.yaml"
-write_local_yaml "$HOME/.codex/ai-toolkit/local.yaml"
-write_local_yaml "$HOME/.claude/ai-toolkit/local.yaml"
+  log "Toolkit root: $TOOLKIT_ROOT"
+  log "Tools: $TOOLS"
 
-ensure_link "$HOME/.gemini/GEMINI.md" \
-  "$TOOLKIT_ROOT/antigravity/GEMINI.md"
+  local skills_source="$TOOLKIT_ROOT/shared/skills"
+  local -a checks=("$TOOLKIT_ROOT/config/defaults.yaml")
+  local -a skill_dirs=()
 
-ensure_link "$HOME/.gemini/config/skills" \
-  "$TOOLKIT_ROOT/shared/skills"
-
-ensure_link "$HOME/.codex/AGENTS.md" \
-  "$TOOLKIT_ROOT/codex/instructions/AGENTS.md"
-
-ensure_skill_links "$HOME/.codex/skills" \
-  "$TOOLKIT_ROOT/shared/skills"
-
-ensure_link "$HOME/.claude/CLAUDE.md" \
-  "$TOOLKIT_ROOT/claude/instructions/CLAUDE.md"
-
-ensure_skill_links "$HOME/.claude/skills" \
-  "$TOOLKIT_ROOT/shared/skills"
-
-log "Validation"
-
-checks=(
-  "$HOME/.gemini/GEMINI.md"
-  "$HOME/.gemini/config/skills"
-  "$HOME/.gemini/config/ai-toolkit/local.yaml"
-  "$HOME/.codex/AGENTS.md"
-  "$HOME/.codex/skills"
-  "$HOME/.codex/ai-toolkit/local.yaml"
-  "$HOME/.claude/CLAUDE.md"
-  "$HOME/.claude/skills"
-  "$HOME/.claude/ai-toolkit/local.yaml"
-  "$TOOLKIT_ROOT/config/defaults.yaml"
-)
-
-for check in "${checks[@]}"; do
-  if [[ ! -e "$check" ]]; then
-    echo "Bootstrap validation failed: $check" >&2
-    exit 1
+  if has_tool antigravity; then
+    write_local_yaml "$HOME/.gemini/config/ai-toolkit/local.yaml"
+    ensure_link "$HOME/.gemini/GEMINI.md" "$TOOLKIT_ROOT/antigravity/GEMINI.md"
+    ensure_link "$HOME/.gemini/config/skills" "$skills_source"
+    checks+=(
+      "$HOME/.gemini/GEMINI.md"
+      "$HOME/.gemini/config/skills"
+      "$HOME/.gemini/config/ai-toolkit/local.yaml"
+    )
+    skill_dirs+=("$HOME/.gemini/config/skills")
   fi
-  log "OK: $check"
-done
 
-skill_checks=()
-for skill in "$TOOLKIT_ROOT/shared/skills"/*/; do
-  skill="${skill%/}"
-  is_managed_skill "$skill" || continue
-  name="$(basename -- "$skill")"
-  skill_checks+=(
-    "$HOME/.gemini/config/skills/$name"
-    "$HOME/.codex/skills/$name"
-    "$HOME/.claude/skills/$name"
-  )
-done
-
-for check in "${skill_checks[@]}"; do
-  if [[ ! -d "$check" ]]; then
-    echo "Bootstrap validation failed: $check" >&2
-    exit 1
+  if has_tool codex; then
+    write_local_yaml "$HOME/.codex/ai-toolkit/local.yaml"
+    ensure_link "$HOME/.codex/AGENTS.md" "$TOOLKIT_ROOT/codex/instructions/AGENTS.md"
+    ensure_skill_links "$HOME/.codex/skills" "$skills_source"
+    checks+=(
+      "$HOME/.codex/AGENTS.md"
+      "$HOME/.codex/skills"
+      "$HOME/.codex/ai-toolkit/local.yaml"
+    )
+    skill_dirs+=("$HOME/.codex/skills")
   fi
-  log "OK: $check"
-done
 
-printf '\nAI Toolkit bootstrap completed successfully.\n'
-printf 'Restart Antigravity, Codex and Claude Code if they were already open.\n'
+  if has_tool claude; then
+    write_local_yaml "$HOME/.claude/ai-toolkit/local.yaml"
+    ensure_link "$HOME/.claude/CLAUDE.md" "$TOOLKIT_ROOT/claude/instructions/CLAUDE.md"
+    ensure_skill_links "$HOME/.claude/skills" "$skills_source"
+    checks+=(
+      "$HOME/.claude/CLAUDE.md"
+      "$HOME/.claude/skills"
+      "$HOME/.claude/ai-toolkit/local.yaml"
+    )
+    skill_dirs+=("$HOME/.claude/skills")
+  fi
+
+  log "Validation"
+
+  local check skill name dir
+  for check in "${checks[@]}"; do
+    if [[ ! -e "$check" ]]; then
+      echo "Bootstrap validation failed: $check" >&2
+      exit 1
+    fi
+    log "OK: $check"
+  done
+
+  for skill in "$skills_source"/*/; do
+    skill="${skill%/}"
+    is_managed_skill "$skill" || continue
+    name="$(basename -- "$skill")"
+    for dir in "${skill_dirs[@]}"; do
+      if [[ ! -d "$dir/$name" ]]; then
+        echo "Bootstrap validation failed: $dir/$name" >&2
+        exit 1
+      fi
+      log "OK: $dir/$name"
+    done
+  done
+
+  printf '\nAI Toolkit bootstrap completed successfully.\n'
+  printf 'Restart the configured agents (%s) if they were already open.\n' "$TOOLS"
+}
+
+# Keep this as the last line: a truncated download must not execute anything.
+main "$@"

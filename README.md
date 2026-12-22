@@ -70,6 +70,12 @@ cd <toolkit-folder>
 ./install/linux.sh
 ```
 
+On a Linux server with no clone yet, one command clones the toolkit into `~/ai` and configures it (here, Claude Code only):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/guilhermag/ai/main/install/linux.sh | bash -s -- --tools claude
+```
+
 Validate the machine bootstrap and the repository structure:
 
 ```powershell

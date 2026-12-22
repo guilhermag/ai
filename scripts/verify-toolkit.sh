@@ -8,20 +8,24 @@ ok() { printf '[CHECK %s] [OK] %s\n' "$check" "$*"; }
 
 root=''
 doctor=0
+tools='antigravity,codex,claude'
 home_dir="${HOME:-}"
 orig_pwd="$(pwd -P)"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --toolkit-root)
-      [[ $# -ge 2 && -n "$2" ]] || fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--home-dir PATH]'
+      [[ $# -ge 2 && -n "$2" ]] || fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--home-dir PATH] [--tools LIST]'
       root="$2"; shift 2 ;;
     --doctor)
       doctor=1; shift ;;
     --home-dir)
-      [[ $# -ge 2 && -n "$2" ]] || fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--home-dir PATH]'
+      [[ $# -ge 2 && -n "$2" ]] || fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--home-dir PATH] [--tools LIST]'
       home_dir="$2"; shift 2 ;;
+    --tools)
+      [[ $# -ge 2 && ",$2," =~ ^,((antigravity|codex|claude),)+$ ]] || fail '--tools expects a comma-separated list of: antigravity, codex, claude'
+      tools="$2"; shift 2 ;;
     *)
-      fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--home-dir PATH]' ;;
+      fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--home-dir PATH] [--tools LIST]' ;;
   esac
 done
 [[ -n "$root" ]] || root="$(dirname -- "${BASH_SOURCE[0]}")/.."
@@ -381,10 +385,14 @@ if ((doctor)); then
     managed_skills+=("$(basename -- "${skill_dir%/}")")
   done
 
+  has_tool() { [[ ",$tools," == *",$1,"* ]]; }
+
   # 8A - bootstrap local.yaml files
-  for ly in "$home_dir/.gemini/config/ai-toolkit/local.yaml" \
-            "$home_dir/.codex/ai-toolkit/local.yaml" \
-            "$home_dir/.claude/ai-toolkit/local.yaml"; do
+  local_yamls=()
+  if has_tool antigravity; then local_yamls+=("$home_dir/.gemini/config/ai-toolkit/local.yaml"); fi
+  if has_tool codex; then local_yamls+=("$home_dir/.codex/ai-toolkit/local.yaml"); fi
+  if has_tool claude; then local_yamls+=("$home_dir/.claude/ai-toolkit/local.yaml"); fi
+  for ly in "${local_yamls[@]}"; do
     if [[ -L "$ly" || ! -f "$ly" ]]; then
       doctor_fail "Bootstrap path is not a regular file: $ly"
       continue
@@ -418,23 +426,25 @@ if ((doctor)); then
     [[ "$resolved" == "$expected_resolved" ]] || doctor_fail "Instruction link target mismatch: $path -> $resolved"
     return 0
   }
-  check_instruction_link "$home_dir/.gemini/GEMINI.md" "$root/antigravity/GEMINI.md"
-  check_instruction_link "$home_dir/.codex/AGENTS.md" "$root/codex/instructions/AGENTS.md"
-  check_instruction_link "$home_dir/.claude/CLAUDE.md" "$root/claude/instructions/CLAUDE.md"
+  if has_tool antigravity; then check_instruction_link "$home_dir/.gemini/GEMINI.md" "$root/antigravity/GEMINI.md"; fi
+  if has_tool codex; then check_instruction_link "$home_dir/.codex/AGENTS.md" "$root/codex/instructions/AGENTS.md"; fi
+  if has_tool claude; then check_instruction_link "$home_dir/.claude/CLAUDE.md" "$root/claude/instructions/CLAUDE.md"; fi
 
   # 8C - Antigravity directory-level skills link
-  gemini_skills="$home_dir/.gemini/config/skills"
-  if [[ ! -e "$gemini_skills" && ! -L "$gemini_skills" ]]; then
-    doctor_fail "Missing Antigravity skills link: $gemini_skills"
-  elif [[ ! -L "$gemini_skills" ]]; then
-    doctor_fail "Antigravity skills path must be a directory-level link, not a real directory: $gemini_skills (per-skill links break Antigravity skill discovery; re-run the install script with --force)"
-  elif [[ ! -d "$gemini_skills" ]]; then
-    doctor_fail "Dangling Antigravity skills link: $gemini_skills"
-  else
-    resolved_gemini="$(realpath -e -- "$gemini_skills" 2>/dev/null)" || resolved_gemini=''
-    expected_gemini="$(realpath -e -- "$root/shared/skills" 2>/dev/null)" || expected_gemini=''
-    if [[ -z "$resolved_gemini" || "$resolved_gemini" != "$expected_gemini" ]]; then
-      doctor_fail "Antigravity skills link target mismatch: $gemini_skills -> ${resolved_gemini:-<unresolved>}"
+  if has_tool antigravity; then
+    gemini_skills="$home_dir/.gemini/config/skills"
+    if [[ ! -e "$gemini_skills" && ! -L "$gemini_skills" ]]; then
+      doctor_fail "Missing Antigravity skills link: $gemini_skills"
+    elif [[ ! -L "$gemini_skills" ]]; then
+      doctor_fail "Antigravity skills path must be a directory-level link, not a real directory: $gemini_skills (per-skill links break Antigravity skill discovery; re-run the install script with --force)"
+    elif [[ ! -d "$gemini_skills" ]]; then
+      doctor_fail "Dangling Antigravity skills link: $gemini_skills"
+    else
+      resolved_gemini="$(realpath -e -- "$gemini_skills" 2>/dev/null)" || resolved_gemini=''
+      expected_gemini="$(realpath -e -- "$root/shared/skills" 2>/dev/null)" || expected_gemini=''
+      if [[ -z "$resolved_gemini" || "$resolved_gemini" != "$expected_gemini" ]]; then
+        doctor_fail "Antigravity skills link target mismatch: $gemini_skills -> ${resolved_gemini:-<unresolved>}"
+      fi
     fi
   fi
 
@@ -473,12 +483,12 @@ if ((doctor)); then
     done
     return 0
   }
-  check_skills_dir "$home_dir/.codex/skills"
-  check_skills_dir "$home_dir/.claude/skills"
+  if has_tool codex; then check_skills_dir "$home_dir/.codex/skills"; fi
+  if has_tool claude; then check_skills_dir "$home_dir/.claude/skills"; fi
 
   # 8E - stale Claude Desktop synced/ copies (warning only)
   synced_dir="$home_dir/.claude/skills/synced"
-  if [[ -d "$synced_dir" && ! -L "$synced_dir" ]]; then
+  if has_tool claude && [[ -d "$synced_dir" && ! -L "$synced_dir" ]]; then
     for skill in "${managed_skills[@]}"; do
       source_file="$root/shared/skills/$skill/SKILL.md"
       [[ -f "$source_file" ]] || continue
