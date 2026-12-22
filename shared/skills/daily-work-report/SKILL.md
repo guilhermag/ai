@@ -7,7 +7,7 @@ description: Reconstruct daily engineering activities from task artifacts, local
 
 ## Goal
 
-Generate concise, professional and evidence-based activity summaries for a requested date or date range.
+Generate professional and evidence-based activity summaries for a requested date or date range.
 
 Default work periods:
 
@@ -60,11 +60,11 @@ Use these sources only under the existing rules in this skill:
 
 Follow the adapter's environment-variable-only session detection; never probe Orca availability with bare `orca`, another Orca query, or an executable lookup. Use the adapter's executable-resolution rules, and take exact command and flag syntax only from the version-matched `orca-cli` guide; do not hardcode Orca commands or flags in this skill.
 
-These sources do not change the writing rules, the mandatory compression, the strict timesheet output format, or the word limits.
+These sources do not change the writing rules, the review step, or the timesheet output format.
 
 ### Before Formatting the Timesheet
 
-Ask for clarification about an unresolved target or report a bootstrap error before producing a timesheet. The strict output rules apply to the completed timesheet.
+Ask for clarification about an unresolved target or report a bootstrap error before producing a timesheet. The output rules apply to the completed timesheet.
 
 ## Evidence Sources
 
@@ -95,36 +95,30 @@ For every requested day:
 6. Assign confidence to the temporal attribution.
 7. Flag material uncertainty rather than fabricating an activity.
 
-## Writing Rules — Strict Timesheet Summary
+## Writing Rules — Timesheet Summary
 
-The final output is a short corporate timesheet, NOT a technical report.
+The final output is a corporate timesheet summary, NOT a technical report.
 
 For each work period:
 
-- Write exactly ONE sentence.
-- Target 15–25 words.
-- Hard maximum: 30 words.
-- Describe the main work performed and its practical purpose or outcome.
-- Consolidate related activities into one broader description.
-- Mention at most TWO major work fronts.
-- Do NOT attempt to include every task, fix, test, investigation or result.
-- Prefer simple professional language over technical precision that adds unnecessary detail.
-- Avoid internal identifiers, technical mechanisms, implementation details, test counts and acronyms.
-- Never use multiple clauses to enumerate a sequence of activities.
+- Write one short paragraph of about 3 to 5 sentences (roughly 70 to 110 words). Treat this as a target range, not a quota to fill.
+- Open with a sentence stating the main work front of the period and its purpose.
+- Follow with the decisions taken and their rationale when relevant, and with the concrete results: what was published, validated, applied, fixed or re-audited.
+- The paragraph may follow a chronological sequence within the period (for example, "Em seguida" or "Para fechar o dia").
+- Keep trivial activities and intermediate steps without a concrete outcome out of the report.
+- Use professional language that a manager can follow. Names of products, systems or tools may appear when they help explain the work.
+- Do not include commit hashes, file paths, function or symbol names, test counts, internal status codes or unexplained acronyms.
 - Never inflate the text to reflect the number of hours worked.
-- A period with many technical activities should still produce one short sentence.
-- If evidence is limited, write fewer words rather than inventing work.
+- If evidence is limited, write fewer sentences rather than inventing work to fill the period.
 
-### Mandatory Compression
+### Review Before Returning
 
 Before returning the response:
 
-1. Identify the one or two most representative activities of each period.
-2. Discard secondary activities and intermediate steps.
-3. Write a single sentence that communicates the overall work.
-4. Remove details that are unnecessary for a manager to understand the activity.
-5. Verify that the sentence does not exceed 30 words.
-6. Rewrite any sentence that reads like a technical execution log.
+1. Select the relevant work fronts of each period.
+2. Discard noise and intermediate steps.
+3. Ensure the text describes purpose, decisions and results without reading like a technical execution log.
+4. Confirm that every statement remains supported by evidence.
 
 ## Output Format
 
@@ -132,8 +126,8 @@ Return ONLY:
 
 **DD/MM (Dia da semana)**
 
-- **08:00 às 12:00:** [One short sentence]
-- **13:30 às 18:10:** [One short sentence]
+- **08:00 às 12:00:** [Short paragraph]
+- **13:30 às 18:10:** [Short paragraph]
 
 Do not include evidence notes, explanations, introductions, conclusions, confidence classifications or workflow states.
 
@@ -141,7 +135,7 @@ Only explain uncertainty when it materially prevents a reliable timesheet entry;
 
 ## Completion
 
-Return only the formatted timesheet, following the strict word limits and output rules.
+Return only the formatted timesheet, following the writing rules and output rules.
 
 Keep evidence analysis, confidence assessments and completion states internal. Do not display REPORT_READY or REPORT_NEEDS_CONFIRMATION in the final response.
 
