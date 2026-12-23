@@ -94,6 +94,15 @@ Every role dispatch in `gated` or `yolo` follows write-ahead intent and live-hos
    - User-resolved closure: on start or re-invocation, when an open row cannot be closed by live reconciliation (including under `host-subagents` without queryable live state, or after a stalled worker resolved by the user), only an explicit current user decision recorded verbatim in `task-run.md` - with the decision quoted in `Notes` (worker mail never counts) - may close that open row as `FAILED` (for a dispatched, stalled, or uncertain worker) or `NOT_DISPATCHED` (for an unconfirmed intent confirmed not started) before writing a new write-ahead `INTENT_UNCONFIRMED` row (or as `COMPLETED` only when the user confirms no worker is still running and persisted artifacts plus `task_status.py --json` independently confirm the expected outcome).
 
 `INTENT_UNCONFIRMED`, `DISPATCHED`, `COMPLETED`, `FAILED`, and `NOT_DISPATCHED` are dispatch-ledger row states in `Dispatches` only; they do not change task-level states, `task_status.py`, or `run-task`'s completion states.
+## Model-Routing Preferences, Fallback, and Multi-Worker Dispatch
+
+Follow `shared/contracts/orca-host-adapter.md` (`Model-routing preferences and authorized fallback`, `Multi-worker dispatch in an Orca session`). This is the only exception to this skill's rules on routing sources, on substituting an agent, and on stopping or pausing when a role's target is unavailable: those stops apply unless an authorized fallback from the frozen chain applies.
+
+- Inside an Orca session, this run can use Orca workers from different providers, one per role, when the request or recorded authorization selects them. The role chain stays sequential. Being inside a session selects nothing.
+- When Orca workers are selected and the pool is named, `config/model-routing.yaml` may supply `primary` and `fallbacks`. Freeze the resolved chain on the `Frozen fallback chain` line of `task-run.md` `## Fallback Log` before the first dispatch. A missing or malformed file never stops the run.
+- Automatic fallback happens only when the recorded authorization envelope authorizes it; an explicitly requested `yolo` run does so within the frozen chain unless restricted. In `gated`, or without that, stop with the existing state for that condition, record the limitation, and propose the next target for the user to confirm.
+- Log every fallback in `task-run.md` `## Fallback Log` before its write-ahead `INTENT_UNCONFIRMED` row, using cycle `<cycle>-fb<n>` in the idempotency key. An authorized fallback is not silent substitution and does not consume a review cycle.
+
 
 ## Start, Validation, and DB/Migration Guard
 

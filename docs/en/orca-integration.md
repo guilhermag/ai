@@ -60,3 +60,11 @@ All normative rules of this integration — detection exclusively via `ORCA_*` e
 The normative contract file is [shared/contracts/orca-host-adapter.md](../../shared/contracts/orca-host-adapter.md).
 
 ---
+
+### Multi-worker dispatch and model-routing preferences
+
+Inside an Orca session, the toolkit can use Orca's multi-worker dispatch instead of being limited to one provider's native sub-agents: each role may run in its own worker (for example `claude`, `codex`, `antigravity`, or a literal command such as Claude Code backed by an Ollama-served DeepSeek model). Parallel workers require authorization. Workers are selected only by your explicit request or run authorization, never just because a session was detected.
+
+Optionally, copy `config/model-routing.example.yaml` to `config/model-routing.yaml` (gitignored) to keep preferences by quota pool (`work`, `pessoal`), tier (`light`, `base`, `escalonado`, `critico`), and role, with `primary` and `fallbacks`. Name the pool in your request; the pool is never guessed. An explicit binding, or any other routing source you name, wins over this file. This section is the exception to the statements above about routing configuration and agent substitution. A missing or malformed file blocks nothing and fails no verification.
+
+Fallback is never silent. It is automatic only when the run authorization covers it (an explicitly requested `yolo` run does, unless you restrict it; a program run must enable it explicitly), and is recorded in `task-run.md` or `program-execution.md` before the new dispatch. In `gated` mode, or without that authorization, the toolkit stops and proposes the next target for you to confirm. Permission or login dialogs, stalled workers, and gate results never trigger a fallback.

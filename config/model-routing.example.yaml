@@ -1,0 +1,151 @@
+# Optional model-routing preferences (example).
+#
+# Copy to config/model-routing.yaml (gitignored) at the toolkit root and edit.
+# This is a preference file, not a schema: it never selects a backend, never
+# triggers dispatch and never authorizes anything. A missing, partial or
+# malformed file never blocks a workflow and is not checked by verify-toolkit.
+# Rules: shared/contracts/orca-host-adapter.md, "Model-routing preferences and
+# authorized fallback".
+#
+# Layout: pools.<pool>.<tier>.<role> with "primary" and an ordered "fallbacks".
+#   pools: work, pessoal
+#   tiers: light, base, escalonado, critico
+#   roles: planner, plan_review, execution, impl_review
+#          (optional acceptance_test_plan); "any" covers roles without an entry
+# Target shapes: {mode: orca, agent, model, effort} (model and effort optional;
+# effort requires model), {mode: command, command} or {mode: manual}.
+# DeepSeek has no Orca agent ID: it is reached through a literal command.
+# Check the model IDs your Orca host lists before using them.
+pools:
+  pessoal:
+    light:
+      any:
+        primary:
+          mode: command
+          command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-helium, effort: high}
+    base:
+      planner:
+        primary: {mode: orca, agent: claude, model: claude-sonnet-5-6, effort: medium}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      plan_review:
+        primary: {mode: orca, agent: claude, model: claude-sonnet-5-6, effort: low}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      execution:
+        primary:
+          mode: command
+          command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-helium, effort: high}
+      impl_review:
+        primary: {mode: orca, agent: claude, model: claude-sonnet-5-6, effort: low}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+    escalonado:
+      planner:
+        primary: {mode: orca, agent: claude, model: claude-sonnet-5-6, effort: medium}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      plan_review:
+        primary: {mode: orca, agent: claude, model: claude-opus-5-6, effort: medium}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      execution:
+        primary: {mode: orca, agent: claude, model: claude-sonnet-5-6, effort: medium}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      impl_review:
+        primary: {mode: orca, agent: claude, model: claude-opus-5-6, effort: medium}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+    critico:
+      planner:
+        primary: {mode: orca, agent: claude, model: claude-opus-5-6, effort: high}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      plan_review:
+        primary: {mode: orca, agent: claude, model: claude-opus-5-6, effort: high}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      execution:
+        primary: {mode: orca, agent: claude, model: claude-opus-5-6, effort: medium}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      impl_review:
+        primary: {mode: orca, agent: claude, model: claude-opus-5-6, effort: high}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+  work:
+    light:
+      any:
+        primary:
+          mode: command
+          command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-helium, effort: high}
+    base:
+      planner:
+        primary: {mode: orca, agent: codex, model: gpt-6.2-sol, effort: low}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      plan_review:
+        primary:
+          mode: command
+          command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      execution:
+        primary: {mode: orca, agent: codex, model: gpt-6.2-sol, effort: low}
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      impl_review:
+        primary:
+          mode: command
+          command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"
+        fallbacks:
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+    escalonado:
+      planner:
+        primary: {mode: orca, agent: codex, model: gpt-6.2-sol, effort: medium}
+        fallbacks:
+          - {mode: command, command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"}
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      plan_review:
+        primary: {mode: orca, agent: codex, model: gpt-6.3-astra, effort: low}
+        fallbacks:
+          - {mode: command, command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"}
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      execution:
+        primary: {mode: orca, agent: codex, model: gpt-6.2-sol, effort: medium}
+        fallbacks:
+          - {mode: command, command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"}
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      impl_review:
+        primary: {mode: orca, agent: codex, model: gpt-6.3-astra, effort: low}
+        fallbacks:
+          - {mode: command, command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"}
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+    critico:
+      planner:
+        primary: {mode: orca, agent: codex, model: gpt-6.2-sol, effort: high}
+        fallbacks:
+          - {mode: command, command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"}
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      plan_review:
+        primary: {mode: orca, agent: codex, model: gpt-6.3-astra, effort: medium}
+        fallbacks:
+          - {mode: command, command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"}
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      execution:
+        primary: {mode: orca, agent: codex, model: gpt-6.2-sol, effort: high}
+        fallbacks:
+          - {mode: command, command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"}
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}
+      impl_review:
+        primary: {mode: orca, agent: codex, model: gpt-6.3-astra, effort: medium}
+        fallbacks:
+          - {mode: command, command: "ollama launch claude --model deepseek-v4.1-flash:1214-cloud --yes -- --effort high"}
+          - {mode: orca, agent: antigravity, model: gemini-pro-orchestrator-neon}

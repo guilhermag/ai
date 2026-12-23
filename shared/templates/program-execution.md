@@ -15,6 +15,14 @@
 ## Program Plan Used
 
 ## Program Review Used
+## Fallback Log
+
+Frozen fallback chain (role: ordered targets), recorded before the first dispatch:
+
+| Cycle | Role | Pool / tier | From target | To target | Trigger and evidence | Authorization or user confirmation | Idempotency key |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
+
 
 ## Dispatches
 

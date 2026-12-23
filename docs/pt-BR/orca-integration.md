@@ -60,3 +60,11 @@ Todas as regras normativas dessa integração — detecção exclusivamente via 
 O arquivo normativo do contrato é [shared/contracts/orca-host-adapter.md](../../shared/contracts/orca-host-adapter.md).
 
 ---
+
+### Despacho multi-worker e preferências de roteamento de modelos
+
+Dentro de uma sessão Orca, o toolkit pode usar o despacho multi-worker do Orca em vez de ficar limitado aos sub-agentes nativos de um único provedor: cada papel pode rodar no próprio worker (por exemplo `claude`, `codex`, `antigravity` ou um comando literal, como o Claude Code com um modelo DeepSeek servido pelo Ollama). Workers em paralelo exigem autorização. Os workers só são selecionados pelo seu pedido explícito ou pela autorização do run, nunca apenas porque uma sessão foi detectada.
+
+Opcionalmente, copie `config/model-routing.example.yaml` para `config/model-routing.yaml` (ignorado pelo Git) para manter preferências por pool de cota (`work`, `pessoal`), tier (`light`, `base`, `escalonado`, `critico`) e papel, com `primary` e `fallbacks`. Informe o pool no pedido; o pool nunca é adivinhado. Um binding explícito, ou qualquer outra fonte de roteamento que você nomear, vence esse arquivo. Esta seção é a exceção às afirmações acima sobre configuração de roteamento e substituição de agente. Um arquivo ausente ou malformado não bloqueia nada nem faz a verificação falhar.
+
+O fallback nunca é silencioso. Ele só é automático quando a autorização do run o cobre (um run `yolo` pedido explicitamente cobre, salvo se você restringir; um run de programa precisa habilitá-lo explicitamente), e é registrado em `task-run.md` ou `program-execution.md` antes do novo despacho. No modo `gated`, ou sem essa autorização, o toolkit para e propõe o próximo alvo para você confirmar. Diálogos de permissão ou login, workers travados e resultados de gate nunca disparam um fallback.

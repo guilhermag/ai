@@ -111,6 +111,12 @@ ai/
 ```
 
 ---
+## Model routing and Orca multi-worker (optional)
+
+Inside an Orca session, the toolkit can dispatch multiple workers across providers, in parallel when authorized; selecting them is always an explicit request. Model preferences with `primary` and `fallbacks` can be kept in the gitignored `config/model-routing.yaml` (see `config/model-routing.example.yaml`) — see [Orca integration](docs/en/orca-integration.md).
+
+---
+
 
 ## Documentation index
 

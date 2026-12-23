@@ -276,6 +276,8 @@ Owner: orquestrador de task única (`run-task`).
 - estado final.
 
 O arquivo só é criado quando `run-task` é usado; a criação não autoriza execução e cada gate de task continua valendo.
+`task-run.md` e `program-execution.md` também têm um `## Fallback Log`: cada fallback de modelo ou agente, seu gatilho e sua autorização são registrados ali antes do novo despacho. As preferências opcionais de roteamento ficam em `config/model-routing.yaml` (pessoal, ignorado pelo Git), documentadas por `config/model-routing.example.yaml`.
+
 
 ### `program.md`
 

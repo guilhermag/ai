@@ -26,6 +26,14 @@ Optional one-way back-link only when this task belongs to a program; omit for st
 | impl_review | | | | | |
 
 ## Authorization Envelope
+## Fallback Log
+
+Frozen fallback chain (role: ordered targets), recorded before the first dispatch:
+
+| Cycle | Role | Pool / tier | From target | To target | Trigger and evidence | Authorization or user confirmation | Idempotency key |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
+
 
 ## Dispatches
 

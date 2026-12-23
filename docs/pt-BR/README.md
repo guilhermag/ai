@@ -111,6 +111,12 @@ ai/
 ```
 
 ---
+## Roteamento de modelos e multi-worker no Orca (opcional)
+
+Dentro de uma sessão Orca, o toolkit pode despachar vários workers de diferentes provedores, em paralelo quando autorizado; a seleção deles é sempre um pedido explícito. Preferências de modelo com `primary` e `fallbacks` podem ficar no arquivo `config/model-routing.yaml`, ignorado pelo Git (veja `config/model-routing.example.yaml`) — veja [Integração com o Orca](./orca-integration.md).
+
+---
+
 
 ## Índice da documentação
 

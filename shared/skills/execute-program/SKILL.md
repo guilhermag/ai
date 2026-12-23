@@ -155,6 +155,15 @@ Every populated dispatch spec must preserve all required fields from its templat
 For executor and planner-refinement prompts, the orchestrator must also include the user's recorded program-run authorization and the envelope verbatim. Within the approved decomposition and envelope, this recorded authorization is the explicit current-request authorization required by the task skills and the contract's phase-change invariant. The authorization for a task inside an authorized program is the user's recorded program-run authorization and the envelope, carried verbatim in the orchestrator's task-role prompt — not the sub-agent's own request alone. It does not authorize tasks outside the decomposition, does not bypass task gates, and does not extend to scope changes.
 
 The orchestrator must read persisted artifacts and verification output, never trust prose summaries.
+## Model-Routing Preferences, Fallback, and Multi-Worker Dispatch
+
+Follow `shared/contracts/orca-host-adapter.md` (`Model-routing preferences and authorized fallback`, `Multi-worker dispatch in an Orca session`). This is the only exception to this skill's rules on routing sources, on substituting an agent, and on stopping or pausing when a role's target is unavailable: those stops apply unless an authorized fallback from the frozen chain applies.
+
+- Inside an Orca session, this program can use Orca workers from different providers when the request or recorded authorization selects them. Parallel workers require the parallel-phase conditions in `## Phase Execution`. Being inside a session selects nothing.
+- When Orca workers are selected and the pool is named, `config/model-routing.yaml` may supply `primary` and `fallbacks`. Freeze the resolved chain in the authorization envelope and on the `Frozen fallback chain` line of `program-execution.md` `## Fallback Log` at authorization time. A missing or malformed file never stops the program.
+- Automatic fallback happens only when the recorded authorization envelope enables it explicitly. Without that, stop with the existing state for that condition, record the limitation, and propose the next target for the user to confirm.
+- Log every fallback in `program-execution.md` `## Fallback Log` before its write-ahead `INTENT_UNCONFIRMED` row, using cycle `<cycle>-fb<n>` in the idempotency key. An authorized fallback is not silent substitution and does not consume a review cycle.
+
 
 ## Write-Ahead Dispatch Ledger
 
