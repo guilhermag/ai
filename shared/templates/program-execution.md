@@ -15,6 +15,7 @@
 ## Program Plan Used
 
 ## Program Review Used
+
 ## Fallback Log
 
 Frozen fallback chain (role: ordered targets), recorded before the first dispatch:

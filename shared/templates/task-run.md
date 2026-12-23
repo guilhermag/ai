@@ -22,7 +22,7 @@ Optional one-way back-link only when this task belongs to a program; omit for st
 - **Risk:** <!-- low | medium | high -->
 - **Privacy / cloud restriction:** <!-- standard | restricted -->
 - **Quota pool:** <!-- e.g. pessoal, work, or not specified -->
-- **Initial tier:** <!-- Base | Escalonado | Crítico -->
+- **Initial tier:** <!-- Light | Base | Escalonado | Crítico -->
 - **Cross-pool fallback:** not permitted
 - **Pre-authorized escalation policy:** <!-- disabled, or verbatim allowed target tiers/bindings per role and effort cap -->
 
@@ -39,6 +39,7 @@ Optional one-way back-link only when this task belongs to a program; omit for st
 `acceptance_test_plan` is an optional lightweight routing target: record the explicit lightweight override when assigned, or `inherited from planner` when unset.
 
 ## Authorization Envelope
+
 ## Fallback Log
 
 Frozen fallback chain (role: ordered targets), recorded before the first dispatch:
