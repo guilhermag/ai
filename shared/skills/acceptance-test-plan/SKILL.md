@@ -134,6 +134,29 @@ Do not assume that manual acceptance means UI-only testing.
 Do not require a UI interaction when the relevant behavior is better validated
 through an API, command, query, log, or operational check.
 
+## Target System and Shell
+
+Write every command for the system where the human will run the validation. Resolve that target system in this order:
+
+1. the system stated by the user or by the dispatch spec;
+2. otherwise, the system of the host where this skill runs, detected at runtime (for example, `uname -s` on Linux, macOS, and WSL, or `$env:OS` on Windows).
+
+A platform that is only mentioned by the task, plan, or repository documentation does not change the target system. When the task depends on a platform other than the target, validate what the target can reproduce and record the remaining platform-specific check under `Known Limitations`.
+
+| Target system | Shell | Code fence |
+|---|---|---|
+| Windows | PowerShell | `powershell` |
+| Linux, including WSL | bash | `bash` |
+| macOS | bash-compatible commands | `bash` |
+
+For the selected shell:
+
+- use its native syntax for environment variables, quoting, redirection, exit codes, temporary files, and cleanup (for example, `$LASTEXITCODE` in PowerShell and `$?` in bash);
+- use the paths and tools of the target system;
+- do not mix shells or add a second version for another system, unless the user asks for more than one target; in that case, label each block with its system.
+
+Record the target system, the shell, and how they were chosen (stated by the user, or detected from the host) under `Environment and Prerequisites`.
+
 ## Validation Perspectives
 
 When manual validation is recommended, classify scenarios by the actor who can reasonably perform them.
@@ -192,7 +215,7 @@ Do not require a user to perform developer-only steps.
 
 5. Inspect repository or runtime instructions only where needed to make manual steps executable.
 
-6. Identify behaviors that still benefit from human observation.
+6. Resolve the target system and shell according to `Target System and Shell`, then identify behaviors that still benefit from human observation.
 
 7. Avoid duplicating automated checks unless a manual observation verifies a distinct product outcome.
 
@@ -279,7 +302,7 @@ The final plan should capture:
 - validation decision;
 - purpose;
 - implementation/review state used;
-- environment and prerequisites;
+- environment and prerequisites, including the target system and shell;
 - test data or setup;
 - user-manual scenarios;
 - developer-manual scenarios;
@@ -296,6 +319,7 @@ Do not:
 - modify project source code;
 - change the implementation;
 - reopen architecture planning;
+- write commands for a system other than the resolved target system;
 - invent product behavior not supported by the task or implementation;
 - require manual validation for every task by default;
 - treat automated test commands as user acceptance scenarios without a distinct reason;

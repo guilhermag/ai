@@ -10,6 +10,9 @@
 
 ## Environment and Prerequisites
 
+- Target system and shell:
+- Chosen by (user or host detection):
+
 ## Test Data or Setup
 
 ## User Manual Scenarios

@@ -24,6 +24,7 @@ Select one mode and remove or mark N/A the inactive mode:
 - In scope: `<scope>`
 - Out of scope: `<out_of_scope>`
 - Additional program or task constraints / notes: `<constraints_or_none>`
+- Acceptance target system (`acceptance-test-plan` only; fill it only when the user stated where the validation will run, never by inference): `<target_system_or_not_stated>`
 
 ## Paths and Artifacts
 

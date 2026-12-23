@@ -374,7 +374,7 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
   Valida feedback técnico externo e lapida o plano sem alterar código.
 
 - `acceptance-test-plan`  
-  Gera o roteiro final de validação manual para dev/usuário/operador após aprovação técnica.
+  Gera o roteiro final de validação manual para dev/usuário/operador após aprovação técnica. Os comandos seguem o sistema em que a validação será feita: PowerShell no Windows, bash no Linux. Sem uma escolha explícita sua, vale o sistema do host em que a skill roda.
 
 - `debug-and-deduce`  
   Investiga falhas técnicas separando fatos de hipóteses, ranqueando causas plausíveis e escolhendo a próxima verificação que melhor discrimina entre elas.

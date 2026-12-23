@@ -374,7 +374,7 @@ Although historically associated with the Antigravity flow, all these skills are
   Validates external technical feedback and hones the plan without changing code.
 
 - `acceptance-test-plan`  
-  Generates the final manual validation script for a dev/user/operator after technical approval.
+  Generates the final manual validation script for a dev/user/operator after technical approval. Commands match the system where the validation will run: PowerShell on Windows, bash on Linux. Without an explicit choice from you, it uses the system of the host where the skill runs.
 
 - `debug-and-deduce`  
   Investigates technical failures by separating facts from hypotheses, ranking plausible causes, and choosing the next verification that best discriminates among them.
