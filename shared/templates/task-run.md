@@ -39,6 +39,14 @@ Optional one-way back-link only when this task belongs to a program; omit for st
 `acceptance_test_plan` is an optional lightweight routing target: record the explicit lightweight override when assigned, or `inherited from planner` when unset.
 
 ## Authorization Envelope
+## Fallback Log
+
+Frozen fallback chain (role: ordered targets), recorded before the first dispatch:
+
+| Cycle | Role | Pool / tier | From target | To target | Trigger and evidence | Authorization or user confirmation | Idempotency key |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
+
 
 ## Dispatches
 

@@ -1,4 +1,5 @@
 /config/local.yaml
+/config/model-routing.yaml
 /workspaces/*/
 /shared/skills/orca-cli
 /shared/skills/orchestration

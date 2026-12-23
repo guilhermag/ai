@@ -58,7 +58,7 @@ artifacts:
   task_run: "task-run.md"
 ```
 
-`templates.task_run` and `artifacts.task_run` record the optional ledger of a `run-task` run (`task-run.md`). `local.yaml` and `config/defaults.yaml` remain strictly free of per-role agent or quota-pool keys; there is no YAML routing profile file in the toolkit. Per-role routing bindings come from the explicit user request, recorded authorization envelope, live host discovery through the version-matched Orca guides, or the host's own sub-agents.
+`templates.task_run` and `artifacts.task_run` record the optional ledger of a `run-task` run (`task-run.md`). `local.yaml` and `config/defaults.yaml` remain strictly free of per-role agent or quota-pool keys; there is no mandatory YAML routing profile file in the toolkit (optional personal preferences may live in gitignored `config/model-routing.yaml`, documented by `config/model-routing.example.yaml`). Per-role routing bindings come from the explicit user request, recorded authorization envelope, optional `config/model-routing.yaml` when the pool is named, live host discovery through the version-matched Orca guides, or the host's own sub-agents.
 
 Agents must not search for the toolkit through the filesystem.
 

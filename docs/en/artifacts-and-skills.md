@@ -279,6 +279,8 @@ It is the ledger of a `run-task` run (`gated` or `yolo` mode):
 
 The file is created only when `run-task` is used; creation does not authorize execution, and each task gate remains in force.
 
+`task-run.md` and `program-execution.md` also carry a `## Fallback Log`: each model or agent fallback, its trigger, and its authorization are recorded there before the new dispatch. The optional routing preferences live in `config/model-routing.yaml` (personal, gitignored), documented by `config/model-routing.example.yaml`.
+
 ### `program.md`
 
 Owner: program planner (`prepare-program`).

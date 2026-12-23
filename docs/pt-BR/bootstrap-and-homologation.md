@@ -58,7 +58,7 @@ artifacts:
   task_run: "task-run.md"
 ```
 
-`templates.task_run` e `artifacts.task_run` registram o ledger opcional de um run de `run-task` (`task-run.md`). `local.yaml` e `config/defaults.yaml` continuam estritamente livres de chaves de agente por papel ou de pool de cota; não há arquivo YAML de perfis de roteamento no toolkit. Os bindings de roteamento por papel vêm do pedido explícito do usuário, do envelope de autorização registrado, da descoberta ao vivo no host via guias do Orca da versão instalada ou dos sub-agentes do próprio host.
+`templates.task_run` e `artifacts.task_run` registram o ledger opcional de um run de `run-task` (`task-run.md`). `local.yaml` e `config/defaults.yaml` continuam estritamente livres de chaves de agente por papel ou de pool de cota; não há arquivo YAML obrigatório de perfis de roteamento no toolkit (preferências pessoais opcionais podem ficar em `config/model-routing.yaml`, ignorado pelo Git e documentado por `config/model-routing.example.yaml`). Os bindings de roteamento por papel vêm do pedido explícito do usuário, do envelope de autorização registrado, do `config/model-routing.yaml` opcional quando o pool é informado, da descoberta ao vivo no host via guias do Orca da versão instalada ou dos sub-agentes do próprio host.
 
 Os agentes não devem procurar o toolkit pelo filesystem.
 
