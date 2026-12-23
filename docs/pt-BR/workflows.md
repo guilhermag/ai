@@ -86,7 +86,7 @@ acceptance-test-plan
     └─ acceptance.md
 ```
 
-Runs de uma única task orquestrados por `run-task` (modos `gated` e `yolo`) registram autorização, backend, perfil, transições de gate e estado final em `task-run.md`; `acceptance.md` continua sendo o roteiro de validação manual quando aplicável.
+Runs de uma única task orquestrados por `run-task` (modos `gated` e `yolo`) registram autorização, backend, triagem, pool de cota, tier inicial, snapshot de roteamento, log de escalonamento, transições de gate, nota de calibração consultiva e estado final em `task-run.md`; `acceptance.md` continua sendo o roteiro de validação manual quando aplicável.
 
 Após `APPROVED`, a consolidação opcional de conhecimento pós-entrega via `repository-cartographer` pode ser recomendada junto ao `acceptance-test-plan`; isso não adiciona estado formal novo e exige autorização explícita do usuário.
 
@@ -664,7 +664,7 @@ Quando você quer conduzir uma única task automaticamente por papéis isolados 
 
 - **Modo padrão (`gated`):** roda preparação e review de plano em contextos isolados e para exatamente em `PLAN_APPROVED` (`TASK_RUN_READY_FOR_EXECUTION`), antes de qualquer mudança de código;
 - **Modo `yolo` (opt-in explícito por pedido):** quando você autoriza explicitamente no prompt atual, encadeia execução e review final (e `acceptance-test-plan` quando aplicável), parando em `TASK_RUN_COMPLETED` ou `TASK_RUN_BLOCKED` — nunca faz commit nem push;
-- **Backend de isolamento:** usa `host-subagents` por padrão (independente do Orca); workers e perfis do Orca (`orca-workers`) entram apenas quando o pedido atual os seleciona explicitamente;
-- o run é registrado em `task-run.md` (autorização verbatim, backend, perfil e transições de gate).
+- **Backend de isolamento:** usa `host-subagents` por padrão (independente do Orca); workers do Orca (`orca-workers`) e roteamento explícito em runtime entram apenas quando o pedido atual os seleciona explicitamente;
+- o run é registrado em `task-run.md` (autorização verbatim, backend, triagem, pool de cota, tier, snapshot de roteamento, log de escalonamento, transições de gate e nota de calibração consultiva).
 
 ---

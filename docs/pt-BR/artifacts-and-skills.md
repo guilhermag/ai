@@ -27,8 +27,7 @@
 │   └── verify-toolkit.sh
 ├── config/
 │   ├── defaults.yaml
-│   ├── local.example.yaml
-│   └── orca-profiles.example.yaml
+│   └── local.example.yaml
 ├── shared/
 │   ├── contracts/
 │   ├── skills/
@@ -83,7 +82,7 @@ Scripts idempotentes de bootstrap para preparar uma máquina nova, criar os arqu
 `scripts/` contém os verificadores locais de integridade estrutural do toolkit.
 
 `config/`  
-Configuração estrutural versionável do toolkit. `config/orca-profiles.example.yaml` documenta os perfis opcionais de roteamento do Orca; `config/orca-profiles.yaml` é pessoal e ignorado pelo Git.
+Configuração estrutural versionável do toolkit (`config/defaults.yaml` e `config/local.example.yaml`), estritamente livre de chaves de agente por papel ou de pool de cota.
 
 `shared/templates/`  
 Templates canônicos de artefatos compartilhados pelos agentes.
@@ -268,10 +267,13 @@ Owner: orquestrador de task única (`run-task`).
 - autorização do usuário registrada verbatim;
 - backend de isolamento selecionado (`host-subagents` ou `orca-workers`, ou `none` quando nenhum backend ficou utilizável);
 - modo (`gated` ou `yolo`);
-- perfil e snapshot de roteamento por papel, incluindo o `command` literal quando aplicável;
+- triagem, pool de cota ativo, tier inicial e política de escalonamento pré-autorizada;
+- snapshot de roteamento resolvido por papel (incluindo o alvo leve opcional `acceptance_test_plan` e o `command` literal quando aplicável);
 - confirmação de banco/migração quando aplicável;
 - stop conditions;
 - log das transições de gate;
+- log de escalonamento (atualizado antes de qualquer despacho escalonado);
+- nota de calibração consultiva (não vinculante);
 - ledger de despacho gravado antecipadamente, com papel, chave de idempotência, intenção e resultado reconciliado do host;
 - estado final.
 
@@ -394,7 +396,7 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
 - `resume-task`  
   Resolve o estado atual de uma task a partir dos artefatos e indica a próxima skill, com evidência, necessidade de autorização e mensagem pronta. Não implementa, não revisa e não altera código-fonte.
 - `run-task`  
-  Orquestra uma única task com contextos isolados por papel nos modos `gated` (padrão) e `yolo` (opt-in explícito). Usa sub-agentes isolados do host por padrão; workers e perfis do Orca só entram quando o pedido atual os seleciona. Registra o run em `task-run.md` e nunca faz commit nem push.
+  Orquestra uma única task com contextos isolados por papel nos modos `gated` (padrão) e `yolo` (opt-in explícito). Usa sub-agentes isolados do host por padrão; workers do Orca e roteamento em runtime só entram quando o pedido atual os seleciona. Registra o run em `task-run.md` e nunca faz commit nem push.
 - `debug-task`  
   Orquestra um debugging delimitado: diagnostica com `debug-and-deduce`, mantém falhas contextuais fora do escopo e encaminha o diagnóstico verificado para `gen-prompt-from-discussion` ou para escalonamento de planejamento. Nunca altera código-fonte.
 

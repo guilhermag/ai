@@ -88,7 +88,7 @@ Validate the machine bootstrap and the repository structure:
 bash scripts/verify-toolkit.sh --doctor
 ```
 
-Optional: copy `config/orca-profiles.example.yaml` to `config/orca-profiles.yaml` to route roles across Orca workers, literal commands, or manual handoffs — see [Orca integration](docs/en/orca-integration.md).
+Optional: inside an Orca session, route roles dynamically via explicit request bindings or the run authorization envelope (quota pool, 3-tier ladder `Base` → `Escalonado` → `Crítico`, lightweight `acceptance_test_plan` target, and envelope-authorized escalation) — see [Orca integration](docs/en/orca-integration.md).
 
 ---
 
@@ -102,7 +102,7 @@ ai/
 │   └── pt-BR/                # Portuguese README plus the five guides
 ├── install/                  # windows.ps1, linux.sh, and linux-server.sh (--server)
 ├── scripts/                  # verify-toolkit.ps1 and verify-toolkit.sh
-├── config/                   # defaults, local example, Orca profile example
+├── config/                   # defaults and local example
 ├── shared/                   # contracts, skills, and templates
 ├── antigravity/              # GEMINI.md
 ├── codex/instructions/       # AGENTS.md
@@ -118,6 +118,6 @@ ai/
 |---|---|
 | [Workflows](docs/en/workflows.md) | Default task and program flows, the phase-change rule, main states, and the recommended operational routine. |
 | [Artifacts and skills](docs/en/artifacts-and-skills.md) | Toolkit structure, project vs. toolkit knowledge, all task and program artifacts, and the complete skill catalog. |
-| [Orca integration](docs/en/orca-integration.md) | Optional Orca host integration, routing profiles, and the setup walkthrough. |
+| [Orca integration](docs/en/orca-integration.md) | Optional Orca host integration, runtime routing policy, and the setup walkthrough. |
 | [Bootstrap and homologation](docs/en/bootstrap-and-homologation.md) | Personal AI Toolkit bootstrap, install scripts, verifier checks, and the homologation checklist. |
 | [Principles and anti-patterns](docs/en/principles-and-antipatterns.md) | Toolkit principles, what not to do, and future evolution. |

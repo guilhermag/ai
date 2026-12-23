@@ -88,7 +88,7 @@ Valide o bootstrap da máquina e a estrutura do repositório:
 bash scripts/verify-toolkit.sh --doctor
 ```
 
-Opcional: copie `config/orca-profiles.example.yaml` para `config/orca-profiles.yaml` para rotear papéis entre workers do Orca, comandos literais ou handoffs manuais — veja [Integração com o Orca](./orca-integration.md).
+Opcional: dentro de uma sessão do Orca, roteie os papéis dinamicamente via bindings explícitos no pedido ou no envelope de autorização do run (pool de cota, escada de 3 tiers `Base` → `Escalonado` → `Crítico`, alvo leve `acceptance_test_plan` e escalonamento autorizado no envelope) — veja [Integração com o Orca](./orca-integration.md).
 
 ---
 
@@ -102,7 +102,7 @@ ai/
 │   └── pt-BR/                # README em português e os cinco guias
 ├── install/                  # windows.ps1, linux.sh e linux-server.sh (--server)
 ├── scripts/                  # verify-toolkit.ps1 e verify-toolkit.sh
-├── config/                   # defaults, exemplo local e exemplo de perfis Orca
+├── config/                   # defaults e exemplo local
 ├── shared/                   # contratos, skills e templates
 ├── antigravity/              # GEMINI.md
 ├── codex/instructions/       # AGENTS.md
@@ -118,6 +118,6 @@ ai/
 |---|---|
 | [Fluxos](./workflows.md) | Fluxos padrão de task e de programa, regra de mudança de fase, estados principais e rotina operacional recomendada. |
 | [Artefatos e skills](./artifacts-and-skills.md) | Estrutura do toolkit, conhecimento de projeto vs. toolkit, todos os artefatos de task e programa e o catálogo completo de skills. |
-| [Integração com o Orca](./orca-integration.md) | Integração opcional com o host Orca, perfis de roteamento e o passo a passo de configuração. |
+| [Integração com o Orca](./orca-integration.md) | Integração opcional com o host Orca, política de roteamento em runtime e o passo a passo de configuração. |
 | [Bootstrap e homologação](./bootstrap-and-homologation.md) | Bootstrap do Personal AI Toolkit, scripts de instalação, checks do verificador e checklist de homologação. |
 | [Princípios e anti-padrões](./principles-and-antipatterns.md) | Princípios do toolkit, o que não fazer e evolução futura. |

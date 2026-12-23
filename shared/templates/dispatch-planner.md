@@ -2,7 +2,7 @@
 
 ## Dispatch Identity
 
-- Role: `planner` (`prepare-task`) or `acceptance_test_plan` (`acceptance-test-plan`; uses the `planner` role)
+- Role: `planner` (`prepare-task`) or `acceptance_test_plan` (`acceptance-test-plan`; optional lightweight routing target; defaults to `planner` only when no explicit lightweight override is assigned)
 - Scope slug (`scope_slug`): `<task_slug>`
 - Project: `<project_name>`
 - Program / Phase (when program-dispatched; omit in standalone `run-task`): `<program_slug>` / `<phase>`
@@ -57,6 +57,12 @@ Select one mode and remove or mark N/A the inactive mode:
 - `prepare-task`: persist the planning artifact(s) when required and finish with exactly one canonical state: `READY_FOR_PLAN_REVIEW`, `ALREADY_SATISFIED`, or `NEEDS_MORE_INVESTIGATION`. Stop after persisting; do not transition to implementation.
 - `acceptance-test-plan`: finish with exactly one canonical state: `MANUAL_VALIDATION_RECOMMENDED` (with `acceptance.md` persisted), `MANUAL_VALIDATION_NOT_NEEDED`, or `ACCEPTANCE_NOT_READY`. Creating `acceptance.md` never claims human acceptance occurred.
 - Report the completion state, resolved `TASK_NAME`, and persisted artifact path(s).
+
+## Runtime Efficiency Guardrails
+
+- **Anchor-first reading:** When concrete file paths, symbols, or artifacts are named in scope or seed, inspect those anchors and direct callers/tests first rather than scanning the full repository, unless an anchor is missing, ambiguous, or contradicts repository state.
+- **Anti-overthinking / synthesis bounds:** Stop exploring once repository evidence settles the task; avoid speculative redesigns or unbounded side branches. In `acceptance-test-plan` mode, derive scenarios strictly from `plan.md`, `execution.md`, `review.md`, and affected files without reopening planning or duplicating passing automated tests.
+- **Minimal scope:** Keep findings and plans proportional to the requested outcome; record unresolved gaps explicitly as open questions or risks rather than guessing.
 
 ## Worker-Mail and Trust Rule
 

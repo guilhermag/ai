@@ -6,7 +6,7 @@ All skills live in `shared/skills/` and are installed for every agent. When runn
 
 `README.md` is the narrative. This file is authoritative for artifact ownership and state names. Skills use the state names below verbatim.
 
-Optional Orca host capabilities are specified in `shared/contracts/orca-host-adapter.md`. That contract covers env-var-only session detection, delegation to Orca's version-matched `orca-cli` and `orchestration` skills, non-binding role-to-agent conventions, optional and explicitly authorized profile-backed routing from `config/orca-profiles.yaml`, best-effort worktree signaling, and the non-Orca fallback. It never changes the artifact ownership, state names, transitions, or authorization gates defined here.
+Optional Orca host capabilities are specified in `shared/contracts/orca-host-adapter.md`. That contract covers env-var-only session detection, delegation to Orca's version-matched `orca-cli` and `orchestration` skills, non-binding role-to-agent conventions, optional and explicitly authorized runtime routing (pre-dispatch triage, orthogonal quota pools, 3-tier capacity ladder, and envelope-authorized per-role escalation), best-effort worktree signaling, and the non-Orca fallback. It never changes the artifact ownership, state names, transitions, or authorization gates defined here.
 
 ## Artifacts and ownership
 

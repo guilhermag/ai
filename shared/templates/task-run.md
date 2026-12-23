@@ -16,6 +16,16 @@ Optional one-way back-link only when this task belongs to a program; omit for st
 
 ## Isolation Backend
 
+## Triage, Pool, and Routing Policy
+
+- **Anchoring:** <!-- anchored | exploratory -->
+- **Risk:** <!-- low | medium | high -->
+- **Privacy / cloud restriction:** <!-- standard | restricted -->
+- **Quota pool:** <!-- e.g. pessoal, work, or not specified -->
+- **Initial tier:** <!-- Base | Escalonado | Crítico -->
+- **Cross-pool fallback:** not permitted
+- **Pre-authorized escalation policy:** <!-- disabled, or verbatim allowed target tiers/bindings per role and effort cap -->
+
 ## Profile and Resolved Routing
 
 | Role | Mode | Agent | Model | Effort | Command |
@@ -24,6 +34,9 @@ Optional one-way back-link only when this task belongs to a program; omit for st
 | plan_review | | | | | |
 | execution | | | | | |
 | impl_review | | | | | |
+| acceptance_test_plan | | | | | |
+
+`acceptance_test_plan` is an optional lightweight routing target: record the explicit lightweight override when assigned, or `inherited from planner` when unset.
 
 ## Authorization Envelope
 
@@ -39,6 +52,21 @@ Optional one-way back-link only when this task belongs to a program; omit for st
 |---|---|---|---|---|
 | | | | | |
 
+## Escalation Log
+
+| Cycle | Role | From tier / target | To tier / target | Quota pool | Trigger and artifact evidence | Envelope authorization ref | Outcome |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
+
 ## Limitations / Stop Condition
+
+## Calibration Note
+
+Advisory only; never alters task state, `task_status.py`, or routing automatically.
+
+- **Initial vs. final tier:**
+- **Escalations triggered:**
+- **Observed friction / effort / quota:**
+- **Suggested default tweak (advisory):**
 
 ## Final State

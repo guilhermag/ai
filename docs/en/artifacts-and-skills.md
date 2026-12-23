@@ -27,8 +27,7 @@
 │   └── verify-toolkit.sh
 ├── config/
 │   ├── defaults.yaml
-│   ├── local.example.yaml
-│   └── orca-profiles.example.yaml
+│   └── local.example.yaml
 ├── shared/
 │   ├── contracts/
 │   ├── skills/
@@ -83,7 +82,7 @@ Idempotent bootstrap scripts to prepare a new machine, create the `local.yaml` f
 `scripts/` contains the local verifiers for the toolkit's structural integrity.
 
 `config/`  
-Versionable structural configuration of the toolkit. `config/orca-profiles.example.yaml` documents the optional Orca routing profiles; `config/orca-profiles.yaml` is personal and ignored by Git.
+Versionable structural configuration of the toolkit (`config/defaults.yaml` and `config/local.example.yaml`), strictly free of per-role agent or quota-pool keys.
 
 `shared/templates/`  
 Canonical artifact templates shared by the agents.
@@ -268,10 +267,13 @@ It is the ledger of a `run-task` run (`gated` or `yolo` mode):
 - user authorization recorded verbatim;
 - isolation backend selected (`host-subagents` or `orca-workers`, or `none` when no backend remained usable);
 - mode (`gated` or `yolo`);
-- per-role profile and routing snapshot, including the literal `command` when applicable;
+- triage, active quota pool, initial tier, and pre-authorized escalation policy;
+- resolved per-role routing snapshot (including the optional lightweight `acceptance_test_plan` target and any literal `command` when applicable);
 - database/migration confirmation when applicable;
 - stop conditions;
 - log of gate transitions;
+- escalation log (updated before any escalated dispatch);
+- advisory calibration note (non-binding);
 - write-ahead dispatch ledger with role, idempotency key, intent and reconciled host result;
 - final state.
 
@@ -394,7 +396,7 @@ Although historically associated with the Antigravity flow, all these skills are
 - `resume-task`  
   Resolves the current state of a task from the artifacts and indicates the next skill, with evidence, authorization need, and a ready message. It does not implement, review, or change source code.
 - `run-task`  
-  Orchestrates a single task with isolated per-role contexts in `gated` (default) and `yolo` (explicit opt-in) modes. Uses the host's isolated sub-agents by default; Orca workers and profiles enter only when the current request selects them. Records the run in `task-run.md` and never commits or pushes.
+  Orchestrates a single task with isolated per-role contexts in `gated` (default) and `yolo` (explicit opt-in) modes. Uses the host's isolated sub-agents by default; Orca workers and runtime routing enter only when the current request selects them. Records the run in `task-run.md` and never commits or pushes.
 - `debug-task`  
   Orchestrates bounded debugging: diagnoses with `debug-and-deduce`, keeps contextual failures out of scope, and routes the verified diagnosis to `gen-prompt-from-discussion` or to planning escalation. Never changes source code.
 

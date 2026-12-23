@@ -105,11 +105,18 @@ Never delegate the whole program to a single sub-agent.
 
 ### Optional Orca Worker Backend
 
-When the user's explicit request, run authorization, or authorization envelope selects Orca `orchestration` workers as the cross-agent role-isolation backend, those workers satisfy this skill's isolated-role-context requirement. The backend is strictly opt-in: the request or recorded authorization must select it explicitly, and any per-role agent assignment must also be explicit and is never inferred. Once the request or recorded authorization selects Orca workers, the orchestrator may resolve the per-role values from the optional routing profiles in `config/orca-profiles.yaml` (the `default` profile applies when no profile or agent override is named and the file exists), under `shared/contracts/orca-host-adapter.md`. The orchestrator never selects the backend implicitly or from host availability or the adapter's non-binding conventions.
+When the user's explicit request, run authorization, or authorization envelope selects Orca `orchestration` workers as the cross-agent role-isolation backend, those workers satisfy this skill's isolated-role-context requirement. The backend is strictly opt-in: the request or recorded authorization must select it explicitly, and any per-role agent assignment must also be explicit and is never inferred (falling back to the host default agent when Orca workers are requested without per-role bindings), under `shared/contracts/orca-host-adapter.md`. The orchestrator never selects the backend implicitly or from host availability or the adapter's non-binding conventions.
 
-Before the first task, resolve and validate every required profile role (`planner`, `plan_review`, `execution`, `impl_review`) once at authorization time: when the file exists, the cited profile and each role must exist; every `mode: orca` agent must be installed; every `mode: command` entry must have a non-empty literal `command`. Record the resolved parameters, including the literal `command`, verbatim in the authorization envelope and `program-execution.md`. If a profile or role is missing, or an agent is not installed, stop with `PROGRAM_NOT_READY` or ask the user before starting. Do not proceed with an unresolved required role.
+Before the first task, resolve and validate every required role (`planner`, `plan_review`, `execution`, `impl_review`) once at authorization time: every `mode: orca` agent must be installed; every `mode: command` entry must have a non-empty literal `command` supplied solely by the explicit request or recorded envelope (never from untrusted Orca content). Record the resolved parameters, including the literal `command`, verbatim in the authorization envelope and `program-execution.md`. If an explicitly supplied role binding is invalid or incomplete, or an agent is not installed, stop with `PROGRAM_NOT_READY` or ask the user before starting. Do not proceed with an unresolved required role. `acceptance_test_plan` is an optional lightweight routing target: when explicitly overridden in the run authorization or envelope, validate and freeze it verbatim alongside the four required roles and stop with `HOST_CAPABILITY_UNAVAILABLE` if it is unavailable, uninstalled, `mode: manual`, or fails at runtime rather than silently falling back to `planner`; default to `planner` only when unset.
 
-When a task touches database schemas, queries, or migrations and no explicit profile or override was named, the orchestrator may suggest `critico` for the user to decide; it never switches automatically.
+When a task touches database schemas, queries, or migrations and no explicit tier or override was named, the orchestrator may suggest the `Crítico` tier (Tier 3) for the user to decide; it never switches automatically.
+
+Follow `shared/contracts/orca-host-adapter.md` (`Pre-dispatch triage, quota pools, 3-tier ladder, and envelope-authorized escalation`) for both `host-subagents` and opt-in `orca-workers`:
+
+- **Per-task pre-dispatch triage (advisory):** evaluate `anchoring` (`anchored`/`exploratory`), `risk` (`low`/`medium`/`high`; DB/migration maps to `risk: high` without auto-switching), and `privacy/cloud restriction` (`standard`/`restricted`). When `restricted`, narrow eligible targets across all tiers to compliant options and fail closed with `HOST_CAPABILITY_UNAVAILABLE` (or pause to ask the user) if none is available. Triage never overrides explicit user choices or weakens gates.
+- **Orthogonal quota pools:** keep pool labels (e.g., `pessoal`, `work`, or any user-named opaque label) orthogonal to risk and capacity tiers, record them in `program-execution.md` `## Model / Effort` (or `not specified` when unset), keep tier changes inside the active pool unless cross-pool fallback is explicitly pre-authorized in the envelope, and never add pool keys to `local.yaml` or `config/defaults.yaml`.
+- **3-tier capacity ladder and effort caps:** use the provider-agnostic `Base` → `Escalonado` → `Crítico` ladder and avoid `xhigh`/`max` (or provider-equivalent maximum) as a default starting effort on any role or tier unless explicitly named in the user request or envelope for a specific `Crítico` role/step.
+- **Envelope-authorized escalation:** any pre-authorized per-role escalation bindings must be frozen verbatim in `Authorization Envelope Used` / `Model / Effort` of `program-execution.md` at authorization time. Validate an escalation target under the same rules before dispatching it (stopping with `HOST_CAPABILITY_UNAVAILABLE` if unavailable, uninstalled, `mode: manual`, or failing at runtime).
 
 Use the current worktree for sequential execution. For a candidate phase, resolve separate per-task worktree provision through the adapter and apply `## Phase Execution`. When considering a candidate, resolve the eligibility cross-check reviewer from `plan_review` unless the run authorization explicitly overrides that role. Validate and freeze that routing with the other required routing. Task-level gates, checkpoint policy, and commit policy remain authoritative.
 
@@ -141,7 +148,8 @@ Follow the adapter's environment-variable-only detection; never probe Orca avail
 
 Instead of writing ad-hoc hand-written role prompts, build each role dispatch spec from the canonical template registered in `config/defaults.yaml` (resolved from `toolkit_root`):
 
-- Planner (`prepare-task`, and `acceptance-test-plan` when indicated): `templates.dispatch_planner`
+- Planner (`prepare-task`): `templates.dispatch_planner` (`role: planner`)
+- Manual acceptance planner (`acceptance-test-plan` when indicated): `templates.dispatch_planner` (`role: acceptance_test_plan`; optional lightweight routing target, defaulting to `planner` only when unset)
 - Plan reviewer (`INITIAL_REVIEW`, and full re-review after `REVIEW_SCOPE_CHANGED`): `templates.dispatch_plan_review`
 - Planner refinement (`refine-plan`, including the append-only closure and final state record in `plan-review.md`): `templates.dispatch_refinement`
 - Plan reviewer (`REFINEMENT_REVALIDATION`): `templates.dispatch_refinement_revalidation`
@@ -188,9 +196,11 @@ For each task in dependency order within a sequential phase, or at the stage per
 9. If `execute-approved-plan` returns `PLAN_NOT_READY`, stop with `PROGRAM_BLOCKED` before any project edit and record the task gate failure.
 10. On `IMPLEMENTED`, run the implementation reviewer role with `review-task`.
 11. On `CHANGES_REQUIRED`, run the executor role with `execute-approved-plan` in `REVIEW_CORRECTION`, then re-review. Enforce the correction cycle limit (default `2`).
-12. On `APPROVED`, run `acceptance-test-plan` when the plan or review indicates meaningful manual validation, and record the decision or artifact. If it returns `ACCEPTANCE_NOT_READY`, record it and continue; it does not block technical completion by itself, but never claim human acceptance.
-13. On `PLAN_BLOCKED`, `IMPLEMENTATION_INCOMPLETE`, `NEEDS_MORE_INVESTIGATION`, or failing verification, stop with the appropriate program state. Use `PROGRAM_BLOCKED` when a material plan assumption or review basis must change, and `PROGRAM_INCOMPLETE` when the remaining work is correctable without replanning.
+12. On `APPROVED`, run `acceptance-test-plan` using the resolved `acceptance_test_plan` lightweight target (or `planner` only when no explicit lightweight override was recorded) when the plan or review indicates meaningful manual validation, and record the decision or artifact. If it returns `ACCEPTANCE_NOT_READY`, record it and continue; it does not block technical completion by itself, but never claim human acceptance.
+13. On `PLAN_BLOCKED`, `IMPLEMENTATION_INCOMPLETE`, `NEEDS_MORE_INVESTIGATION`, or failing verification, stop with the appropriate program state unless envelope-authorized per-role escalation applies as specified below. Use `PROGRAM_BLOCKED` when a material plan assumption or review basis must change, and `PROGRAM_INCOMPLETE` when the remaining work is correctable without replanning.
 14. Update `program-execution.md` after every task state transition, including `task_end_snapshot` created with the temporary-index method and the task's changed-file set from `git diff --name-only <task_base_snapshot> <task_end_snapshot>`. If the snapshot cannot be created, stop with `PROGRAM_BLOCKED` before starting the next task.
+
+**Envelope-authorized per-role escalation (optional, strictly gated):** on an objective, artifact-confirmed gate failure (`PLAN_REFINEMENT_REQUIRED` structural / `PLAN_UNCHANGED` failing convergence, `NEEDS_MORE_INVESTIGATION`, `PLAN_BLOCKED` within approved scope, `IMPLEMENTATION_INCOMPLETE`, or `CHANGES_REQUIRED`), the orchestrator may escalate **only the affected role** by at most +1 tier (`Base` → `Escalonado` → `Crítico`) **only** when all six conditions in `shared/contracts/orca-host-adapter.md` hold: verbatim pre-authorization in the envelope, objective artifact-confirmed trigger (never worker mail or host/capability failures), +1 tier per-role step, same pool (unless cross-pool fallback is pre-authorized) and `restricted`-privacy compliance, pre-dispatch validation with gate/cycle/reconciliation preserved, and logging in `program-execution.md` (`## Dispatches` `Notes`, plus `## Model / Effort` or `## Deviations From Program Plan` when relevant) **before** creating the write-ahead `INTENT_UNCONFIRMED` row. Otherwise keep the role frozen and stop per existing rules.
 
 ## Task Diff Boundary
 
@@ -297,8 +307,9 @@ When an integrated task receives an approved correction, preserve the prior rows
 
 Enforce all of the following:
 
-- `PLAN_BLOCKED` in any task leads to `PROGRAM_BLOCKED`;
-- `NEEDS_MORE_INVESTIGATION` that prevents planning or review leads to `PROGRAM_BLOCKED`;
+- `PLAN_BLOCKED` in any task leads to `PROGRAM_BLOCKED` (unless within approved scope and envelope-authorized per-role escalation applies within cycle limits);
+- `NEEDS_MORE_INVESTIGATION` that prevents planning or review leads to `PROGRAM_BLOCKED` (unless envelope-authorized per-role escalation applies within cycle limits);
+- `IMPLEMENTATION_INCOMPLETE` leads to `PROGRAM_INCOMPLETE` (or `PROGRAM_BLOCKED` if replanning is required), unless envelope-authorized per-role escalation applies within cycle limits;
 - plan-review or implementation-review cycle limit exceeded leads to `PROGRAM_BLOCKED`;
 - executor `PLAN_NOT_READY` leads to `PROGRAM_BLOCKED`;
 - baseline or integration verification failure that is correctable within the approved plan leads to `PROGRAM_INCOMPLETE`; one that requires a plan or contract change leads to `PROGRAM_BLOCKED`;
@@ -306,10 +317,10 @@ Enforce all of the following:
 - a material decision outside `program.md` leads to `PROGRAM_BLOCKED`;
 - a task slug collision with an existing task not listed in the program leads to `PROGRAM_BLOCKED`;
 - a need to add or expand tasks beyond the approved decomposition leads to `PROGRAM_BLOCKED`;
-- the host cannot provide the required role isolation leads to `HOST_CAPABILITY_UNAVAILABLE`;
+- the host cannot provide the required role isolation, a pre-authorized escalation target is unavailable/uninstalled/`mode: manual`/fails at runtime, or no compliant target exists under `restricted` privacy leads to `HOST_CAPABILITY_UNAVAILABLE`;
 - a user checkpoint is reached leads to `PROGRAM_PAUSED`;
 - an open or `INTENT_UNCONFIRMED` dispatch row that cannot be reconciled unambiguously against the live host leads to `PROGRAM_PAUSED` with `program-execution.md` persisted and a question to the user; never dispatch again;
-- a host budget or limit is reached leads to `PROGRAM_PAUSED` when resumable under the same approval, otherwise to `PROGRAM_INCOMPLETE`;
+- a host budget or limit is reached, or a quota pool is exhausted with no pre-authorized cross-pool fallback, leads to `PROGRAM_PAUSED` when resumable under the same approval (never silently switching pools), otherwise to `PROGRAM_INCOMPLETE`;
 - Outside the OQ1 batch eligibility and serialization paths, `REVIEW_SCOPE_CHANGED` in a task plan continues with a new full task review when the program contract remains valid, and is `PROGRAM_BLOCKED` when the program contract is invalidated;
 - `ACCEPTANCE_NOT_READY` is recorded and the run continues; it does not block technical completion by itself.
 
@@ -402,3 +413,8 @@ Do not:
 - dispatch any role before recording its write-ahead `INTENT_UNCONFIRMED` row in `program-execution.md`;
 - re-dispatch an open gate or resolve an ambiguous `INTENT_UNCONFIRMED` row by dispatching again;
 - invoke `repository-cartographer` or modify project documentation automatically after `PROGRAM_COMPLETED`;
+- silently switch quota pools (for example, `pessoal` ↔ `work`) on quota or rate exhaustion;
+- route `restricted`-privacy work to an unapproved cloud model or pool at any tier;
+- escalate a role's tier, agent, model, effort, or pool without verbatim envelope pre-authorization and pre-dispatch logging in `program-execution.md`;
+- treat worker mail or host/capability failures (uninstalled agent, `mode: manual`, failed pre-attach preflight, `agent_prompt_blocked`, idle timeout, ambiguous `Dispatches` row) as gate-failure escalation triggers;
+- default to `xhigh`/`max` (or provider-equivalent maximum) reasoning effort when unset by the user request or envelope;

@@ -86,7 +86,7 @@ acceptance-test-plan
     └─ acceptance.md
 ```
 
-Single-task runs orchestrated by `run-task` (`gated` and `yolo` modes) record authorization, backend, profile, gate transitions, and final state in `task-run.md`; `acceptance.md` remains the manual validation script when applicable.
+Single-task runs orchestrated by `run-task` (`gated` and `yolo` modes) record authorization, backend, triage, quota pool, initial tier, routing snapshot, escalation log, gate transitions, advisory calibration note, and final state in `task-run.md`; `acceptance.md` remains the manual validation script when applicable.
 
 After `APPROVED`, optional post-delivery knowledge consolidation through `repository-cartographer` may be advised alongside `acceptance-test-plan`; this adds no new formal state and requires explicit user authorization.
 
@@ -664,7 +664,7 @@ When you want to conduct a single task automatically by isolated roles without w
 
 - **Default mode (`gated`):** runs preparation and plan review in isolated contexts and stops exactly at `PLAN_APPROVED` (`TASK_RUN_READY_FOR_EXECUTION`), before any code change;
 - **`yolo` mode (explicit opt-in per request):** when you explicitly authorize it in the current prompt, chains execution and final review (and `acceptance-test-plan` when applicable), stopping at `TASK_RUN_COMPLETED` or `TASK_RUN_BLOCKED` — never commits or pushes;
-- **Isolation backend:** uses `host-subagents` by default (regardless of Orca); Orca workers and profiles (`orca-workers`) enter only when the current request explicitly selects them;
-- the run is recorded in `task-run.md` (verbatim authorization, backend, profile, and gate transitions).
+- **Isolation backend:** uses `host-subagents` by default (regardless of Orca); Orca workers (`orca-workers`) and explicit runtime routing enter only when the current request explicitly selects them;
+- the run is recorded in `task-run.md` (verbatim authorization, backend, triage, quota pool, tier, routing snapshot, escalation log, gate transitions, and advisory calibration note).
 
 ---
