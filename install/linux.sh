@@ -2,6 +2,7 @@
 set -euo pipefail
 
 FORCE=0
+SERVER=0
 TOOLKIT_ROOT=""
 TOOLS="antigravity,codex,claude"
 REPO_URL="https://github.com/guilhermag/ai.git"
@@ -9,7 +10,7 @@ REPO_URL="https://github.com/guilhermag/ai.git"
 usage() {
   cat <<'EOF'
 Usage:
-  ./linux.sh [--toolkit-root /path/to/.ai] [--tools LIST] [--force]
+  ./linux.sh [--toolkit-root /path/to/.ai] [--tools LIST] [--server] [--force]
   curl -fsSL <raw-url>/install/linux.sh | bash -s -- [options]
 
 Options:
@@ -19,6 +20,9 @@ Options:
                        the toolkit is cloned; default: ~/ai.
   --tools LIST         Comma-separated agents to configure. Default:
                        antigravity,codex,claude
+  --server             Also prepare a server: install the missing agent CLIs and
+                       Ollama under $HOME, run Ollama as a user service, and
+                       allow the Antigravity CLI to use the toolkit headless.
   --repo-url URL       Repository to clone when running outside a checkout.
   --force              Back up conflicting existing files/links and replace them.
   -h, --help           Show this help.
@@ -49,6 +53,10 @@ while [[ $# -gt 0 ]]; do
       fi
       TOOLKIT_ROOT="$2"
       shift 2
+      ;;
+    --server)
+      SERVER=1
+      shift
       ;;
     --force)
       FORCE=1
@@ -280,13 +288,13 @@ main() {
   local -a skill_dirs=()
 
   if has_tool antigravity; then
-    write_local_yaml "$HOME/.gemini/config/ai-toolkit/local.yaml"
+    write_local_yaml "$HOME/.gemini/ai-toolkit/local.yaml"
     ensure_link "$HOME/.gemini/GEMINI.md" "$TOOLKIT_ROOT/antigravity/GEMINI.md"
     ensure_link "$HOME/.gemini/config/skills" "$skills_source"
     checks+=(
       "$HOME/.gemini/GEMINI.md"
       "$HOME/.gemini/config/skills"
-      "$HOME/.gemini/config/ai-toolkit/local.yaml"
+      "$HOME/.gemini/ai-toolkit/local.yaml"
     )
     skill_dirs+=("$HOME/.gemini/config/skills")
   fi
@@ -341,6 +349,16 @@ main() {
 
   printf '\nAI Toolkit bootstrap completed successfully.\n'
   printf 'Restart the configured agents (%s) if they were already open.\n' "$TOOLS"
+
+  # After the links: agy would otherwise create a real ~/.gemini/config/skills.
+  if [[ "$SERVER" -eq 1 ]]; then
+    local server_script="$TOOLKIT_ROOT/install/linux-server.sh"
+    if [[ ! -f "$server_script" ]]; then
+      echo "Server mode not found: $server_script. Update the toolkit: git -C \"$TOOLKIT_ROOT\" pull --ff-only" >&2
+      exit 1
+    fi
+    bash "$server_script" --toolkit-root "$TOOLKIT_ROOT" --tools "$TOOLS"
+  fi
 }
 
 # Keep this as the last line: a truncated download must not execute anything.

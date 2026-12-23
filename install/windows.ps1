@@ -210,7 +210,7 @@ if ($fileLinks | Where-Object { -not (Test-LinkMatches -Path $_.Path -Target $_.
 }
 
 Write-LocalYaml `
-    -Path (Join-Path $geminiRoot "config\ai-toolkit\local.yaml") `
+    -Path (Join-Path $geminiRoot "ai-toolkit\local.yaml") `
     -Root $root
 
 Write-LocalYaml `
@@ -254,7 +254,7 @@ Write-Step "Validation"
 $checks = @(
     (Join-Path $geminiRoot "GEMINI.md"),
     (Join-Path $geminiRoot "config\skills"),
-    (Join-Path $geminiRoot "config\ai-toolkit\local.yaml"),
+    (Join-Path $geminiRoot "ai-toolkit\local.yaml"),
     (Join-Path $codexRoot "AGENTS.md"),
     (Join-Path $codexRoot "skills"),
     (Join-Path $codexRoot "ai-toolkit\local.yaml"),

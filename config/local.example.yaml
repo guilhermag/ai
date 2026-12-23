@@ -1,6 +1,6 @@
 # Example of the per-device bootstrap file.
 # install/windows.ps1 and install/linux.sh write one copy per tool:
-#   ~/.gemini/config/ai-toolkit/local.yaml   (Antigravity)
+#   ~/.gemini/ai-toolkit/local.yaml          (Antigravity)
 #   ~/.codex/ai-toolkit/local.yaml           (Codex)
 #   ~/.claude/ai-toolkit/local.yaml          (Claude Code)
 # It only tells the agent where this toolkit lives on this machine.

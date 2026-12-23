@@ -119,7 +119,7 @@ Os dois scripts:
    - `shared/skills/`;
 3. (somente Windows) verificam que symlinks de arquivo podem ser criados;
 4. criam o bootstrap `local.yaml` de cada ferramenta, contendo `toolkit_root`:
-   - `~/.gemini/config/ai-toolkit/local.yaml`;
+   - `~/.gemini/ai-toolkit/local.yaml`;
    - `~/.codex/ai-toolkit/local.yaml`;
    - `~/.claude/ai-toolkit/local.yaml`;
 5. configuram os links globais:
@@ -187,7 +187,33 @@ Para atualizar o servidor depois, faça o pull e rode o script novamente (a nova
 git -C ~/ai pull --ff-only && ~/ai/install/linux.sh --tools claude
 ```
 
-O script não instala as CLIs dos agentes. O `resume-task` também precisa de `python3`. Conteúdo ignorado pelo Git, como `workspaces/*/` e `config/orca-profiles.yaml`, não vem junto no clone.
+O script não instala as CLIs dos agentes, a menos que você passe `--server` (veja "Modo servidor"). O `resume-task` também precisa de `python3`. Conteúdo ignorado pelo Git, como `workspaces/*/` e `config/orca-profiles.yaml`, não vem junto no clone.
+
+#### Modo servidor (`--server`)
+
+`--server` prepara um servidor sem tela para usar todo o toolkit. A partir de um checkout, ou do zero:
+
+```bash
+./install/linux.sh --server
+curl -fsSL https://raw.githubusercontent.com/guilhermag/ai/main/install/linux.sh | bash -s -- --server
+```
+
+Depois do bootstrap normal, sem `sudo`, ele:
+
+1. instala as CLIs ausentes das `--tools` escolhidas com os instaladores oficiais, e o Ollama em `~/.local` a partir do release oficial (checksum verificado; as bibliotecas CUDA são puladas sem GPU NVIDIA). CLIs já presentes não são atualizadas;
+2. roda o Ollama como serviço do usuário, escutando só em `127.0.0.1:11434`. Nenhum modelo é baixado. Se algo já atende nessa porta, nenhum serviço é criado;
+3. adiciona três regras a `permissions.allow` em `~/.gemini/antigravity-cli/settings.json`: ler o toolkit, ler `~/.gemini/ai-toolkit` e gravar em `workspaces/` do toolkit. Sem elas, o `agy -p` não tem como pedir permissão e nega esses arquivos quando é iniciado em outro projeto;
+4. executa `verify-toolkit.sh --server`.
+
+Requer `git`, `curl`, `python3`, `tar` e `zstd`. O que só você pode fazer aparece como `[WARN]` com o comando a executar: os logins (`claude auth login`, `codex login --device-auth`, `agy login --no-browser`, `ollama signin`) e `sudo apt install bubblewrap` para o sandbox do Codex. Para o Codex, habilite antes o login por device code nas configurações de segurança do ChatGPT. Depois, confira de novo:
+
+```bash
+bash scripts/verify-toolkit.sh --server
+```
+
+Limite conhecido: comandos de shell no `agy -p` continuam negados, a menos que você mesmo adicione regras `command(...)`. O modo `auto` dele, que os executa em um sandbox, fica indisponível enquanto o AppArmor do Ubuntu restringe user namespaces sem privilégio para o `agy`; o modo servidor não altera nenhum dos dois.
+
+`verify-toolkit.sh --server` inclui o modo doctor e é somente leitura. Ele aceita a mesma lista de `--tools`. O `config/orca-profiles.yaml` ainda precisa ser copiado de outra máquina ou criado a partir do exemplo.
 
 ### Depois do bootstrap
 

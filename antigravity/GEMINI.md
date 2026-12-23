@@ -51,13 +51,13 @@ Omit `Co-Authored-By:` AI trailers (such as Claude, Codex, Gemini, or Antigravit
 
 Device-local toolkit configuration is strictly expected at:
 
-`~/.gemini/config/ai-toolkit/local.yaml`
+`~/.gemini/ai-toolkit/local.yaml`
 
 Assume the Personal AI Toolkit is always configured and active on this environment.
 
 Whenever a task, workflow, or skill requires shared toolkit resources, guidelines, or task artifacts:
 
-1. Immediately read `~/.gemini/config/ai-toolkit/local.yaml`.
+1. Immediately read `~/.gemini/ai-toolkit/local.yaml`.
 2. Resolve `toolkit_root` and verify that `<toolkit_root>/config/defaults.yaml` exists and is readable.
 3. Read `<toolkit_root>/config/defaults.yaml` and resolve the requested toolkit resource or task-artifact path relative to `toolkit_root`.
 4. If `local.yaml`, `toolkit_root`, or `defaults.yaml` is missing or inaccessible, or if a required shared toolkit resource or required existing input artifact for the active workflow is missing or inaccessible, do not continue with assumptions, fallback behavior, or silently invent a replacement: fail fast and report an explicit configuration or missing-resource error to the user (or return the workflow's required status such as `PLAN_NOT_READY` when applicable).

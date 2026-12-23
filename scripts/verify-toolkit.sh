@@ -8,24 +8,27 @@ ok() { printf '[CHECK %s] [OK] %s\n' "$check" "$*"; }
 
 root=''
 doctor=0
+server=0
 tools='antigravity,codex,claude'
 home_dir="${HOME:-}"
 orig_pwd="$(pwd -P)"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --toolkit-root)
-      [[ $# -ge 2 && -n "$2" ]] || fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--home-dir PATH] [--tools LIST]'
+      [[ $# -ge 2 && -n "$2" ]] || fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--server] [--home-dir PATH] [--tools LIST]'
       root="$2"; shift 2 ;;
     --doctor)
       doctor=1; shift ;;
+    --server)
+      doctor=1; server=1; shift ;;
     --home-dir)
-      [[ $# -ge 2 && -n "$2" ]] || fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--home-dir PATH] [--tools LIST]'
+      [[ $# -ge 2 && -n "$2" ]] || fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--server] [--home-dir PATH] [--tools LIST]'
       home_dir="$2"; shift 2 ;;
     --tools)
       [[ $# -ge 2 && ",$2," =~ ^,((antigravity|codex|claude),)+$ ]] || fail '--tools expects a comma-separated list of: antigravity, codex, claude'
       tools="$2"; shift 2 ;;
     *)
-      fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--home-dir PATH] [--tools LIST]' ;;
+      fail 'Usage: verify-toolkit.sh [--toolkit-root PATH] [--doctor] [--server] [--home-dir PATH] [--tools LIST]' ;;
   esac
 done
 [[ -n "$root" ]] || root="$(dirname -- "${BASH_SOURCE[0]}")/.."
@@ -329,7 +332,7 @@ read_shared_section() {
 for heading in 'Git Commits and Pull Requests' 'Personal AI Toolkit' 'Program Authorization'; do
   codex_section="$(read_shared_section codex/instructions/AGENTS.md '\.codex/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from AGENTS.md"
   claude_section="$(read_shared_section claude/instructions/CLAUDE.md '\.claude/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from CLAUDE.md"
-  gemini_section="$(read_shared_section antigravity/GEMINI.md '\.gemini/config/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from GEMINI.md"
+  gemini_section="$(read_shared_section antigravity/GEMINI.md '\.gemini/ai-toolkit/local\.yaml' "$heading")" || fail "Cannot extract '$heading' from GEMINI.md"
   [[ "$codex_section" == "$claude_section" && "$codex_section" == "$gemini_section" ]] ||
     fail "Shared section '$heading' differs between GEMINI.md, AGENTS.md and CLAUDE.md"
 done
@@ -389,7 +392,7 @@ if ((doctor)); then
 
   # 8A - bootstrap local.yaml files
   local_yamls=()
-  if has_tool antigravity; then local_yamls+=("$home_dir/.gemini/config/ai-toolkit/local.yaml"); fi
+  if has_tool antigravity; then local_yamls+=("$home_dir/.gemini/ai-toolkit/local.yaml"); fi
   if has_tool codex; then local_yamls+=("$home_dir/.codex/ai-toolkit/local.yaml"); fi
   if has_tool claude; then local_yamls+=("$home_dir/.claude/ai-toolkit/local.yaml"); fi
   for ly in "${local_yamls[@]}"; do
@@ -522,5 +525,59 @@ if ((doctor)); then
   else
     ok 'Host bootstrap and links'
   fi
+fi
+
+# Server mode: agent CLIs, logins, Codex sandbox, Antigravity rules, and Ollama.
+# [WARN] marks what only the user can do (logins, sudo); [FAIL], a broken setup.
+if ((server)); then
+  check=9
+  doctor_failed=0
+  doctor_warnings=0
+  server_fail() { printf '[CHECK 9] [FAIL] %s\n' "$*" >&2; doctor_failed=$((doctor_failed + 1)); }
+  server_warn() { printf '[CHECK 9] [WARN] %s\n' "$*"; doctor_warnings=$((doctor_warnings + 1)); }
+  export PATH="$home_dir/.local/bin:$PATH"
+
+  # name, login hint, and the command that exits 0 when signed in
+  check_cli() {
+    local name="$1" hint="$2"; shift 2
+    if ! command -v "$name" >/dev/null; then server_fail "CLI not found: $name (re-run install/linux.sh --server)"; return 0; fi
+    timeout 30 "$@" </dev/null >/dev/null 2>&1 || server_warn "$name is not signed in. Run: $hint"
+  }
+
+  if has_tool claude; then check_cli claude 'claude auth login' claude auth status; fi
+
+  if has_tool codex; then
+    check_cli codex 'codex login --device-auth' codex login status
+    if command -v codex >/dev/null && ! timeout 30 codex sandbox -- true </dev/null >/dev/null 2>&1; then
+      server_warn 'Codex sandbox is blocked. Run: sudo apt install bubblewrap (then test: codex sandbox -- true)'
+    fi
+  fi
+
+  if has_tool antigravity; then
+    check_cli agy 'agy login --no-browser' agy login --status
+    agy_settings="$home_dir/.gemini/antigravity-cli/settings.json"
+    for rule in "read_file($root)" "read_file($home_dir/.gemini/ai-toolkit)" "write_file($root/workspaces)"; do
+      python3 -c 'import json, sys; sys.exit(sys.argv[2] not in json.load(open(sys.argv[1]))["permissions"]["allow"])' \
+        "$agy_settings" "$rule" 2>/dev/null ||
+        server_fail "Missing Antigravity rule: $rule in $agy_settings (re-run install/linux.sh --server)"
+    done
+  fi
+
+  if ! command -v ollama >/dev/null; then
+    server_fail 'CLI not found: ollama (re-run install/linux.sh --server)'
+  elif ! curl -fsS -m 5 http://127.0.0.1:11434/api/version >/dev/null 2>&1; then
+    server_fail 'Ollama is not answering on 127.0.0.1:11434 (see: systemctl --user status ollama)'
+  else
+    curl -fsS -m 15 -X POST http://127.0.0.1:11434/api/me >/dev/null 2>&1 ||
+      server_warn 'ollama is not signed in (needed for cloud models). Run: ollama signin'
+    if [[ -f "$home_dir/.config/systemd/user/ollama.service" && ! -e "/var/lib/systemd/linger/$(id -un)" ]]; then
+      server_warn "Ollama stops when you log out. Run: sudo loginctl enable-linger $(id -un)"
+    fi
+  fi
+
+  if ((doctor_failed > 0)); then
+    fail "Server check found ${doctor_failed} issue(s)"
+  fi
+  ok "Server CLIs and services (${doctor_warnings} warning(s))"
 fi
 exit 0

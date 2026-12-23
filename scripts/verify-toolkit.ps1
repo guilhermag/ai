@@ -335,7 +335,7 @@ try {
     $claude = ($claude -creplace '\r\n', "`n").Replace('.claude/ai-toolkit/local.yaml', '<LOCAL_YAML>')
     if ($codex -cne $claude) { throw 'AGENTS.md and CLAUDE.md differ beyond the local.yaml path' }
     $gemini = [IO.File]::ReadAllText((Join-Path $root 'antigravity/GEMINI.md'))
-    $gemini = ($gemini -creplace '\r\n', "`n").Replace('.gemini/config/ai-toolkit/local.yaml', '<LOCAL_YAML>')
+    $gemini = ($gemini -creplace '\r\n', "`n").Replace('.gemini/ai-toolkit/local.yaml', '<LOCAL_YAML>')
     foreach ($heading in @('Git Commits and Pull Requests', 'Personal AI Toolkit', 'Program Authorization')) {
         $pattern = '(?ms)^## ' + [regex]::Escape($heading) + '\n.*?(?=^## |\z)'
         $sections = @(foreach ($document in @(
@@ -408,7 +408,7 @@ try {
         $managedSkills = @(Get-ChildItem -LiteralPath $sharedSkillsRoot -Directory -Force | Where-Object { (-not $_.LinkType) -and (-not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)) -and ($externalSkills -notcontains $_.Name) } | ForEach-Object { $_.Name })
 
         # 8A - bootstrap local.yaml files
-        foreach ($relative in @('.gemini\config\ai-toolkit\local.yaml', '.codex\ai-toolkit\local.yaml', '.claude\ai-toolkit\local.yaml')) {
+        foreach ($relative in @('.gemini\ai-toolkit\local.yaml', '.codex\ai-toolkit\local.yaml', '.claude\ai-toolkit\local.yaml')) {
             $path = Join-Path $homeRoot $relative
             $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
             if (!$item) { Add-DoctorFail "Missing bootstrap file: $path"; continue }

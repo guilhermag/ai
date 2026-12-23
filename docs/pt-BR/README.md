@@ -76,6 +76,8 @@ Em um servidor Linux ainda sem clone, um único comando clona o toolkit em `~/ai
 curl -fsSL https://raw.githubusercontent.com/guilhermag/ai/main/install/linux.sh | bash -s -- --tools claude
 ```
 
+Para instalar também as CLIs dos agentes e o Ollama nesse servidor, use `--server` — veja [modo servidor](./bootstrap-and-homologation.md#modo-servidor---server).
+
 Valide o bootstrap da máquina e a estrutura do repositório:
 
 ```powershell
@@ -98,7 +100,7 @@ ai/
 ├── docs/
 │   ├── en/                   # cinco guias temáticos (inglês)
 │   └── pt-BR/                # README em português e os cinco guias
-├── install/                  # windows.ps1 e linux.sh
+├── install/                  # windows.ps1, linux.sh e linux-server.sh (--server)
 ├── scripts/                  # verify-toolkit.ps1 e verify-toolkit.sh
 ├── config/                   # defaults, exemplo local e exemplo de perfis Orca
 ├── shared/                   # contratos, skills e templates
