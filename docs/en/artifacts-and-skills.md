@@ -100,7 +100,7 @@ Rules specific to Codex.
 Rules (`CLAUDE.md`) specific to Claude Code.
 
 `shared/contracts/`  
-Toolkit contracts. `shared/contracts/antigravity-codex-handoff.md` defines artifact ownership, states, transitions, and invariants. `shared/contracts/orca-host-adapter.md` defines the optional integration with the Orca host, without changing the handoff contract or the authorization gates.
+Toolkit contracts. `shared/contracts/antigravity-codex-handoff.md` defines artifact ownership, states, transitions, and invariants. `shared/contracts/routing-policy.md` defines the provider-agnostic routing policy (pre-dispatch triage, quota pools, capacity ladder, effort caps, and envelope-authorized escalation). `shared/contracts/orca-host-adapter.md` defines the optional integration with the Orca host, without changing the handoff contract or the authorization gates.
 
 `workspaces/`  
 Local, gitignored (`/workspaces/*/`), and ephemeral operational state of tasks. It protects data and IP boundaries across personal and corporate repositories. It does not replace the official documentation of the projects.

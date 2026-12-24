@@ -36,6 +36,7 @@ cd -- "$root" || fail "Cannot open toolkit root: $root"
 root="$(pwd -P)"
 
 for file in config/defaults.yaml shared/contracts/antigravity-codex-handoff.md \
+  shared/contracts/routing-policy.md \
   antigravity/GEMINI.md codex/instructions/AGENTS.md claude/instructions/CLAUDE.md README.md .gitattributes; do
   [[ -f "$file" ]] || fail "Missing file: $file"
 done

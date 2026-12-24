@@ -94,7 +94,7 @@ function Resolve-Template([string]$Path) {
 try {
     $root = (Get-Item -LiteralPath $ToolkitRoot).FullName
     $externalSkills = @('orca-cli', 'orchestration')
-    $essential = @('config/defaults.yaml', 'shared/contracts/antigravity-codex-handoff.md',
+    $essential = @('config/defaults.yaml', 'shared/contracts/antigravity-codex-handoff.md', 'shared/contracts/routing-policy.md',
         'antigravity/GEMINI.md', 'codex/instructions/AGENTS.md', 'claude/instructions/CLAUDE.md',
         'README.md', '.gitattributes')
     foreach ($file in $essential) {

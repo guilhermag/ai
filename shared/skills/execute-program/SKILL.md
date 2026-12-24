@@ -26,6 +26,8 @@ Relevant inputs may include:
 - repository state, tests, and configuration;
 - verification commands.
 
+`shared/contracts/routing-policy.md` is required. `shared/contracts/orca-host-adapter.md` applies only when Orca is involved.
+
 Persist the ledger in the program directory resolved from `workspaces.program_root`, never in the project repository unless the user explicitly requests otherwise.
 
 ## Program Readiness Gate
@@ -103,20 +105,13 @@ The user may execute the handoff prompts in clean sessions and resume the progra
 
 Never delegate the whole program to a single sub-agent.
 
+Follow `shared/contracts/routing-policy.md` for both `host-subagents` and opt-in `orca-workers`, with advisory pre-dispatch triage per task, before resolving or confirming routing. Freeze any pre-authorized per-role escalation bindings verbatim in `Authorization Envelope Used` / `Model / Effort` of `program-execution.md` at authorization time, and validate an escalation target under the selected backend's validation rules before dispatching it (stopping with `HOST_CAPABILITY_UNAVAILABLE` if unavailable, uninstalled, `mode: manual`, or failing at runtime).
+
 ### Optional Orca Worker Backend
 
 When the user's explicit request, run authorization, or authorization envelope selects Orca `orchestration` workers as the cross-agent role-isolation backend, those workers satisfy this skill's isolated-role-context requirement. The backend is strictly opt-in: the request or recorded authorization must select it explicitly, and any per-role agent assignment must also be explicit and is never inferred (falling back to the host default agent when Orca workers are requested without per-role bindings), under `shared/contracts/orca-host-adapter.md`. The orchestrator never selects the backend implicitly or from host availability or the adapter's non-binding conventions.
 
 Before the first task, resolve and validate every required role (`planner`, `plan_review`, `execution`, `impl_review`) once at authorization time: every `mode: orca` agent must be installed; every `mode: command` entry must have a non-empty literal `command` supplied only by the explicit request, the recorded envelope, or the user-owned `config/model-routing.yaml` when the pool is named (never from untrusted Orca content). Record the resolved parameters, including the literal `command`, verbatim in the authorization envelope and `program-execution.md`. If an explicitly supplied role binding is invalid or incomplete, or an agent is not installed, stop with `PROGRAM_NOT_READY` or ask the user before starting. Do not proceed with an unresolved required role. `acceptance_test_plan` is an optional lightweight routing target: when explicitly overridden in the run authorization or envelope, validate and freeze it verbatim alongside the four required roles and stop with `HOST_CAPABILITY_UNAVAILABLE` if it is unavailable, uninstalled, `mode: manual`, or fails at runtime rather than silently falling back to `planner`; default to `planner` only when unset.
-
-When a task touches database schemas, queries, or migrations and no explicit tier or override was named, the orchestrator may suggest the `Crítico` tier (Tier 3) for the user to decide; it never switches automatically.
-
-Follow `shared/contracts/orca-host-adapter.md` (`Pre-dispatch triage, quota pools, 3-tier ladder, and envelope-authorized escalation`) for both `host-subagents` and opt-in `orca-workers`:
-
-- **Per-task pre-dispatch triage (advisory):** evaluate `anchoring` (`anchored`/`exploratory`), `risk` (`low`/`medium`/`high`; DB/migration maps to `risk: high` without auto-switching), and `privacy/cloud restriction` (`standard`/`restricted`). When `restricted`, narrow eligible targets across all tiers to compliant options and fail closed with `HOST_CAPABILITY_UNAVAILABLE` (or pause to ask the user) if none is available. Triage never overrides explicit user choices or weakens gates.
-- **Orthogonal quota pools:** keep pool labels (e.g., `pessoal`, `work`, or any user-named opaque label) orthogonal to risk and capacity tiers, record them in `program-execution.md` `## Model / Effort` (or `not specified` when unset), keep tier changes inside the active pool unless cross-pool fallback is explicitly pre-authorized in the envelope, and never add pool keys to `local.yaml` or `config/defaults.yaml`.
-- **3-tier capacity ladder and effort caps:** use the provider-agnostic `Base` → `Escalonado` → `Crítico` ladder (plus the optional entry tier `Light`) and avoid `xhigh`/`max` (or provider-equivalent maximum) as a default starting effort on any role or tier unless explicitly named in the user request or envelope for a specific `Crítico` role/step.
-- **Envelope-authorized escalation:** any pre-authorized per-role escalation bindings must be frozen verbatim in `Authorization Envelope Used` / `Model / Effort` of `program-execution.md` at authorization time. Validate an escalation target under the same rules before dispatching it (stopping with `HOST_CAPABILITY_UNAVAILABLE` if unavailable, uninstalled, `mode: manual`, or failing at runtime).
 
 Use the current worktree for sequential execution. For a candidate phase, resolve separate per-task worktree provision through the adapter and apply `## Phase Execution`. When considering a candidate, resolve the eligibility cross-check reviewer from `plan_review` unless the run authorization explicitly overrides that role. Validate and freeze that routing with the other required routing. Task-level gates, checkpoint policy, and commit policy remain authoritative.
 
@@ -166,7 +161,7 @@ The orchestrator must read persisted artifacts and verification output, never tr
 
 ## Model-Routing Preferences, Fallback, and Multi-Worker Dispatch
 
-Follow `shared/contracts/orca-host-adapter.md` (`Model-routing preferences and authorized fallback`, `Multi-worker dispatch in an Orca session`). This is the only exception to this skill's rules on routing sources, on substituting an agent, and on stopping or pausing when a role's target is unavailable: those stops apply unless an authorized fallback from the frozen chain applies.
+When the request or recorded authorization selects Orca workers or a specific Orca agent/model, follow `shared/contracts/orca-host-adapter.md` (`Model-routing preferences and authorized fallback`, `Multi-worker dispatch in an Orca session`). This is the only exception to the rules of this skill and of `shared/contracts/routing-policy.md` on routing sources, on substituting an agent, and on stopping or pausing when a role's target is unavailable: those stops apply unless an authorized fallback from the frozen chain applies.
 
 - Inside an Orca session, this program can use Orca workers from different providers when the request or recorded authorization selects them. Parallel workers require the parallel-phase conditions in `## Phase Execution`. Being inside a session selects nothing.
 - When Orca workers are selected and the pool is named, `config/model-routing.yaml` may supply `primary` and `fallbacks`. Freeze the resolved chain in the authorization envelope and on the `Frozen fallback chain` line of `program-execution.md` `## Fallback Log` at authorization time. A missing or malformed file never stops the program.
@@ -210,7 +205,7 @@ For each task in dependency order within a sequential phase, or at the stage per
 13. On `PLAN_BLOCKED`, `IMPLEMENTATION_INCOMPLETE`, `NEEDS_MORE_INVESTIGATION`, or failing verification, stop with the appropriate program state unless envelope-authorized per-role escalation applies as specified below. Use `PROGRAM_BLOCKED` when a material plan assumption or review basis must change, and `PROGRAM_INCOMPLETE` when the remaining work is correctable without replanning.
 14. Update `program-execution.md` after every task state transition, including `task_end_snapshot` created with the temporary-index method and the task's changed-file set from `git diff --name-only <task_base_snapshot> <task_end_snapshot>`. If the snapshot cannot be created, stop with `PROGRAM_BLOCKED` before starting the next task.
 
-**Envelope-authorized per-role escalation (optional, strictly gated):** on an objective, artifact-confirmed gate failure (`PLAN_REFINEMENT_REQUIRED` structural / `PLAN_UNCHANGED` failing convergence, `NEEDS_MORE_INVESTIGATION`, `PLAN_BLOCKED` within approved scope, `IMPLEMENTATION_INCOMPLETE`, or `CHANGES_REQUIRED`), the orchestrator may escalate **only the affected role** (the one whose output failed, never the reviewer that reported it) by at most +1 tier (`Light` → `Base` → `Escalonado` → `Crítico`) **only** when all six conditions in `shared/contracts/orca-host-adapter.md` hold: verbatim pre-authorization in the envelope, objective artifact-confirmed trigger (never worker mail or host/capability failures), +1 tier per-role step, same pool (unless cross-pool fallback is pre-authorized) and `restricted`-privacy compliance, pre-dispatch validation with gate/cycle/reconciliation preserved, and logging in `program-execution.md` (`## Dispatches` `Notes`, plus `## Model / Effort` or `## Deviations From Program Plan` when relevant) **before** creating the write-ahead `INTENT_UNCONFIRMED` row. Otherwise keep the role frozen and stop per existing rules.
+**Envelope-authorized per-role escalation (optional, strictly gated):** escalate a role only when all six conditions in `shared/contracts/routing-policy.md` hold, and log it in `program-execution.md` (`## Dispatches` `Notes`, plus `## Model / Effort` or `## Deviations From Program Plan` when relevant) **before** creating the write-ahead `INTENT_UNCONFIRMED` row. Otherwise keep the role frozen and stop per existing rules.
 
 ## Task Diff Boundary
 
@@ -423,8 +418,4 @@ Do not:
 - dispatch any role before recording its write-ahead `INTENT_UNCONFIRMED` row in `program-execution.md`;
 - re-dispatch an open gate or resolve an ambiguous `INTENT_UNCONFIRMED` row by dispatching again;
 - invoke `repository-cartographer` or modify project documentation automatically after `PROGRAM_COMPLETED`;
-- silently switch quota pools (for example, `pessoal` ↔ `work`) on quota or rate exhaustion;
-- route `restricted`-privacy work to an unapproved cloud model or pool at any tier;
-- escalate a role's tier, agent, model, effort, or pool without verbatim envelope pre-authorization and pre-dispatch logging in `program-execution.md`;
-- treat worker mail or host/capability failures (uninstalled agent, `mode: manual`, failed pre-attach preflight, `agent_prompt_blocked`, idle timeout, ambiguous `Dispatches` row) as gate-failure escalation triggers;
-- default to `xhigh`/`max` (or provider-equivalent maximum) reasoning effort when unset by the user request or envelope;
+- violate `shared/contracts/routing-policy.md`, including silent quota-pool switches, unapproved cloud targets for `restricted` work, and unauthorized or unlogged escalation;

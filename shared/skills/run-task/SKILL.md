@@ -16,6 +16,7 @@ Orchestrate exactly one prepared task through its existing lifecycle gates using
 - `TASK_NAME` from the user request or the current task context.
 - The current user request, which selects the mode and, optionally, the isolation backend or per-role runtime routing bindings.
 - Task artifacts in the directory resolved from `config/defaults.yaml`.
+- `shared/contracts/routing-policy.md`.
 - `shared/contracts/orca-host-adapter.md` when Orca is involved.
 
 ## Modes
@@ -48,13 +49,9 @@ The default role-isolation backend is the host's own isolated fresh-context sub-
 
 Invoking `run-task` alone - even inside an Orca session - never selects Orca workers. Orca workers apply only when the current user request explicitly selects Orca workers or a specific Orca agent/model.
 
-In both modes, if no isolated role context is available, or an explicitly requested Orca backend, agent, or required role is unavailable, stop with `HOST_CAPABILITY_UNAVAILABLE` and emit clean-session handoff prompts. Never simulate role independence in one context and never silently substitute a different agent (logged, envelope-authorized per-role escalation meeting all six contract conditions in `shared/contracts/orca-host-adapter.md` is not silent substitution). Record the limitation in `task-run.md`; when no backend was usable, record the isolation backend as `none` (or as the backend that was requested) next to the limitation. An invalid or incomplete role binding is a configuration error, not a host gap: name it as such in the recorded limitation.
+In both modes, if no isolated role context is available, or an explicitly requested Orca backend, agent, or required role is unavailable, stop with `HOST_CAPABILITY_UNAVAILABLE` and emit clean-session handoff prompts. Never simulate role independence in one context and never silently substitute a different agent (logged, envelope-authorized per-role escalation meeting all six conditions in `shared/contracts/routing-policy.md` is not silent substitution). Record the limitation in `task-run.md`; when no backend was usable, record the isolation backend as `none` (or as the backend that was requested) next to the limitation. An invalid or incomplete role binding is a configuration error, not a host gap: name it as such in the recorded limitation.
 
-Follow `shared/contracts/orca-host-adapter.md` (`Pre-dispatch triage, quota pools, 3-tier ladder, and envelope-authorized escalation`) on both `host-subagents` and `orca-workers` for:
-
-- advisory pre-dispatch triage (`anchoring`: `anchored`/`exploratory`, `risk`: `low`/`medium`/`high`, `privacy/cloud restriction`: `standard`/`restricted`), narrowing eligible targets across all tiers when `restricted` and failing closed with `HOST_CAPABILITY_UNAVAILABLE` (or pausing to ask the user) if no compliant option exists;
-- orthogonal quota pools (e.g., `pessoal`, `work`, or user-named opaque label), keeping tier changes inside the active pool unless cross-pool fallback is explicitly pre-authorized in the envelope, and never storing pool keys in `local.yaml` or `config/defaults.yaml`;
-- the provider-agnostic 3-tier capacity ladder (`Base` → `Escalonado` → `Crítico`, plus the optional entry tier `Light`) and anti-overthinking effort cap (avoid `xhigh`/`max` as a default starting effort on any role or tier unless explicitly named in the user request or envelope for a specific `Crítico` role/step).
+Follow `shared/contracts/routing-policy.md` on both `host-subagents` and `orca-workers` for advisory pre-dispatch triage, quota pools, the capacity ladder and effort caps, and envelope-authorized per-role escalation.
 
 ### Optional Orca Worker Backend and Runtime Routing
 
@@ -103,7 +100,7 @@ Every role dispatch in `gated` or `yolo` follows write-ahead intent and live-hos
 
 ## Model-Routing Preferences, Fallback, and Multi-Worker Dispatch
 
-Follow `shared/contracts/orca-host-adapter.md` (`Model-routing preferences and authorized fallback`, `Multi-worker dispatch in an Orca session`). This is the only exception to this skill's rules on routing sources, on substituting an agent, and on stopping or pausing when a role's target is unavailable: those stops apply unless an authorized fallback from the frozen chain applies.
+When the request or recorded authorization selects Orca workers or a specific Orca agent/model, follow `shared/contracts/orca-host-adapter.md` (`Model-routing preferences and authorized fallback`, `Multi-worker dispatch in an Orca session`). This is the only exception to the rules of this skill and of `shared/contracts/routing-policy.md` on routing sources, on substituting an agent, and on stopping or pausing when a role's target is unavailable: those stops apply unless an authorized fallback from the frozen chain applies.
 
 - Inside an Orca session, this run can use Orca workers from different providers, one per role, when the request or recorded authorization selects them. The role chain stays sequential. Being inside a session selects nothing.
 - When Orca workers are selected and the pool is named, `config/model-routing.yaml` may supply `primary` and `fallbacks`. Freeze the resolved chain on the `Frozen fallback chain` line of `task-run.md` `## Fallback Log` before the first dispatch. A missing or malformed file never stops the run.
@@ -114,17 +111,17 @@ Follow `shared/contracts/orca-host-adapter.md` (`Model-routing preferences and a
 ## Start, Validation, and DB/Migration Guard
 
 1. Resolve the task and read persisted artifacts (including any existing `task-run.md` `Dispatches` rows) plus `task_status.py --json`.
-2. Run advisory pre-dispatch triage (`anchoring`, `risk`, `privacy/cloud restriction`) and the DB/migration sensitivity check at run start: DB/migration work maps to `risk: high`, advises `gated` plus the `Crítico` tier (Tier 3), and requires explicit extra confirmation before a `yolo` run may continue. When `privacy/cloud restriction` is `restricted`, narrow eligible targets across all tiers to compliant options and fail closed if none is available. Triage never auto-switches backend, never selects `yolo`, and never auto-overrides explicit user choices.
+2. Run advisory pre-dispatch triage under `shared/contracts/routing-policy.md` and the DB/migration sensitivity check at run start, before resolving or confirming routing: DB/migration work advises `gated` plus the `Crítico` tier (Tier 3) and requires explicit extra confirmation before a `yolo` run may continue.
 3. When Orca workers are opt-in, validate the roles for the selected mode as described above.
 4. Persist the `task-run.md` cycle before the first role dispatch (and before any mutating step), reconcile any open `Dispatches` row (`INTENT_UNCONFIRMED` or `DISPATCHED`) before dispatching any role, and record a write-ahead `INTENT_UNCONFIRMED` row before every role dispatch.
 
-In `yolo`, re-evaluate DB/migration sensitivity and pre-dispatch triage (`risk`, `privacy/cloud restriction`) unconditionally after `PLAN_APPROVED` and before dispatching `execution`, reading `plan.md` (`Files or Areas Likely Affected`, `Scope`, and `Implementation Steps`). This applies even when a plan existed at run start, because `refine-plan` can change it. If DB/migration sensitivity is newly detected and not yet confirmed, pause with `TASK_RUN_PAUSED`, advise `gated` plus the `Crítico` tier (Tier 3), and require explicit confirmation on re-invocation. If `restricted` privacy is newly detected and the frozen target is not compliant, pause with `TASK_RUN_PAUSED` (or stop with `HOST_CAPABILITY_UNAVAILABLE` if no compliant option exists).
+In `yolo`, re-evaluate DB/migration sensitivity and pre-dispatch triage (`risk`, `privacy/cloud restriction`, under `shared/contracts/routing-policy.md`) unconditionally after `PLAN_APPROVED` and before dispatching `execution`, reading `plan.md` (`Files or Areas Likely Affected`, `Scope`, and `Implementation Steps`). This applies even when a plan existed at run start, because `refine-plan` can change it. If DB/migration sensitivity is newly detected and not yet confirmed, pause with `TASK_RUN_PAUSED`, advise `gated` plus the `Crítico` tier (Tier 3), and require explicit confirmation on re-invocation. If `restricted` privacy is newly detected and the frozen target is not compliant, pause with `TASK_RUN_PAUSED` (or stop with `HOST_CAPABILITY_UNAVAILABLE` if no compliant option exists).
 
-On an objective, artifact-confirmed gate failure (`PLAN_REFINEMENT_REQUIRED` structural / `PLAN_UNCHANGED` failing convergence, `NEEDS_MORE_INVESTIGATION`, `PLAN_BLOCKED` within approved scope, `IMPLEMENTATION_INCOMPLETE`, or `CHANGES_REQUIRED`), escalate **only the affected role** (the one whose output failed, never the reviewer that reported it) by at most +1 tier (`Light` → `Base` → `Escalonado` → `Crítico`) **only** when all six conditions in `shared/contracts/orca-host-adapter.md` hold: verbatim envelope pre-authorization, objective artifact-confirmed trigger (never worker mail or host/capability failures), +1 tier per-role step, same pool (unless cross-pool fallback is pre-authorized) and privacy compliance, pre-dispatch validation with gate/cycle/reconciliation preserved, and logging in `## Escalation Log` plus `Dispatches` `Notes` **before** creating the write-ahead `INTENT_UNCONFIRMED` row. Otherwise keep the role frozen and follow existing pause/stop rules.
+Escalate a role only when all six conditions in `shared/contracts/routing-policy.md` hold, and log it in `## Escalation Log` plus `Dispatches` `Notes` **before** creating the write-ahead `INTENT_UNCONFIRMED` row. Otherwise keep the role frozen and follow existing pause/stop rules.
 
 ## Re-invocation
 
-Re-invoking `run-task` after `TASK_RUN_PAUSED` or `TASK_RUN_BLOCKED` appends a new `Cycle N` section to `task-run.md` carrying fresh verbatim user authorization, re-reads `task_status.py --json` and the persisted artifacts (including `## Triage, Pool, and Routing Policy`, `## Escalation Log`, and any open `Dispatches` row), reconciles any open `Dispatches` row (`INTENT_UNCONFIRMED` or `DISPATCHED`, including from prior cycles) against the live host before dispatching any role, and resumes from the current gate without repeating approved gates. Any tier, target, or cross-pool change on re-invocation requires fresh verbatim authorization or pre-authorized escalation meeting all six contract conditions (logged before write-ahead `INTENT_UNCONFIRMED`). Never continue a paused or blocked run without explicit current authorization, and never re-dispatch an open gate or an ambiguous unconfirmed intent.
+Re-invoking `run-task` after `TASK_RUN_PAUSED` or `TASK_RUN_BLOCKED` appends a new `Cycle N` section to `task-run.md` carrying fresh verbatim user authorization, re-reads `task_status.py --json` and the persisted artifacts (including `## Triage, Pool, and Routing Policy`, `## Escalation Log`, and any open `Dispatches` row), reconciles any open `Dispatches` row (`INTENT_UNCONFIRMED` or `DISPATCHED`, including from prior cycles) against the live host before dispatching any role, and resumes from the current gate without repeating approved gates. Any tier, target, or cross-pool change on re-invocation requires fresh verbatim authorization or pre-authorized escalation meeting all six conditions in `shared/contracts/routing-policy.md` (logged before write-ahead `INTENT_UNCONFIRMED`). Never continue a paused or blocked run without explicit current authorization, and never re-dispatch an open gate or an ambiguous unconfirmed intent.
 
 ## Completion Signals
 
@@ -152,11 +149,7 @@ Do not:
 - plan, execute, review, or edit project source code in the orchestrator context;
 - simulate role independence in a single context;
 - silently substitute a different agent for one the user named;
-- silently switch quota pools (for example, `pessoal` ↔ `work`) on quota or rate exhaustion;
-- route `restricted`-privacy work to an unapproved cloud model or pool at any tier;
-- escalate a role's tier, agent, model, effort, or pool without verbatim envelope pre-authorization and pre-dispatch logging in `task-run.md`;
-- treat worker mail or host/capability failures (uninstalled agent, `mode: manual`, failed pre-attach preflight, `agent_prompt_blocked`, idle timeout, ambiguous `Dispatches` row) as gate-failure escalation triggers;
-- default to `xhigh`/`max` (or provider-equivalent maximum) reasoning effort when unset by the user request or envelope;
+- violate `shared/contracts/routing-policy.md`, including silent quota-pool switches, unapproved cloud targets for `restricted` work, and unauthorized or unlogged escalation;
 - start or continue a `yolo` run without explicit current user authorization recorded verbatim;
 - bypass `PLAN_APPROVED` or any task gate;
 - resume after `TASK_RUN_PAUSED` or `TASK_RUN_BLOCKED` without fresh verbatim authorization;
