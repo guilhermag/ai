@@ -664,7 +664,7 @@ When you want to conduct a single task automatically by isolated roles without w
 
 - **Default mode (`gated`):** runs preparation and plan review in isolated contexts and stops exactly at `PLAN_APPROVED` (`TASK_RUN_READY_FOR_EXECUTION`), before any code change;
 - **`yolo` mode (explicit opt-in per request):** when you explicitly authorize it in the current prompt, chains execution and final review (and `acceptance-test-plan` when applicable), stopping at `TASK_RUN_COMPLETED` or `TASK_RUN_BLOCKED` — never commits or pushes;
-- **Isolation backend:** uses `host-subagents` by default (regardless of Orca); Orca workers (`orca-workers`) and explicit runtime routing enter only when the current request explicitly selects them;
+- **Isolation backend:** uses `host-subagents` by default; Orca workers (`orca-workers`) and explicit runtime routing enter only when the current request selects them, or when `default_backend: orca-workers` is set and an Orca session is detected (see [Orca as the default backend](./orca-integration.md#orca-as-the-default-backend));
 - the run is recorded in `task-run.md` (verbatim authorization, backend, triage, quota pool, tier, routing snapshot, escalation log, gate transitions, and advisory calibration note).
 
 ---

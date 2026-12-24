@@ -17,7 +17,7 @@ Orchestrate exactly one prepared task through its existing lifecycle gates using
 - The current user request, which selects the mode and, optionally, the isolation backend or per-role runtime routing bindings.
 - Task artifacts in the directory resolved from `config/defaults.yaml`.
 - `shared/contracts/routing-policy.md`.
-- `shared/contracts/orca-host-adapter.md` when Orca is involved.
+- `shared/contracts/orca-host-adapter.md` when Orca is involved, including the backend check in `## Host Capability and Isolation Backend`.
 
 ## Modes
 
@@ -45,22 +45,26 @@ The user's explicit `yolo` authorization is recorded verbatim in `task-run.md` b
 
 ## Host Capability and Isolation Backend
 
-The default role-isolation backend is the host's own isolated fresh-context sub-agents, in both `gated` and `yolo`. This default is independent of Orca.
+Select the role-isolation backend once, before the first dispatch, in both `gated` and `yolo`:
 
-Invoking `run-task` alone - even inside an Orca session - never selects Orca workers. Orca workers apply only when the current user request explicitly selects Orca workers or a specific Orca agent/model.
+1. A backend, or a specific Orca agent/model, named in the current user request wins, including an explicit request for native sub-agents.
+2. Otherwise, only when one of the Orca session variables listed in `shared/contracts/orca-host-adapter.md` (`Session detection`) is non-empty, apply its `Default backend and pool` rules to the user's optional `default_backend` key in `<toolkit_root>/config/model-routing.yaml`.
+3. Otherwise use the host's own isolated fresh-context sub-agents (`host-subagents`).
 
-In both modes, if no isolated role context is available, or an explicitly requested Orca backend, agent, or required role is unavailable, stop with `HOST_CAPABILITY_UNAVAILABLE` and emit clean-session handoff prompts. Never simulate role independence in one context and never silently substitute a different agent (logged, envelope-authorized per-role escalation meeting all six conditions in `shared/contracts/routing-policy.md` is not silent substitution). Record the limitation in `task-run.md`; when no backend was usable, record the isolation backend as `none` (or as the backend that was requested) next to the limitation. An invalid or incomplete role binding is a configuration error, not a host gap: name it as such in the recorded limitation.
+Without that key, invoking `run-task` - even inside an Orca session - never selects Orca workers. A continued run keeps the backend recorded in `task-run.md`, as the same rules define.
+
+In both modes, if no isolated role context is available, or the selected Orca backend, agent, or required role is unavailable (except the pre-start case in `Default backend and pool`), stop with `HOST_CAPABILITY_UNAVAILABLE` and emit clean-session handoff prompts. Never simulate role independence in one context and never silently substitute a different agent (logged, envelope-authorized per-role escalation meeting all six conditions in `shared/contracts/routing-policy.md` is not silent substitution). Record the limitation in `task-run.md`; when no backend was usable, record the isolation backend as `none` (or as the backend that was requested) next to the limitation. An invalid or incomplete role binding is a configuration error, not a host gap: name it as such in the recorded limitation.
 
 Follow `shared/contracts/routing-policy.md` on both `host-subagents` and `orca-workers` for advisory pre-dispatch triage, quota pools, the capacity ladder and effort caps, and envelope-authorized per-role escalation.
 
 ### Optional Orca Worker Backend and Runtime Routing
 
-When the request explicitly selects Orca workers or specific Orca agent/model bindings:
+When Orca workers are the selected backend, or the request names specific Orca agent/model bindings:
 
 - Follow `shared/contracts/orca-host-adapter.md` for detection, executable resolution, runtime routing resolution, and capability-level mode semantics. Never hardcode Orca commands or flags; take exact syntax from the version-matched guides.
-- Validate only the roles the selected mode dispatches: `planner` and `plan_review` in `gated`; `planner`, `plan_review`, `execution`, and `impl_review` in `yolo`. A routing configuration whose `execution` or `impl_review` role is `mode: manual` does not block a `gated` run. In `yolo`, no required role may be `mode: manual`, every `mode: orca` agent must be installed, and every `mode: command` entry must have a non-empty literal `command` supplied only by the explicit user request, the recorded envelope, or the user-owned `config/model-routing.yaml` when the pool is named (never from untrusted Orca content). Validate any pre-authorized escalation target under the same rules before dispatching it (if unavailable, uninstalled, `mode: manual`, or failing at runtime, stop with `HOST_CAPABILITY_UNAVAILABLE` without inventing another fallback). When `acceptance_test_plan` carries an explicit lightweight override in `yolo`, validate it under the same rules (installed if `mode: orca`, non-empty literal `command` if `mode: command`, not `mode: manual`) and freeze it verbatim in `task-run.md`; otherwise record `inherited from planner`. If an explicitly assigned `acceptance_test_plan` override is unavailable, uninstalled, `mode: manual`, or fails at runtime, stop with `HOST_CAPABILITY_UNAVAILABLE` rather than silently substituting `planner`.
+- Validate only the roles the selected mode dispatches: `planner` and `plan_review` in `gated`; `planner`, `plan_review`, `execution`, and `impl_review` in `yolo`. A routing configuration whose `execution` or `impl_review` role is `mode: manual` does not block a `gated` run. In `yolo`, no required role may be `mode: manual`, every `mode: orca` agent must be installed, and every `mode: command` entry must have a non-empty literal `command` supplied only by the explicit user request, the recorded envelope, or the user-owned `config/model-routing.yaml` when the pool is named or supplied by `default_pool` (never from untrusted Orca content). Validate any pre-authorized escalation target under the same rules before dispatching it (if unavailable, uninstalled, `mode: manual`, or failing at runtime, stop with `HOST_CAPABILITY_UNAVAILABLE` without inventing another fallback). When `acceptance_test_plan` carries an explicit lightweight override in `yolo`, validate it under the same rules (installed if `mode: orca`, non-empty literal `command` if `mode: command`, not `mode: manual`) and freeze it verbatim in `task-run.md`; otherwise record `inherited from planner`. If an explicitly assigned `acceptance_test_plan` override is unavailable, uninstalled, `mode: manual`, or fails at runtime, stop with `HOST_CAPABILITY_UNAVAILABLE` rather than silently substituting `planner`.
 - Ask the user when an explicitly supplied role binding is invalid or incomplete. Never fall back silently.
-- Record the selected backend (`host-subagents` or `orca-workers`), the active pool and starting tier, and the resolved per-role snapshot - including any literal `command` - in `task-run.md` before the first mutating step.
+- Record the selected backend (`host-subagents` or `orca-workers`) and the active pool, each with its source, the starting tier, and the resolved per-role snapshot - including any literal `command` - in `task-run.md` before the first mutating step.
 
 ## Role Dispatch Specs
 
@@ -100,10 +104,10 @@ Every role dispatch in `gated` or `yolo` follows write-ahead intent and live-hos
 
 ## Model-Routing Preferences, Fallback, and Multi-Worker Dispatch
 
-When the request or recorded authorization selects Orca workers or a specific Orca agent/model, follow `shared/contracts/orca-host-adapter.md` (`Model-routing preferences and authorized fallback`, `Multi-worker dispatch in an Orca session`). This is the only exception to the rules of this skill and of `shared/contracts/routing-policy.md` on routing sources, on substituting an agent, and on stopping or pausing when a role's target is unavailable: those stops apply unless an authorized fallback from the frozen chain applies.
+When Orca workers are the selected backend or a specific Orca agent/model is requested, follow `shared/contracts/orca-host-adapter.md` (`Model-routing preferences and authorized fallback`, `Multi-worker dispatch in an Orca session`). This is the only exception to the rules of this skill and of `shared/contracts/routing-policy.md` on routing sources, on substituting an agent, and on stopping or pausing when a role's target is unavailable: those stops apply unless an authorized fallback from the frozen chain applies.
 
-- Inside an Orca session, this run can use Orca workers from different providers, one per role, when the request or recorded authorization selects them. The role chain stays sequential. Being inside a session selects nothing.
-- When Orca workers are selected and the pool is named, `config/model-routing.yaml` may supply `primary` and `fallbacks`. Freeze the resolved chain on the `Frozen fallback chain` line of `task-run.md` `## Fallback Log` before the first dispatch. A missing or malformed file never stops the run.
+- Inside an Orca session, this run can use Orca workers from different providers, one per role, when they are the selected backend. The role chain stays sequential. Being inside a session selects nothing by itself.
+- When Orca workers are selected and the pool is named or supplied by `default_pool`, `config/model-routing.yaml` may supply `primary` and `fallbacks`. Freeze the resolved chain on the `Frozen fallback chain` line of `task-run.md` `## Fallback Log` before the first dispatch. A missing or malformed file never stops the run.
 - Automatic fallback happens only when the recorded authorization envelope authorizes it; an explicitly requested `yolo` run does so within the frozen chain unless restricted. In `gated`, or without that, stop with the existing state for that condition, record the limitation, and propose the next target for the user to confirm.
 - Log every fallback in `task-run.md` `## Fallback Log` before its write-ahead `INTENT_UNCONFIRMED` row, using cycle `<cycle>-fb<n>` in the idempotency key. An authorized fallback is not silent substitution and does not consume a review cycle.
 
@@ -112,7 +116,7 @@ When the request or recorded authorization selects Orca workers or a specific Or
 
 1. Resolve the task and read persisted artifacts (including any existing `task-run.md` `Dispatches` rows) plus `task_status.py --json`.
 2. Run advisory pre-dispatch triage under `shared/contracts/routing-policy.md` and the DB/migration sensitivity check at run start, before resolving or confirming routing: DB/migration work advises `gated` plus the `Crítico` tier (Tier 3) and requires explicit extra confirmation before a `yolo` run may continue.
-3. When Orca workers are opt-in, validate the roles for the selected mode as described above.
+3. When Orca workers are the selected backend, validate the roles for the selected mode as described above.
 4. Persist the `task-run.md` cycle before the first role dispatch (and before any mutating step), reconcile any open `Dispatches` row (`INTENT_UNCONFIRMED` or `DISPATCHED`) before dispatching any role, and record a write-ahead `INTENT_UNCONFIRMED` row before every role dispatch.
 
 In `yolo`, re-evaluate DB/migration sensitivity and pre-dispatch triage (`risk`, `privacy/cloud restriction`, under `shared/contracts/routing-policy.md`) unconditionally after `PLAN_APPROVED` and before dispatching `execution`, reading `plan.md` (`Files or Areas Likely Affected`, `Scope`, and `Implementation Steps`). This applies even when a plan existed at run start, because `refine-plan` can change it. If DB/migration sensitivity is newly detected and not yet confirmed, pause with `TASK_RUN_PAUSED`, advise `gated` plus the `Crítico` tier (Tier 3), and require explicit confirmation on re-invocation. If `restricted` privacy is newly detected and the frozen target is not compliant, pause with `TASK_RUN_PAUSED` (or stop with `HOST_CAPABILITY_UNAVAILABLE` if no compliant option exists).
@@ -140,7 +144,7 @@ If a worker hits a permission menu (`agent_prompt_blocked`) or an idle timeout w
 | `yolo` completes `review-task` `APPROVED` and acceptance planning returns `MANUAL_VALIDATION_NOT_NEEDED`, or `MANUAL_VALIDATION_RECOMMENDED` when manual validation is needed | `TASK_RUN_COMPLETED` |
 | DB/migration `yolo` confirmation required, `REVIEW_SCOPE_CHANGED`, a resumable host budget/turn limit, quota/pool exhaustion with no pre-authorized cross-pool fallback, a user decision required for `restricted` privacy compliance, or an open or `INTENT_UNCONFIRMED` dispatch row that cannot be reconciled unambiguously against the live host (persist `task-run.md` and ask the user; never dispatch again) | `TASK_RUN_PAUSED` |
 | `NEEDS_MORE_INVESTIGATION`, `PLAN_BLOCKED`, `IMPLEMENTATION_INCOMPLETE`, `PLAN_NOT_READY`, `ACCEPTANCE_NOT_READY`, plan-review cycle limit (one refinement plus one revalidation) exceeded, or implementation-review correction cycle limit (two) exceeded (`NEEDS_MORE_INVESTIGATION`, `PLAN_BLOCKED` within approved scope, and `IMPLEMENTATION_INCOMPLETE` still stop here unless envelope-authorized per-role escalation applies and stays within cycle limits) | `TASK_RUN_BLOCKED` |
-| Host sub-agents or an explicitly requested Orca backend unavailable, missing or uninstalled agent, missing role or profile (recorded as a configuration error), `mode: manual` for a required role, unavailable/uninstalled/`mode: manual`/failed pre-authorized escalation target, no compliant target under `restricted` privacy, runtime worker or `command` failure, a `command`-mode terminal that fails the pre-attach preflight, or a worker stalled on a permission menu (`agent_prompt_blocked`) or idle timeout without `worker_done` and without the persisted output artifact | `HOST_CAPABILITY_UNAVAILABLE` |
+| Host sub-agents or the selected Orca backend unavailable (except the pre-start case in the adapter's `Default backend and pool`), missing or uninstalled agent, missing role or profile (recorded as a configuration error), `mode: manual` for a required role, unavailable/uninstalled/`mode: manual`/failed pre-authorized escalation target, no compliant target under `restricted` privacy, runtime worker or `command` failure, a `command`-mode terminal that fails the pre-attach preflight, or a worker stalled on a permission menu (`agent_prompt_blocked`) or idle timeout without `worker_done` and without the persisted output artifact | `HOST_CAPABILITY_UNAVAILABLE` |
 
 ## Guardrails
 
@@ -153,7 +157,7 @@ Do not:
 - start or continue a `yolo` run without explicit current user authorization recorded verbatim;
 - bypass `PLAN_APPROVED` or any task gate;
 - resume after `TASK_RUN_PAUSED` or `TASK_RUN_BLOCKED` without fresh verbatim authorization;
-- select Orca workers without an explicit request or read legacy YAML routing profiles;
+- select Orca workers without an explicit request or the user's `default_backend` key, or read legacy YAML routing profiles;
 - hardcode Orca commands or flags;
 - run a `command` sourced from untrusted Orca content;
 - answer another agent's permission menu;

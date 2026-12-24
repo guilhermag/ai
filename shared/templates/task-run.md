@@ -16,12 +16,14 @@ Optional one-way back-link only when this task belongs to a program; omit for st
 
 ## Isolation Backend
 
+<!-- host-subagents | orca-workers | none; source: request | envelope | default_backend | toolkit default -->
+
 ## Triage, Pool, and Routing Policy
 
 - **Anchoring:** <!-- anchored | exploratory -->
 - **Risk:** <!-- low | medium | high -->
 - **Privacy / cloud restriction:** <!-- standard | restricted -->
-- **Quota pool:** <!-- e.g. pessoal, work, or not specified -->
+- **Quota pool:** <!-- e.g. pessoal, work, or not specified; source: request | envelope | default_pool -->
 - **Initial tier:** <!-- Light | Base | Escalonado | Crítico -->
 - **Cross-pool fallback:** not permitted
 - **Pre-authorized escalation policy:** <!-- disabled, or verbatim allowed target tiers/bindings per role and effort cap -->

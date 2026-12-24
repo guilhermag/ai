@@ -664,7 +664,7 @@ Quando você quer conduzir uma única task automaticamente por papéis isolados 
 
 - **Modo padrão (`gated`):** roda preparação e review de plano em contextos isolados e para exatamente em `PLAN_APPROVED` (`TASK_RUN_READY_FOR_EXECUTION`), antes de qualquer mudança de código;
 - **Modo `yolo` (opt-in explícito por pedido):** quando você autoriza explicitamente no prompt atual, encadeia execução e review final (e `acceptance-test-plan` quando aplicável), parando em `TASK_RUN_COMPLETED` ou `TASK_RUN_BLOCKED` — nunca faz commit nem push;
-- **Backend de isolamento:** usa `host-subagents` por padrão (independente do Orca); workers do Orca (`orca-workers`) e roteamento explícito em runtime entram apenas quando o pedido atual os seleciona explicitamente;
+- **Backend de isolamento:** usa `host-subagents` por padrão; workers do Orca (`orca-workers`) e roteamento explícito em runtime entram apenas quando o pedido atual os seleciona, ou quando `default_backend: orca-workers` está definido e uma sessão Orca é detectada (veja [Orca como backend padrão](./orca-integration.md#orca-como-backend-padrão));
 - o run é registrado em `task-run.md` (autorização verbatim, backend, triagem, pool de cota, tier, snapshot de roteamento, log de escalonamento, transições de gate e nota de calibração consultiva).
 
 ---

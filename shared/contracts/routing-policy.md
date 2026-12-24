@@ -2,7 +2,7 @@
 
 Provider-agnostic, fail-closed policy for `host-subagents` and `orca-workers`. It adds discipline, never authorization. Targets are validated by the selected backend's rules (for Orca workers, the mode rules in `shared/contracts/orca-host-adapter.md`).
 
-**Only exception:** when the request or recorded authorization selects Orca workers or a specific Orca agent/model, the adapter's `Model-routing preferences and authorized fallback` section is the only exception to this policy's rules on binding sources, target replacement, and stopping or pausing on an unavailable or out-of-quota target. `host-subagents` runs have no such exception and do not need to open the adapter.
+**Only exception:** when the request, the recorded authorization, or the user's `default_backend` key selects Orca workers, or a specific Orca agent/model is requested, the adapter's `Model-routing preferences and authorized fallback` section is the only exception to this policy's rules on binding sources, target replacement, and stopping or pausing on an unavailable or out-of-quota target. `host-subagents` runs have no such exception and do not need to open the adapter.
 
 ## Pre-dispatch triage (advisory)
 

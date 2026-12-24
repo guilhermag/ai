@@ -398,7 +398,7 @@ Embora historicamente associadas ao fluxo do Antigravity, todas estas skills fic
 - `resume-task`  
   Resolve o estado atual de uma task a partir dos artefatos e indica a próxima skill, com evidência, necessidade de autorização e mensagem pronta. Não implementa, não revisa e não altera código-fonte.
 - `run-task`  
-  Orquestra uma única task com contextos isolados por papel nos modos `gated` (padrão) e `yolo` (opt-in explícito). Usa sub-agentes isolados do host por padrão; workers do Orca e roteamento em runtime só entram quando o pedido atual os seleciona. Registra o run em `task-run.md` e nunca faz commit nem push.
+  Orquestra uma única task com contextos isolados por papel nos modos `gated` (padrão) e `yolo` (opt-in explícito). Usa sub-agentes isolados do host por padrão; workers do Orca e roteamento em runtime só entram quando o pedido atual ou a sua chave `default_backend` os seleciona. Registra o run em `task-run.md` e nunca faz commit nem push.
 - `debug-task`  
   Orquestra um debugging delimitado: diagnostica com `debug-and-deduce`, mantém falhas contextuais fora do escopo e encaminha o diagnóstico verificado para `gen-prompt-from-discussion` ou para escalonamento de planejamento. Nunca altera código-fonte.
 

@@ -398,7 +398,7 @@ Although historically associated with the Antigravity flow, all these skills are
 - `resume-task`  
   Resolves the current state of a task from the artifacts and indicates the next skill, with evidence, authorization need, and a ready message. It does not implement, review, or change source code.
 - `run-task`  
-  Orchestrates a single task with isolated per-role contexts in `gated` (default) and `yolo` (explicit opt-in) modes. Uses the host's isolated sub-agents by default; Orca workers and runtime routing enter only when the current request selects them. Records the run in `task-run.md` and never commits or pushes.
+  Orchestrates a single task with isolated per-role contexts in `gated` (default) and `yolo` (explicit opt-in) modes. Uses the host's isolated sub-agents by default; Orca workers and runtime routing enter only when the current request or your `default_backend` key selects them. Records the run in `task-run.md` and never commits or pushes.
 - `debug-task`  
   Orchestrates bounded debugging: diagnoses with `debug-and-deduce`, keeps contextual failures out of scope, and routes the verified diagnosis to `gen-prompt-from-discussion` or to planning escalation. Never changes source code.
 

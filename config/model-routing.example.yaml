@@ -1,9 +1,10 @@
 # Optional model-routing preferences (example).
 #
 # Copy to config/model-routing.yaml (gitignored) at the toolkit root and edit.
-# This is a preference file, not a schema: it never selects a backend, never
-# triggers dispatch and never authorizes anything. A missing, partial or
-# malformed file never blocks a workflow and is not checked by verify-toolkit.
+# This is a preference file, not a schema: it never triggers dispatch and never
+# authorizes anything. Only default_backend (below) can select a backend. A
+# missing, partial or malformed file never blocks a workflow and is not checked
+# by verify-toolkit.
 # Rules: shared/contracts/orca-host-adapter.md, "Model-routing preferences and
 # authorized fallback".
 #
@@ -16,6 +17,16 @@
 # effort requires model), {mode: command, command} or {mode: manual}.
 # DeepSeek has no Orca agent ID: it is reached through a literal command.
 # Check the model IDs your Orca host lists before using them.
+#
+# Optional defaults for run-task and execute-program, off while commented out.
+# default_backend: orca-workers makes Orca workers the default inside a detected
+# Orca session; outside one, native sub-agents are used as usual. A backend named
+# in the request always wins.
+# default_pool is the pool used when Orca workers run and the request names none.
+# With it, the targets below, including literal commands, run without being named
+# in the request.
+# default_backend: orca-workers
+# default_pool: pessoal
 pools:
   pessoal:
     light:
