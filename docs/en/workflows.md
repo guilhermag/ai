@@ -642,7 +642,7 @@ large objective
 → PROGRAM_COMPLETED
 ```
 
-The defaults are checkpoint `PHASE`, local sub-agents in clean contexts, sequential execution, and commit policy `NONE`. The orchestrator never pushes.
+The defaults are checkpoint `PHASE`, local sub-agents in clean contexts (Orca workers inside a detected Orca session when `default_backend: orca-workers` is set; see [Orca as the default backend](./orca-integration.md#orca-as-the-default-backend)), sequential execution, and commit policy `NONE`. The orchestrator never pushes.
 
 Sequential execution is the default. Parallel execution requires an approved `PARALLEL_CANDIDATE` phase, explicit `Enable parallel phases: true` in the confirmed run envelope, distinct per-task worktrees with isolated roles, and a passed batch eligibility gate. A `TASK` checkpoint uses the sequential path. For a parallel candidate, verify a common base in each worktree and require current `PLAN_APPROVED` for all execution candidates before the batch eligibility gate. The gate combines mechanical checks and an isolated semantic cross-check. The ledger records the effective mode and the reason. Under `NONE`, the orchestrator integrates deltas between recorded task trees through a temporary index, verifies tree identity, and creates no commits. Dependencies are released only after applicable integration checks pass.
 

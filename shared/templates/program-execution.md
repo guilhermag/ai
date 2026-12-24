@@ -4,6 +4,8 @@
 
 ## Model / Effort
 
+<!-- Isolation backend: host-subagents | orca-workers; source: request | envelope | default_backend | toolkit default. Quota pool: e.g. pessoal, work, or not specified; source: request | envelope | default_pool -->
+
 ## Program State
 
 ## Program Revision

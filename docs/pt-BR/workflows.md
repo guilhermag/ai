@@ -642,7 +642,7 @@ objetivo grande
 → PROGRAM_COMPLETED
 ```
 
-Os padrões são checkpoint `PHASE`, sub-agentes locais em contextos limpos, execução sequencial e política de commit `NONE`. O orquestrador nunca faz push.
+Os padrões são checkpoint `PHASE`, sub-agentes locais em contextos limpos (workers do Orca dentro de uma sessão Orca detectada quando `default_backend: orca-workers` está definido; veja [Orca como backend padrão](./orca-integration.md#orca-como-backend-padrão)), execução sequencial e política de commit `NONE`. O orquestrador nunca faz push.
 
 A execução sequencial é o padrão. A execução paralela exige uma fase `PARALLEL_CANDIDATE` aprovada, `Enable parallel phases: true` explícito no envelope confirmado do run, worktrees distintos por task com papéis isolados e aprovação no gate de elegibilidade do lote. O checkpoint `TASK` usa o caminho sequencial. Em uma fase candidata, verifique a base comum em cada worktree e exija `PLAN_APPROVED` vigente para todas as tasks candidatas à execução antes do gate de elegibilidade do lote. O gate combina checagens mecânicas e uma revisão semântica isolada. O ledger registra o modo efetivo e o motivo. Com `NONE`, o orquestrador integra os deltas entre as árvores registradas das tasks com um índice temporário, verifica a identidade da árvore e não cria commits. As dependências só são liberadas após as verificações de integração aplicáveis.
 
